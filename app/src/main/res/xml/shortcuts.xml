@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_photos"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add_photos"
+        android:shortcutShortLabel="@string/shortcut_add_photos"
+        android:shortcutLongLabel="@string/shortcut_add_photos">
+        <intent
+            android:action="com.android.snippets.action.ADD_PHOTO"
+            android:targetPackage="com.ln.android.snippets"
+            android:targetClass="com.android.snippets.MainActivity" />
+    </shortcut>
+</shortcuts>
