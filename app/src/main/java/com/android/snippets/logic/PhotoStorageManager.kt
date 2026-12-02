@@ -8,8 +8,10 @@ import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 
 object PhotoStorageManager {
+    private val fileCounter = AtomicInteger(0)
 
     fun extractCaptureDate(context: Context, uri: Uri): Long {
         var fallbackDate = 0L
@@ -58,7 +60,7 @@ object PhotoStorageManager {
         val photosDir = File(context.filesDir, "photos")
         if (!photosDir.exists()) photosDir.mkdirs()
 
-        val fileName = "photo_${System.currentTimeMillis()}.jpg"
+        val fileName = "photo_${System.currentTimeMillis()}_${fileCounter.getAndIncrement()}.jpg"
         val localFile = File(photosDir, fileName)
 
         return try {
@@ -106,24 +108,10 @@ object PhotoStorageManager {
                         ExifInterface.ORIENTATION_NORMAL
                     )
                 } else {
-                    val resolver = context.contentResolver
-                    resolver.openInputStream(uri)?.use { input -> BitmapFactory.decodeStream(input, null, options) }
-                    resolver.openInputStream(uri)?.use { input ->
-                        orientation = ExifInterface(input).getAttributeInt(
-                            ExifInterface.TAG_ORIENTATION,
-                            ExifInterface.ORIENTATION_NORMAL
-                        )
-                    }
+                    orientation = decodeBoundsAndExifFromContentUri(context, uri, options)
                 }
             } else {
-                val resolver = context.contentResolver
-                resolver.openInputStream(uri)?.use { input -> BitmapFactory.decodeStream(input, null, options) }
-                resolver.openInputStream(uri)?.use { input ->
-                    orientation = ExifInterface(input).getAttributeInt(
-                        ExifInterface.TAG_ORIENTATION,
-                        ExifInterface.ORIENTATION_NORMAL
-                    )
-                }
+                orientation = decodeBoundsAndExifFromContentUri(context, uri, options)
             }
             var width = options.outWidth.takeIf { it > 0 } ?: 0
             var height = options.outHeight.takeIf { it > 0 } ?: 0
@@ -140,6 +128,34 @@ object PhotoStorageManager {
         } catch (_: Exception) {
             0 to 0
         }
+    }
+
+    private fun decodeBoundsAndExifFromContentUri(
+        context: Context,
+        uri: Uri,
+        options: BitmapFactory.Options
+    ): Int {
+        val resolver = context.contentResolver
+        try {
+            resolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                val fd = pfd.fileDescriptor
+                BitmapFactory.decodeFileDescriptor(fd, null, options)
+                java.io.FileInputStream(fd).channel.position(0)
+                return ExifInterface(fd).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            }
+        } catch (_: Exception) {
+        }
+
+        resolver.openInputStream(uri)?.use { input -> BitmapFactory.decodeStream(input, null, options) }
+        return resolver.openInputStream(uri)?.use { input ->
+            ExifInterface(input).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } ?: ExifInterface.ORIENTATION_NORMAL
     }
 
     fun healFileUris(context: Context, photos: List<com.android.snippets.model.Photo>): Pair<List<com.android.snippets.model.Photo>, Boolean> {
