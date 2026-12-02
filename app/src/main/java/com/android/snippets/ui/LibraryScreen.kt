@@ -47,6 +47,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.components.*
+import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.ui.util.Motion
 import com.android.snippets.ui.util.smoothScrollToItemSlow
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -209,11 +210,8 @@ fun LibraryScreen(
         }
     }
 
-    val pageTabs = remember(uiState.userBoxes) {
-        val filteredUserBoxes = uiState.userBoxes
-            .filter { it != "Box" && it != "Library" && it != "Box 1" && it != "Favorites" }
-            .distinct()
-        listOf("Box", "Box 1") + filteredUserBoxes
+    val pageTabs = remember(uiState.userBoxes, uiState.boxOrder) {
+        listOf("Box") + uiState.orderedBoxes
     }
 
     val initialPage = remember(pageTabs) { pageTabs.indexOf(uiState.libraryCurrentTab).coerceAtLeast(0) }
@@ -383,6 +381,9 @@ fun LibraryScreen(
         if ((currentTab == "Box" || currentTab == "Library") && uiState.searchQuery.isEmpty()) memoryViewModel.historyMemories else emptyList()
     }
     val hasTabMemories = currentTabMemories.isNotEmpty()
+    val photoUnderAppBarThresholdPx = with(density) {
+        if (hasTabMemories) (MemoryCarouselHeight + 8.dp + 2.dp).roundToPx() else (8.dp + 2.dp).roundToPx()
+    }
 
     val isCurrentTabScrolled by remember(currentTab, currentGridState) {
         derivedStateOf {
@@ -390,8 +391,15 @@ fun LibraryScreen(
         }
     }
 
+    val isPhotoUnderAppBar by remember(currentTab, currentGridState, photoUnderAppBarThresholdPx) {
+        derivedStateOf {
+            currentGridState.firstVisibleItemIndex > 0 ||
+                currentGridState.firstVisibleItemScrollOffset > photoUnderAppBarThresholdPx
+        }
+    }
+
     val libraryGridState = listStates.getOrPut("Box") { listStates.getOrPut("Library") { LazyStaggeredGridState() } }
-    val maxCarouselCollapsePx = with(density) { 104.dp.toPx() }
+    val maxCarouselCollapsePx = with(density) { MemoryCarouselHeight.toPx() }
 
     val carouselCollapseProgress by remember(
         hasLibraryMemories,
@@ -420,11 +428,13 @@ fun LibraryScreen(
         }
     }
 
-    val carouselHeightDp = 104.dp * (1f - carouselCollapseProgress)
+    val carouselHeightDp = MemoryCarouselHeight * (1f - carouselCollapseProgress)
     val carouselAlpha = (1f - carouselCollapseProgress * 1.3f).coerceIn(0f, 1f)
 
+    val isHazeEnabled = HazeBlurController.isHazeEnabled
+    val canBlur = isHazeEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val appBarBlurRadius by animateDpAsState(
-        targetValue = if (isCurrentTabScrolled) 20.dp else 0.dp,
+        targetValue = if (isCurrentTabScrolled && canBlur) 20.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -432,11 +442,24 @@ fun LibraryScreen(
         label = "app_bar_blur_radius"
     )
 
+    val isHazeActive = canBlur && appBarBlurRadius > 0.dp
+    val dividerAlpha by animateFloatAsState(
+        targetValue = if (isPhotoUnderAppBar) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "app_bar_divider_alpha"
+    )
+
     val appBarContainerColor by animateColorAsState(
-        targetValue = if (isCurrentTabScrolled) {
-            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
+        targetValue = when {
+            isCurrentTabScrolled && canBlur ->
+                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+            isCurrentTabScrolled ->
+                MaterialTheme.colorScheme.surfaceContainerHighest
+            else ->
+                MaterialTheme.colorScheme.surfaceContainer
         },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
@@ -456,7 +479,7 @@ fun LibraryScreen(
     val hazeState = LocalHazeState.current ?: dev.chrisbanes.haze.rememberHazeState()
 
     CompositionLocalProvider(
-        LocalHazeState provides hazeState
+        LocalHazeState provides if (isHazeEnabled) hazeState else null
     ) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -475,7 +498,7 @@ fun LibraryScreen(
                 ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             val topGridPadding = if (hasTabMemories) {
-                                statusBarTop + 176.dp + 8.dp
+                                statusBarTop + 72.dp + MemoryCarouselHeight + 8.dp
                             } else {
                                 statusBarTop + 72.dp + 8.dp
                             }
@@ -588,12 +611,12 @@ fun LibraryScreen(
                                     .fillMaxWidth()
                                     .zIndex(10f)
                                     .then(
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        if (isHazeEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                             Modifier.hazeSource(state = hazeState, zIndex = 10f)
                                         } else Modifier
                                     )
                                     .then(
-                                        if (appBarBlurRadius > 0.dp && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        if (isHazeActive) {
                                             Modifier.hazeEffect(state = hazeState, style = appBarHazeStyle)
                                         } else {
                                             Modifier.background(appBarContainerColor)
@@ -630,7 +653,7 @@ fun LibraryScreen(
                                     }
 
                                     // Cookie Nav Bar (readjusts to the top as carousel minimizes)
-                                    LibraryNavBar(
+                                    BoxNavBar(
                                         allTabs = pageTabs,
                                         activeTabTarget = activeTabTarget,
                                         currentTab = currentTab,
@@ -658,9 +681,11 @@ fun LibraryScreen(
 
                                 }
 
-                                if (isCurrentTabScrolled) {
+                                if (dividerAlpha > 0.001f) {
                                     HorizontalDivider(
-                                        modifier = Modifier.align(Alignment.BottomCenter),
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .graphicsLayer { alpha = dividerAlpha },
                                         thickness = 0.5.dp,
                                         color = MaterialTheme.colorScheme.outlineVariant
                                     )
@@ -719,7 +744,7 @@ fun LibraryScreen(
                                     .align(Alignment.BottomCenter)
                                     .zIndex(25f)
                                     .then(
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        if (isHazeEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                              Modifier.hazeSource(state = hazeState, zIndex = 25f)
                                         } else Modifier
                                     )
