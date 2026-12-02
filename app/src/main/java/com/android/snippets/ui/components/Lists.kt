@@ -65,7 +65,8 @@ fun ExpressiveSegmentedListItem(
     selectedContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     selectedContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     consumeIconClick: Boolean = false,
-    onIconClick: (() -> Unit)? = null
+    onIconClick: (() -> Unit)? = null,
+    labelMaxLines: Int = 1
 ) {
     val view = LocalView.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -96,25 +97,27 @@ fun ExpressiveSegmentedListItem(
     }
 
     val hasLeading = leadingContent != null || icon != null
+    val hasSubtext = !subtext.isNullOrBlank()
     // Adjusted padding: 12dp start padding when icon/leading is present, 16dp when null
     val startPadding = if (hasLeading) 12.dp else 16.dp
-    val contentPadding = if (subtext.isNullOrBlank()) {
-        PaddingValues(start = startPadding, end = 16.dp, top = 10.dp, bottom = 10.dp)
-    } else {
-        PaddingValues(start = startPadding, end = 16.dp, top = 12.dp, bottom = 12.dp)
+    val contentPadding = remember(startPadding, hasSubtext) {
+        if (!hasSubtext) {
+            PaddingValues(start = startPadding, end = 16.dp, top = 10.dp, bottom = 10.dp)
+        } else {
+            PaddingValues(start = startPadding, end = 16.dp, top = 12.dp, bottom = 12.dp)
+        }
     }
-
-    val animatedIconContainerColor by animateColorAsState(
-        targetValue = iconContainerColor,
-        label = "segmented_list_icon_container_color"
-    )
-    val animatedIconColor by animateColorAsState(
-        targetValue = iconColor,
-        label = "segmented_list_icon_color"
-    )
 
     val leadingContentComposable: (@Composable () -> Unit)? = leadingContent ?: if (icon != null) {
         {
+            val animatedIconContainerColor by animateColorAsState(
+                targetValue = iconContainerColor,
+                label = "segmented_list_icon_container_color"
+            )
+            val animatedIconColor by animateColorAsState(
+                targetValue = iconColor,
+                label = "segmented_list_icon_color"
+            )
             val iconClickModifier = if (consumeIconClick || onIconClick != null) {
                 Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -179,11 +182,6 @@ fun ExpressiveSegmentedListItem(
         }
     } else null
 
-    val subtextColor by animateColorAsState(
-        targetValue = if (selected) selectedContentColor.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
-        label = "segmented_list_subtext_color"
-    )
-
     val textContentComposable: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.Center) {
             Text(
@@ -192,12 +190,16 @@ fun ExpressiveSegmentedListItem(
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GoogleSansFlexRound
                 ),
-                maxLines = 1,
+                maxLines = labelMaxLines,
                 overflow = TextOverflow.Ellipsis
             )
-            if (!subtext.isNullOrBlank()) {
+            if (hasSubtext) {
+                val subtextColor by animateColorAsState(
+                    targetValue = if (selected) selectedContentColor.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "segmented_list_subtext_color"
+                )
                 Text(
-                    text = subtext,
+                    text = subtext.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = GoogleSansFlexRound
                     ),
@@ -209,18 +211,23 @@ fun ExpressiveSegmentedListItem(
         }
     }
 
-    SegmentedListItem(
-        selected = selected,
-        onClick = {
+    val onItemClick: () -> Unit = remember(view, onClick) {
+        {
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             onClick?.invoke()
-        },
+            Unit
+        }
+    }
+
+    SegmentedListItem(
+        selected = selected,
+        onClick = onItemClick,
         shapes = itemShapes,
         interactionSource = interactionSource,
         contentPadding = contentPadding,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = if (subtext.isNullOrBlank()) 64.dp else 72.dp),
+            .heightIn(min = if (!hasSubtext) 64.dp else 72.dp),
         leadingContent = leadingContentComposable,
         trailingContent = trailingContent,
         content = textContentComposable,
