@@ -14,4 +14,6 @@
     <color name="splash_background">@color/splash_bg_light</color>
     <color name="splash_icon_container">#EADDFF</color>
     <color name="splash_icon_glyph">#21005D</color>
+    <color name="shortcut_icon_container">@color/splash_icon_container</color>
+    <color name="shortcut_icon_glyph">@color/splash_icon_glyph</color>
 </resources>
