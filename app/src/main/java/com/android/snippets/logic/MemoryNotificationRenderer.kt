@@ -105,6 +105,10 @@ object MemoryNotificationRenderer {
             }
             canvas.drawRect(0f, 0f, targetWidth.toFloat(), targetHeight.toFloat(), dimPaint)
 
+            val colorScheme = getAppColorScheme(context, isDark = false)
+            val surfaceColor = colorScheme.surface.toArgb()
+            val onSurfaceColor = colorScheme.onSurface.toArgb()
+
             // 2. Cookie Shape (Left aligned and bigger)
             val cookiePadding = 36f
             val cookieDiameter = targetHeight - cookiePadding * 2f // 504px diameter
@@ -139,11 +143,11 @@ object MemoryNotificationRenderer {
             canvas.drawBitmap(photoBitmap, imgMatrix, null)
             canvas.restore()
 
-            // Draw crisp white border around cookie
+            // Draw surface border around cookie
             val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = 7f
-                color = Color.WHITE
+                color = surfaceColor
             }
             canvas.drawPath(path, borderPaint)
 
@@ -164,15 +168,8 @@ object MemoryNotificationRenderer {
             val itemSpacing = 8f
 
             val pillBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                alpha = (255 * 0.25f).toInt()
+                color = surfaceColor
                 style = Paint.Style.FILL
-            }
-            val pillBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                alpha = (255 * 0.4f).toInt()
-                style = Paint.Style.STROKE
-                strokeWidth = 2.5f
             }
 
             fun drawPill(
@@ -185,7 +182,6 @@ object MemoryNotificationRenderer {
             ) {
                 val rect = RectF(left, top, left + width, top + pillH)
                 canvas.drawRoundRect(rect, pillRadius, pillRadius, pillBgPaint)
-                canvas.drawRoundRect(rect, pillRadius, pillRadius, pillBorderPaint)
 
                 val drawable = androidx.core.content.res.ResourcesCompat.getDrawable(context.resources, drawableRes, null)
                 val iconX = left + calHorizontalPadding
@@ -193,7 +189,7 @@ object MemoryNotificationRenderer {
                 if (drawable != null) {
                     drawable.setBounds(iconX.toInt(), iconY.toInt(), (iconX + iconSize).toInt(), (iconY + iconSize).toInt())
                     val tinted = drawable.mutate()
-                    androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, Color.WHITE)
+                    androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, onSurfaceColor)
                     tinted.draw(canvas)
                 }
 
@@ -215,11 +211,11 @@ object MemoryNotificationRenderer {
                     val starTop = top + (pillH - starSize) / 2f
                     starDrawable.setBounds(left.toInt(), starTop.toInt(), (left + starSize).toInt(), (starTop + starSize).toInt())
                     val tinted = starDrawable.mutate()
-                    androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, Color.WHITE)
+                    androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, surfaceColor)
                     tinted.draw(canvas)
 
                     val ratingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = Color.parseColor("#1F1F1F")
+                        color = onSurfaceColor
                         textSize = 15f
                         textAlign = Paint.Align.CENTER
                         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -236,8 +232,7 @@ object MemoryNotificationRenderer {
             val pattern = "EEE, d MMM • $timeFormat"
             val dateString = SimpleDateFormat(pattern, Locale.getDefault()).format(Date(photo.date)).uppercase()
             val metaPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                alpha = 240
+                color = onSurfaceColor
                 textSize = 18f
                 typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
@@ -312,9 +307,8 @@ object MemoryNotificationRenderer {
                 val chipSpacing = 14f
                 val maxChipW = rightAreaWidth
 
-                val colorScheme = getAppColorScheme(context, isDark = false)
                 val textColor = colorScheme.primary.toArgb()
-                val bgColor = colorScheme.surface.toArgb()
+                val bgColor = surfaceColor
 
                 val textPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = textColor
@@ -353,11 +347,11 @@ object MemoryNotificationRenderer {
             output
         } catch (e: Exception) {
             e.printStackTrace()
-            createMemoryCardBitmap(photoBitmap)
+            createMemoryCardBitmap(photoBitmap, context)
         }
     }
 
-    fun createMemoryCardBitmap(photoBitmap: Bitmap): Bitmap {
+    fun createMemoryCardBitmap(photoBitmap: Bitmap, context: Context? = null): Bitmap {
         val targetWidth = 1024
         val targetHeight = 576 // 16:9 standard notification banner ratio
 
@@ -407,10 +401,11 @@ object MemoryNotificationRenderer {
             canvas.drawBitmap(photoBitmap, imgMatrix, null)
             canvas.restore()
 
+            val borderColor = context?.let { getAppColorScheme(it, isDark = false).surface.toArgb() } ?: Color.WHITE
             val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = 7f
-                color = Color.WHITE
+                color = borderColor
             }
             canvas.drawPath(path, borderPaint)
 
