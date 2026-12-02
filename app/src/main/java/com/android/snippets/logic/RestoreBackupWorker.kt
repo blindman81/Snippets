@@ -28,6 +28,7 @@ class RestoreBackupWorker(
                 val database = SnippetsDatabase.getInstance(applicationContext)
                 val preferences = UserPreferencesRepository.getInstance(applicationContext)
                 SnippetsBackupManager(database, preferences).importBackup(applicationContext, uri)
+                AutoBackupWorker.reconcileSchedule(applicationContext)
                 true
             } ?: false
 
