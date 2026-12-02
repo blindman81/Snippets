@@ -54,6 +54,12 @@ fun AddSnippetsModal(
     BlurredAlertDialog(
         onDismissRequest = onClose,
         moveUpOnKeyboardOverlap = true,
+        contentPadding = PaddingValues(
+            start = 24.dp,
+            top = 16.dp,
+            end = 24.dp,
+            bottom = if (filteredSuggestions.isNotEmpty()) 8.dp else 16.dp
+        ),
         onConfirm = {
             val trimmed = textState.text.toString().trim()
             if (trimmed.isNotBlank()) {
