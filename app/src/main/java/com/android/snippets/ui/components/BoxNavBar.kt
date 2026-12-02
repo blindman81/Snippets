@@ -34,7 +34,7 @@ import com.android.snippets.viewmodel.SnippetsViewModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun LibraryNavBar(
+fun BoxNavBar(
     allTabs: List<String>,
     activeTabTarget: String,
     currentTab: String,
