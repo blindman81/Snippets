@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.android.snippets.ui.theme.GoogleSansFlexRound
+import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.ui.util.LocalTiltActive
 import com.android.snippets.ui.util.LocalTiltModalFocus
 import com.android.snippets.ui.util.Motion
@@ -112,68 +113,53 @@ fun BlurredSurface(
     hazeState: HazeState? = LocalHazeState.current,
     content: @Composable () -> Unit
 ) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        if (hazeState != null) {
-            val hazeStyle = remember(color, alpha, blurEndRadius) {
-                HazeStyle(
-                    tint = HazeTint(color.copy(alpha = alpha)),
-                    blurRadius = blurEndRadius,
-                    noiseFactor = HazeDefaults.noiseFactor
-                )
-            }
+    val isHazeEnabled = HazeBlurController.isHazeEnabled
+    if (isHazeEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && hazeState != null) {
+        val hazeStyle = remember(color, alpha, blurEndRadius) {
+            HazeStyle(
+                tint = HazeTint(color.copy(alpha = alpha)),
+                blurRadius = blurEndRadius,
+                noiseFactor = HazeDefaults.noiseFactor
+            )
+        }
 
-            Box(
-                modifier = modifier
-                    .then(
-                        if (shadowElevation > 0.dp) {
-                            Modifier.shadow(elevation = shadowElevation, shape = shape, clip = false)
-                        } else Modifier
-                    )
-                    .clip(shape)
-                    .background(color.copy(alpha = alpha.coerceIn(0f, 0.4f)))
-                    .hazeEffect(
-                        state = hazeState,
-                        style = hazeStyle
-                    )
-                    .then(
-                        if (border != null) {
-                            Modifier.border(border, shape)
-                        } else Modifier
-                    )
+        Box(
+            modifier = modifier
+                .then(
+                    if (shadowElevation > 0.dp) {
+                        Modifier.shadow(elevation = shadowElevation, shape = shape, clip = false)
+                    } else Modifier
+                )
+                .clip(shape)
+                .background(color.copy(alpha = alpha.coerceIn(0f, 0.4f)))
+                .hazeEffect(
+                    state = hazeState,
+                    style = hazeStyle
+                )
+                .then(
+                    if (border != null) {
+                        Modifier.border(border, shape)
+                    } else Modifier
+                )
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides contentColor,
+                LocalIsOnBlurredSurface provides true
             ) {
-                CompositionLocalProvider(
-                    LocalContentColor provides contentColor,
-                    LocalIsOnBlurredSurface provides true
-                ) {
-                    content()
-                }
-            }
-        } else {
-            Surface(
-                modifier = modifier,
-                shape = shape,
-                color = color.copy(alpha = alpha),
-                border = border,
-                shadowElevation = shadowElevation,
-                tonalElevation = tonalElevation,
-                contentColor = contentColor
-            ) {
-                CompositionLocalProvider(LocalIsOnBlurredSurface provides true) {
-                    content()
-                }
+                content()
             }
         }
     } else {
         Surface(
             modifier = modifier,
             shape = shape,
-            color = color.copy(alpha = alpha),
+            color = if (!isHazeEnabled) color else color.copy(alpha = alpha),
             border = border,
             shadowElevation = shadowElevation,
             tonalElevation = tonalElevation,
             contentColor = contentColor
         ) {
-            CompositionLocalProvider(LocalIsOnBlurredSurface provides true) {
+            CompositionLocalProvider(LocalIsOnBlurredSurface provides isHazeEnabled) {
                 content()
             }
         }
@@ -241,7 +227,8 @@ fun BlurredAlertDialog(
     tonalElevation: Dp = 0.dp,
     properties: DialogProperties = DialogProperties(),
     hazeState: HazeState? = LocalHazeState.current,
-    moveUpOnKeyboardOverlap: Boolean = true
+    moveUpOnKeyboardOverlap: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 16.dp)
 ) {
     val coroutineScope = rememberCoroutineScope()
     var isDismissing by remember { mutableStateOf(false) }
@@ -386,7 +373,7 @@ fun BlurredAlertDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp)
+                        .padding(contentPadding)
                 ) {
                     Row(
                         modifier = Modifier
