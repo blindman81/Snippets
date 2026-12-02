@@ -11,9 +11,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.ContactMail
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,13 +22,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.snippets.ui.components.*
 import com.android.snippets.ui.theme.GoogleSansFlexRound
+import com.android.snippets.ui.util.HazeBlurController
 import com.ln.android.snippets.R
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
 private data class AboutItemData(
     val label: String,
-    val icon: Any,
     val subtext: String? = null,
     val trailingContent: (@Composable () -> Unit)? = null,
     val onClick: (() -> Unit)? = null
@@ -48,7 +45,8 @@ fun AboutScreen() {
     val context = LocalContext.current
     val view = LocalView.current
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val hazeState = LocalHazeState.current ?: rememberHazeState()
+    val isHazeEnabled = HazeBlurController.isHazeEnabled
+    val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
     val scrollState = rememberScrollState()
     val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
 
@@ -75,7 +73,6 @@ fun AboutScreen() {
         listOf(
             AboutItemData(
                 label = "Lakshmi Narayana",
-                icon = Icons.Outlined.Person,
                 subtext = "UI and UX design ideas",
                 trailingContent = {
                     Cookiebutton(
@@ -91,13 +88,11 @@ fun AboutScreen() {
             ),
             AboutItemData(
                 label = "Code by Agentic tools",
-                icon = Icons.Outlined.Code,
                 subtext = "Antigravity with Codex and Claude sparsely used",
                 onClick = {}
             ),
             AboutItemData(
                 label = "In development since April 1, 2026",
-                icon = Icons.Outlined.CalendarMonth,
                 onClick = {}
             )
         )
@@ -137,7 +132,9 @@ fun AboutScreen() {
             Scaffold(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSource(state = hazeState),
+                    .then(
+                        if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier
+                    ),
                 topBar = {
                     AppBar(
                         title = "About",
@@ -167,26 +164,26 @@ fun AboutScreen() {
                         ),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    AboutSectionHeader(
+                        title = "Development",
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+                    )
+
                     aboutItems.forEachIndexed { index, item ->
                         ExpressiveSegmentedListItem(
                             index = index,
                             count = aboutItems.size,
                             label = item.label,
                             subtext = item.subtext,
-                            icon = item.icon,
+                            icon = null,
                             trailingContent = item.trailingContent,
                             onClick = item.onClick
                         )
                     }
 
-                    Text(
-                        text = "Licenses",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontFamily = GoogleSansFlexRound
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 8.dp, top = 20.dp, bottom = 4.dp)
+                    AboutSectionHeader(
+                        title = "Licenses",
+                        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
                     )
 
                     licenseItems.forEachIndexed { index, item ->
@@ -211,6 +208,22 @@ fun AboutScreen() {
     }
 }
 
+@Composable
+private fun AboutSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall.copy(
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = GoogleSansFlexRound
+        ),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 8.dp)
+    )
+}
+
 /**
  * Displays the full license agreement text for a library selected from the About screen.
  */
@@ -223,7 +236,8 @@ fun LicenseAgreementScreen(
     val context = LocalContext.current
     val view = LocalView.current
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val hazeState = LocalHazeState.current ?: rememberHazeState()
+    val isHazeEnabled = HazeBlurController.isHazeEnabled
+    val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
     val scrollState = rememberScrollState()
     val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
 
@@ -245,7 +259,9 @@ fun LicenseAgreementScreen(
             Scaffold(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSource(state = hazeState),
+                    .then(
+                        if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier
+                    ),
                 topBar = {
                     AppBar(
                         title = libraryName.ifBlank { licenseName },
