@@ -5,10 +5,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -16,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,12 +44,14 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Precision
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.shapes.CookieShape
 import com.android.snippets.ui.util.Motion
@@ -63,13 +66,19 @@ private fun getSaturationColorFilter(saturation: Float): ColorFilter? = when {
     else -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
 }
 
+private val MemoryCarouselHorizontalPadding = 16.dp
+private val MemoryCarouselVerticalPadding = 6.dp
+private val MemoryCarouselItemSpacing = 10.dp
+val MemoryCarouselCardSize = 84.dp
+val MemoryCarouselHeight = MemoryCarouselCardSize + MemoryCarouselVerticalPadding * 2
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun MemoriesCarousel(
     currentTab: String,
     viewModel: MemoryViewModel = hiltViewModel(),
     modifier: Modifier = Modifier,
-    cardSize: Dp = 84.dp,
+    cardSize: Dp = MemoryCarouselCardSize,
     lazyListState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -123,20 +132,43 @@ fun MemoriesCarousel(
             .fillMaxWidth()
             .graphicsLayer { clip = false }
     ) {
+        val currentOrderIds = remember(allMemories) { allMemories.map { it.id } }
+        val prevSnapshot = remember {
+            object {
+                var orderIds: List<String> = emptyList()
+                var epochs: Map<String, Int> = emptyMap()
+            }
+        }
+        // Bump the key epoch for any item that moved back past later items so it clears its old
+        // slot immediately (without LazyListState anchoring to it or sliding across siblings) and
+        // fades into the tail after the remaining items finish shifting left.
+        val (itemKeyEpochs, movedToBackIds) = remember(currentOrderIds) {
+            computeCarouselMoveEpochs(
+                prevIds = prevSnapshot.orderIds,
+                prevEpochs = prevSnapshot.epochs,
+                currentIds = currentOrderIds
+            )
+        }
+        SideEffect {
+            prevSnapshot.orderIds = currentOrderIds
+            prevSnapshot.epochs = itemKeyEpochs
+        }
+
         LazyRow(
             state = lazyListState,
             cacheWindow = LazyLayoutCacheWindow(ahead = 160.dp, behind = 80.dp, isNonScrollCachingEnabled = true),
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { clip = false },
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = MemoryCarouselHorizontalPadding, vertical = MemoryCarouselVerticalPadding),
+            horizontalArrangement = Arrangement.spacedBy(MemoryCarouselItemSpacing),
             verticalAlignment = Alignment.CenterVertically
         ) {
             itemsIndexed(
                 items = allMemories,
-                key = { _, photo -> "lib_${photo.id}" }
+                key = { _, photo -> "lib_${photo.id}_${itemKeyEpochs[photo.id] ?: 0}" }
             ) { itemIndex, photo ->
+                val isMovedToBack = photo.id in movedToBackIds
                 MemoryCarouselCard(
                     photo = photo,
                     itemIndex = itemIndex,
@@ -144,11 +176,62 @@ fun MemoriesCarousel(
                     viewModel = viewModel,
                     cardSize = cardSize,
                     sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = if (isMovedToBack) {
+                            tween(
+                                durationMillis = 220,
+                                delayMillis = 220,
+                                easing = FastOutSlowInEasing
+                            )
+                        } else null,
+                        placementSpec = tween(
+                            durationMillis = 220,
+                            easing = FastOutSlowInEasing
+                        ),
+                        fadeOutSpec = null
+                    )
                 )
             }
         }
     }
+}
+
+/**
+ * Computes per-item key epochs and the IDs of items that jumped forward past following items.
+ */
+private fun computeCarouselMoveEpochs(
+    prevIds: List<String>,
+    prevEpochs: Map<String, Int>,
+    currentIds: List<String>
+): Pair<Map<String, Int>, Set<String>> {
+    if (prevIds.isEmpty() || prevIds == currentIds) {
+        return prevEpochs to emptySet()
+    }
+    val prevIndexById = HashMap<String, Int>(prevIds.size)
+    prevIds.forEachIndexed { index, id -> prevIndexById[id] = index }
+
+    val newIndexById = HashMap<String, Int>(currentIds.size)
+    currentIds.forEachIndexed { index, id -> newIndexById[id] = index }
+
+    val moved = HashSet<String>()
+    val nextEpochs = HashMap<String, Int>(currentIds.size)
+    for (i in currentIds.indices) {
+        val id = currentIds[i]
+        val baseEpoch = prevEpochs[id] ?: 0
+        val oldIdx = prevIndexById[id]
+        val crossedFollowingItem = oldIdx != null && i > oldIdx && (oldIdx + 1 until prevIds.size).any { j ->
+            val otherNewIdx = newIndexById[prevIds[j]]
+            otherNewIdx != null && otherNewIdx < i
+        }
+        if (crossedFollowingItem) {
+            moved.add(id)
+            nextEpochs[id] = baseEpoch + 1
+        } else if (baseEpoch > 0) {
+            nextEpochs[id] = baseEpoch
+        }
+    }
+    return nextEpochs to moved
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -160,7 +243,8 @@ private fun MemoryCarouselCard(
     viewModel: MemoryViewModel,
     cardSize: Dp,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -186,7 +270,7 @@ private fun MemoryCarouselCard(
     val dynamicColorFilter = getSaturationColorFilter(saturation)
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(cardSize)
             .graphicsLayer {
                 scaleX = cardScale
@@ -197,6 +281,7 @@ private fun MemoryCarouselCard(
         Surface(
             shape = CookieShape,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
                 .fillMaxSize()
                 .clip(CookieShape)
@@ -213,12 +298,16 @@ private fun MemoryCarouselCard(
                     }
                 )
         ) {
-            val imageRequest = remember(photo.uriString) {
+            val cardSizePx = with(LocalDensity.current) { cardSize.roundToPx().coerceAtLeast(1) }
+            val imageRequest = remember(photo.uriString, cardSizePx) {
+                val thumbCacheKey = "${photo.uriString}_thumb_${cardSizePx}"
                 ImageRequest.Builder(context)
                     .data(photo.uriString)
+                    .size(cardSizePx, cardSizePx)
+                    .precision(Precision.INEXACT)
                     .crossfade(false)
-                    .memoryCacheKey(photo.uriString)
-                    .placeholderMemoryCacheKey(photo.uriString)
+                    .memoryCacheKey(thumbCacheKey)
+                    .placeholderMemoryCacheKey(thumbCacheKey)
                     .build()
             }
 
