@@ -126,7 +126,7 @@ fun LibraryModalsHost(
                 )
             }
             if (showRateModal) {
-                Cookiestarslider(
+                Slider(
                     initialRating = currentModalPhoto.rating,
                     onDismiss = onCloseRateModal,
                     onConfirm = { rating ->
