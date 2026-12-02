@@ -75,6 +75,11 @@ object MediaSaver {
             val bitmap = createSnippetBitmap(context, photo, snippets, isDark, bgColor, appShape, showTime, locationText) ?: return@withContext false
             
             val fileName = "Snippet_Card_${System.currentTimeMillis()}.jpg"
+            val coords = try {
+                LocationUtils.extractCoordinates(context, photo)
+            } catch (_: Exception) {
+                null
+            }
             val contentValues = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
@@ -82,16 +87,11 @@ object MediaSaver {
                     put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Snippets")
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
-                try {
-                    val coords = LocationUtils.extractCoordinates(context, photo)
-                    if (coords != null) {
-                        @Suppress("DEPRECATION")
-                        put(MediaStore.Images.ImageColumns.LATITUDE, coords.first)
-                        @Suppress("DEPRECATION")
-                        put(MediaStore.Images.ImageColumns.LONGITUDE, coords.second)
-                    }
-                } catch (e: Exception) {
-                    // Ignore
+                if (coords != null) {
+                    @Suppress("DEPRECATION")
+                    put(MediaStore.Images.ImageColumns.LATITUDE, coords.first)
+                    @Suppress("DEPRECATION")
+                    put(MediaStore.Images.ImageColumns.LONGITUDE, coords.second)
                 }
             }
 
@@ -105,7 +105,6 @@ object MediaSaver {
                 }
                 
                 try {
-                    val coords = LocationUtils.extractCoordinates(context, photo)
                     if (coords != null) {
                         resolver.openFileDescriptor(uri, "rw")?.use { pfd ->
                             val exif = ExifInterface(pfd.fileDescriptor)
@@ -171,6 +170,8 @@ object MediaSaver {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val colorScheme = getAppColorScheme(context, isDark = false)
+        val surfaceColor = colorScheme.surface.toArgb()
+        val onSurfaceColor = colorScheme.onSurface.toArgb()
         
         val photoBitmap = runCoil(context, photo.uri)
 
@@ -237,18 +238,18 @@ object MediaSaver {
             canvas.drawBitmap(photoBitmap, matrix, null)
             canvas.restore()
         } else {
-            // Draw a fallback placeholder rounded rect if photo load fails
+            // Draw a fallback placeholder cookie shape if photo load fails
             val placeholderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = if (isDark) Color.parseColor("#303030") else Color.parseColor("#E0E0E0")
+                color = surfaceColor
             }
             canvas.drawPath(photoPath, placeholderPaint)
         }
 
-        // Draw a thick border around the Photo Rectangle
+        // Draw a thick border around the Photo Cookie shape
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 16f // 4.dp equivalent
-            color = Color.WHITE
+            color = surfaceColor
         }
         canvas.drawPath(photoPath, borderPaint)
 
@@ -277,12 +278,12 @@ object MediaSaver {
             if (starDrawable != null) {
                 starDrawable.setBounds(starLeft.toInt(), starTop.toInt(), (starLeft + starSize).toInt(), (starTop + starSize).toInt())
                 val tintedDrawable = starDrawable.mutate()
-                androidx.core.graphics.drawable.DrawableCompat.setTint(tintedDrawable, Color.WHITE)
+                androidx.core.graphics.drawable.DrawableCompat.setTint(tintedDrawable, surfaceColor)
                 tintedDrawable.draw(canvas)
 
                 // Draw the rating number inside the star
                 val ratingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.parseColor("#1F1F1F")
+                    color = onSurfaceColor
                     textSize = 10f * scaleFactor
                     textAlign = Paint.Align.CENTER
                     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -298,21 +299,13 @@ object MediaSaver {
         val pillRadius = pillH / 2f
 
         val pillBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            alpha = (255 * 0.25f).toInt()
+            color = surfaceColor
             style = Paint.Style.FILL
-        }
-        val pillBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            alpha = (255 * 0.4f).toInt()
-            style = Paint.Style.STROKE
-            strokeWidth = 2.5f
         }
 
         // --- Center: Calendar month icon and day, date month and time in pill ---
         val datePaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            alpha = 240
+            color = onSurfaceColor
             textSize = 26f
             typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
@@ -326,7 +319,6 @@ object MediaSaver {
         val centerPillRect = RectF(centerPillLeft, centerPillTop, centerPillLeft + centerPillW, centerPillTop + pillH)
 
         canvas.drawRoundRect(centerPillRect, pillRadius, pillRadius, pillBgPaint)
-        canvas.drawRoundRect(centerPillRect, pillRadius, pillRadius, pillBorderPaint)
 
         val calDrawable = androidx.core.content.res.ResourcesCompat.getDrawable(context.resources, R.drawable.ic_calendar_month, null)
         val calIconX = centerPillLeft + calHorizontalPadding
@@ -334,7 +326,7 @@ object MediaSaver {
         if (calDrawable != null) {
             calDrawable.setBounds(calIconX.toInt(), calIconY.toInt(), (calIconX + calIconSize).toInt(), (calIconY + calIconSize).toInt())
             val tinted = calDrawable.mutate()
-            androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, Color.WHITE)
+            androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, onSurfaceColor)
             tinted.draw(canvas)
         }
         val dateTextY = headerCenterY - ((datePaint.descent() + datePaint.ascent()) / 2f)
@@ -344,8 +336,7 @@ object MediaSaver {
         // --- Left: Label icon and Photo name (4dp gap from calendar pill) ---
         if (!photoName.isNullOrBlank()) {
             val namePaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                alpha = 240
+                color = onSurfaceColor
                 textSize = 26f
                 typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             }
@@ -366,7 +357,6 @@ object MediaSaver {
             val pillRect = RectF(pillLeft, pillTop, pillRight, pillTop + pillH)
 
             canvas.drawRoundRect(pillRect, pillRadius, pillRadius, pillBgPaint)
-            canvas.drawRoundRect(pillRect, pillRadius, pillRadius, pillBorderPaint)
 
             val labelDrawable = androidx.core.content.res.ResourcesCompat.getDrawable(context.resources, R.drawable.ic_label, null)
             val iconX = pillLeft + horizontalPadding
@@ -374,7 +364,7 @@ object MediaSaver {
             if (labelDrawable != null) {
                 labelDrawable.setBounds(iconX.toInt(), iconY.toInt(), (iconX + labelIconSize).toInt(), (iconY + labelIconSize).toInt())
                 val tinted = labelDrawable.mutate()
-                androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, Color.WHITE)
+                androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, onSurfaceColor)
                 tinted.draw(canvas)
             }
             val textY = headerCenterY - ((namePaint.descent() + namePaint.ascent()) / 2f)
@@ -385,8 +375,7 @@ object MediaSaver {
         // --- Right: Location on icon to show location (4dp gap from calendar pill) ---
         if (!locationText.isNullOrBlank()) {
             val locTextPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                alpha = 240
+                color = onSurfaceColor
                 textSize = 26f
                 typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             }
@@ -408,15 +397,14 @@ object MediaSaver {
             val pillRect = RectF(pillLeft, pillTop, pillRight, pillTop + pillH)
 
             canvas.drawRoundRect(pillRect, pillRadius, pillRadius, pillBgPaint)
-            canvas.drawRoundRect(pillRect, pillRadius, pillRadius, pillBorderPaint)
 
-            val locDrawable = androidx.core.content.res.ResourcesCompat.getDrawable(context.resources, R.drawable.ic_location_on, null)
+            val locDrawable = androidx.core.content.res.ResourcesCompat.getDrawable(context.resources, R.drawable.ic_location_on_filled, null)
             val iconX = pillLeft + horizontalPadding
             val iconY = headerCenterY - (locIconSize / 2f)
             if (locDrawable != null) {
                 locDrawable.setBounds(iconX.toInt(), iconY.toInt(), (iconX + locIconSize).toInt(), (iconY + locIconSize).toInt())
                 val tinted = locDrawable.mutate()
-                androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, Color.WHITE)
+                androidx.core.graphics.drawable.DrawableCompat.setTint(tinted, onSurfaceColor)
                 tinted.draw(canvas)
             }
             val textY = headerCenterY - ((locTextPaint.descent() + locTextPaint.ascent()) / 2f)
@@ -588,6 +576,8 @@ object MediaSaver {
             val loader = context.imageLoader
             val request = coil3.request.ImageRequest.Builder(context)
                 .data(uri)
+                .size(coil3.size.Size(1440, 2560))
+                .precision(coil3.size.Precision.INEXACT)
                 .allowHardware(false) // Required for Canvas drawing
                 .build()
             val result = loader.execute(request)
