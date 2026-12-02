@@ -5,13 +5,10 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
-import com.android.snippets.viewmodel.SnippetStyle
 
 @Composable
 fun getSnippetTextStyle(
-    style: SnippetStyle = SnippetStyle.Default,
-    base: TextStyle,
-    isCloud: Boolean = false
+    base: TextStyle
 ): TextStyle {
     return base.copy(
         fontFamily = GoogleSansFlexRound,
