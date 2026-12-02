@@ -8,6 +8,6 @@ A beautiful Material 3 Expressive app based on 9 sided cookie Material 3 shape t
 
 Relive moments with memories that cycles photos every day.
 
-Rate food you eat upto 5 cookiestars.
+Rate food you eat upto 5 stars.
 
 UI and UX ideas by me, code by Agentic tools.
