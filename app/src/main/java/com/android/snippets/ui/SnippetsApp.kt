@@ -26,6 +26,7 @@ import com.android.snippets.ui.components.modals.RequestTileServiceModal
 import com.android.snippets.ui.components.LocalHazeState
 import com.android.snippets.ui.components.SnippetsSnackbarEffect
 import com.android.snippets.ui.components.SnippetsSnackbarHost
+import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.ui.util.LocalTiltActive
 import com.android.snippets.viewmodel.SnippetsViewModel
 import dev.chrisbanes.haze.HazeState
@@ -62,17 +63,19 @@ fun SnippetsApp(viewModel: SnippetsViewModel, windowSizeClass: WindowSizeClass) 
     LaunchedEffect(uiState.pendingAddPhotoIntentToken) {
         if (uiState.pendingAddPhotoIntentToken != 0L) {
             viewModel.pendingFavoriteIntent = false
+            pendingBoxForPicker = null
             photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             viewModel.pendingAddPhotoIntentToken = 0L
         }
     }
 
+    val isHazeEnabled = HazeBlurController.isHazeEnabled
     val rootHazeState = remember { HazeState() }
     val loadingHazeState = remember { HazeState() }
     val isScreenActive = !isOverlayShowing
 
     CompositionLocalProvider(
-        LocalHazeState provides rootHazeState,
+        LocalHazeState provides if (isHazeEnabled) rootHazeState else null,
         LocalTiltActive provides isScreenActive
     ) {
         Box(
@@ -83,7 +86,9 @@ fun SnippetsApp(viewModel: SnippetsViewModel, windowSizeClass: WindowSizeClass) 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSource(state = loadingHazeState)
+                    .then(
+                        if (isHazeEnabled) Modifier.hazeSource(state = loadingHazeState) else Modifier
+                    )
             ) {
                 LibraryScreen(
                     viewModel = viewModel,
@@ -135,7 +140,7 @@ fun SnippetsApp(viewModel: SnippetsViewModel, windowSizeClass: WindowSizeClass) 
                 exit = fadeOut(animationSpec = tween(350)),
                 modifier = Modifier.fillMaxSize()
             ) {
-                BusyOverlay(hazeState = loadingHazeState)
+                BusyOverlay(hazeState = if (isHazeEnabled) loadingHazeState else null)
             }
         }
     }
