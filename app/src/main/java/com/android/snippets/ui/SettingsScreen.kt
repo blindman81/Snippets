@@ -6,37 +6,34 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
-import com.android.snippets.ui.components.LocalHazeState
 import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.android.snippets.viewmodel.SettingsViewModel
-import com.ln.android.snippets.R
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel) {
@@ -62,223 +59,464 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
     val scrollState = rememberScrollState()
     val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
-    val hazeState = LocalHazeState.current ?: rememberHazeState()
 
-    val themeItems = remember(viewModel.themePreference) {
-        listOf(
-            Triple(
-                "System",
-                R.drawable.ic_android_logo,
-                viewModel.themePreference == ThemePreference.SYSTEM
-            ),
-            Triple(
-                "Light",
-                if (viewModel.themePreference == ThemePreference.LIGHT) Icons.Rounded.LightMode else Icons.Outlined.LightMode,
-                viewModel.themePreference == ThemePreference.LIGHT
-            ),
-            Triple(
-                "Dark",
-                if (viewModel.themePreference == ThemePreference.DARK) Icons.Rounded.DarkMode else Icons.Outlined.DarkMode,
-                viewModel.themePreference == ThemePreference.DARK
-            )
-        )
-    }
+    val onThemeSelect = remember(viewModel) { viewModel::updateThemePreference }
+    val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
+    val onExpandCalendarToggle = remember(viewModel) { viewModel::updateExpandCalendarIcon }
+    val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
+    val onShowSnippetPhotoCountToggle = remember(viewModel) { viewModel::updateShowSnippetPhotoCount }
+    val onCookieOrientationTiltToggle = remember(viewModel) { viewModel::updateCookieOrientationTilt }
+    val onReduceBlurEffectsToggle = remember(viewModel) { viewModel::updateReduceBlurEffects }
+    val onShowAddSnippetButtonToggle = remember(viewModel) { viewModel::updateShowAddSnippetButton }
 
-    val expandLabelIcon = if (viewModel.expandLabelIcon) Icons.AutoMirrored.Rounded.Label else Icons.AutoMirrored.Outlined.Label
-    val expandCalendarIcon = if (viewModel.expandCalendarIcon) Icons.Rounded.CalendarMonth else Icons.Outlined.CalendarMonth
-    val expandLocationIcon = if (viewModel.expandLocationIcon) {
-        R.drawable.ic_location_on_filled
-    } else {
-        R.drawable.ic_location_on_outlined
-    }
-
-    val expandItems = remember(
-        viewModel.expandLabelIcon,
-        viewModel.expandCalendarIcon,
-        viewModel.expandLocationIcon,
-        expandLabelIcon,
-        expandCalendarIcon,
-        expandLocationIcon
-    ) {
-        listOf(
-            Triple("Expand label icon", expandLabelIcon, viewModel.expandLabelIcon),
-            Triple("Expand calendar icon", expandCalendarIcon, viewModel.expandCalendarIcon),
-            Triple("Expand location icon", expandLocationIcon, viewModel.expandLocationIcon)
-        )
-    }
-
-    val isAutoBackupOn = viewModel.autoBackupSchedule != "Disabled"
-    val autoBackupIcon = if (isAutoBackupOn) {
-        R.drawable.ic_backup_filled
-    } else {
-        R.drawable.ic_backup_outlined
-    }
-    val exportIcon = R.drawable.ic_file_export
-    val restoreIcon = R.drawable.ic_settings_backup_restore
-
-    CompositionLocalProvider(
-        LocalHazeState provides hazeState
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Scaffold(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeSource(state = hazeState),
-                topBar = {
-                    AppBar(
-                        title = "Settings",
-                        onNavigationClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
-                            backDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.finish()
-                        },
-                        navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                        isSpinning = true,
-                        isScrolled = isScrolled,
-                        leftAlignTitle = true,
-                        showDividerOnScroll = false,
-                        scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    )
-                },
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ) { innerPadding ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(
-                            top = innerPadding.calculateTopPadding() + 8.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                            start = 16.dp,
-                            end = 16.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    // --- THEME SECTION ---
-                    SectionHeader(
-                        title = "Theme",
-                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
-                    )
-
-                    themeItems.forEachIndexed { index, (name, icon, isSelected) ->
-                        val pref = when (index) {
-                            0 -> ThemePreference.SYSTEM
-                            1 -> ThemePreference.LIGHT
-                            else -> ThemePreference.DARK
-                        }
-                        ExpressiveSegmentedListItem(
-                            index = index,
-                            count = themeItems.size,
-                            label = name,
-                            icon = icon,
-                            iconContainerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-                            iconColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            selected = isSelected,
-                            onClick = {
-                                viewModel.updateThemePreference(pref)
-                            }
-                        )
-                    }
-
-                    // --- ICON CUSTOMISATION SECTION ---
-                    SectionHeader(
-                        title = "Icon customisation",
-                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-                    )
-
-                    expandItems.forEachIndexed { index, (label, icon, isSelected) ->
-                        ExpressiveSegmentedListItem(
-                            index = index,
-                            count = expandItems.size,
-                            label = label,
-                            icon = icon,
-                            iconContainerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-                            iconColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            selected = isSelected,
-                            onClick = {
-                                val nextEnabled = !isSelected
-                                when (index) {
-                                    0 -> viewModel.updateExpandLabelIcon(nextEnabled)
-                                    1 -> viewModel.updateExpandCalendarIcon(nextEnabled)
-                                    2 -> viewModel.updateExpandLocationIcon(nextEnabled)
-                                }
-                            }
-                        )
-                    }
-
-                    // --- BACKUP AND RESTORE SECTION ---
-                    SectionHeader(
-                        title = "Backup and restore",
-                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-                    )
-
-                    ExpressiveSegmentedListItem(
-                        index = 0,
-                        count = 3,
-                        label = "Auto backup",
-                        subtext = viewModel.autoBackupSchedule,
-                        icon = autoBackupIcon,
-                        iconContainerColor = if (isAutoBackupOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-                        iconColor = if (isAutoBackupOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        selected = isAutoBackupOn,
-                        onClick = {
-                            val nextSchedule = if (isAutoBackupOn) "Disabled" else "Daily"
-                            viewModel.updateAutoBackupSchedule(nextSchedule)
-                            if (nextSchedule == "Daily") {
-                                val currentTime = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date())
-                                Toast.makeText(
-                                    context,
-                                    "Auto backup occurs at $currentTime",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    )
-
-                    ExpressiveSegmentedListItem(
-                        index = 1,
-                        count = 3,
-                        label = "Export",
-                        icon = exportIcon,
-                        iconContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        iconColor = MaterialTheme.colorScheme.onSurface,
-                        trailingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        },
-                        onClick = {
-                            exportLauncher.launch("snippets_backup_${System.currentTimeMillis() / 1000}.zip")
-                        }
-                    )
-
-                    ExpressiveSegmentedListItem(
-                        index = 2,
-                        count = 3,
-                        label = "Restore",
-                        icon = restoreIcon,
-                        iconContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        iconColor = MaterialTheme.colorScheme.onSurface,
-                        trailingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        },
-                        onClick = {
-                            restoreLauncher.launch(arrayOf("application/json", "application/zip", "application/octet-stream", "*/*"))
-                        }
-                    )
-                }
+    val onAutoBackupToggle = remember(context, viewModel) {
+        { enabled: Boolean ->
+            val nextSchedule = if (enabled) {
+                com.android.snippets.logic.AutoBackupWorker.SCHEDULE_9PM
+            } else {
+                com.android.snippets.logic.AutoBackupWorker.SCHEDULE_DISABLED
+            }
+            viewModel.updateAutoBackupSchedule(nextSchedule)
+            if (enabled) {
+                Toast.makeText(
+                    context,
+                    "Auto backup occurs at 9:00 PM",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
+
+    val expandLabelCheckedProvider = remember(viewModel) { { viewModel.expandLabelIcon } }
+    val expandCalendarCheckedProvider = remember(viewModel) { { viewModel.expandCalendarIcon } }
+    val expandLocationCheckedProvider = remember(viewModel) { { viewModel.expandLocationIcon } }
+    val showSnippetPhotoCountCheckedProvider = remember(viewModel) { { viewModel.showSnippetPhotoCount } }
+    val cookieOrientationTiltCheckedProvider = remember(viewModel) { { viewModel.cookieOrientationTilt } }
+    val reduceBlurEffectsCheckedProvider = remember(viewModel) { { viewModel.reduceBlurEffects } }
+    val showAddSnippetButtonCheckedProvider = remember(viewModel) { { viewModel.showAddSnippetButton } }
+    val autoBackupCheckedProvider = remember(viewModel) {
+        { com.android.snippets.logic.AutoBackupWorker.isScheduleEnabled(viewModel.autoBackupSchedule) }
+    }
+    val onExportClick = remember(exportLauncher) {
+        { exportLauncher.launch("snippets_backup_${System.currentTimeMillis() / 1000}.zip") }
+    }
+    val onImportClick = remember(restoreLauncher) {
+        { restoreLauncher.launch(arrayOf("application/json", "application/zip", "application/octet-stream", "*/*")) }
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            AppBar(
+                title = "Settings",
+                onNavigationClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
+                    backDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.finish()
+                },
+                navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                isSpinning = true,
+                isScrolled = isScrolled,
+                leftAlignTitle = true,
+                showDividerOnScroll = true,
+                scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(
+                    top = innerPadding.calculateTopPadding() + 8.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                    start = 16.dp,
+                    end = 16.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            // --- THEME SECTION ---
+            SectionHeader(
+                title = "Theme",
+                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+            )
+
+            ThemeConnectedButtonGroupItem(
+                selectedTheme = viewModel.themePreference,
+                onSelectTheme = onThemeSelect
+            )
+
+            // --- GENERAL SECTION ---
+            SectionHeader(
+                title = "General",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            SettingsSwitchItem(
+                index = 0,
+                count = 2,
+                label = "Add a Snippet button",
+                subtext = "Show in Snippet container list",
+                checkedProvider = showAddSnippetButtonCheckedProvider,
+                onCheckedChange = onShowAddSnippetButtonToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 1,
+                count = 2,
+                label = "Show the photo count in Snippets page",
+                checkedProvider = showSnippetPhotoCountCheckedProvider,
+                onCheckedChange = onShowSnippetPhotoCountToggle,
+                labelMaxLines = 2
+            )
+
+            // --- PHOTO CARD SECTION ---
+            SectionHeader(
+                title = "Photo card",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            SettingsSwitchItem(
+                index = 0,
+                count = 3,
+                label = "Expand label icon",
+                subtext = "Always show photo name",
+                checkedProvider = expandLabelCheckedProvider,
+                onCheckedChange = onExpandLabelToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 1,
+                count = 3,
+                label = "Expand calendar icon",
+                subtext = "Always show day, date and month",
+                checkedProvider = expandCalendarCheckedProvider,
+                onCheckedChange = onExpandCalendarToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 2,
+                count = 3,
+                label = "Expand location icon",
+                subtext = "Always show location name",
+                checkedProvider = expandLocationCheckedProvider,
+                onCheckedChange = onExpandLocationToggle,
+                labelMaxLines = 2
+            )
+
+            // --- SYSTEM SECTION ---
+            SectionHeader(
+                title = "System",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            SettingsSwitchItem(
+                index = 0,
+                count = 2,
+                label = "Reduce blur effects",
+                checkedProvider = reduceBlurEffectsCheckedProvider,
+                onCheckedChange = onReduceBlurEffectsToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 1,
+                count = 2,
+                label = "Cookie rotation tilt",
+                subtext = "Primary themed cookie buttons tilt by rotation",
+                checkedProvider = cookieOrientationTiltCheckedProvider,
+                onCheckedChange = onCookieOrientationTiltToggle,
+                labelMaxLines = 2
+            )
+
+            // --- BACKUP AND RESTORE SECTION ---
+            SectionHeader(
+                title = "Backup and restore",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            SettingsSwitchItem(
+                index = 0,
+                count = 2,
+                label = "Auto backup",
+                subtext = viewModel.autoBackupSchedule,
+                checkedProvider = autoBackupCheckedProvider,
+                onCheckedChange = onAutoBackupToggle
+            )
+
+            BackupActionsConnectedButtonGroup(
+                onExportClick = onExportClick,
+                onImportClick = onImportClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeConnectedButtonGroupItem(
+    selectedTheme: ThemePreference,
+    onSelectTheme: (ThemePreference) -> Unit
+) {
+    val view = LocalView.current
+    val layoutDirection = LocalLayoutDirection.current
+    val options = remember {
+        listOf(
+            ThemePreference.SYSTEM to "System",
+            ThemePreference.LIGHT to "Light",
+            ThemePreference.DARK to "Dark"
+        )
+    }
+
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        options.forEachIndexed { index, (pref, label) ->
+            customItem(
+                buttonGroupContent = {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    }
+                    val contentPadding = ToggleButtonDefaults.contentPaddingFor(
+                        buttonSize = ToggleButtonDefaults.size,
+                        hasStartIcon = false
+                    )
+                    val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
+                    val isSelected = selectedTheme == pref
+
+                    ToggleButton(
+                        checked = isSelected,
+                        onCheckedChange = {
+                            if (!isSelected) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                onSelectTheme(pref)
+                            }
+                        },
+                        interactionSource = interactionSource,
+                        modifier = Modifier
+                            .weight(1f)
+                            .animateWidth(
+                                interactionSource = interactionSource,
+                                compressionLimit = compressionLimit
+                            )
+                            .semantics { role = Role.RadioButton },
+                        shapes = shapes,
+                        contentPadding = contentPadding,
+                        colors = ToggleButtonDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surfaceBright,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            checkedContainerColor = MaterialTheme.colorScheme.primary,
+                            checkedContentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFlexRound,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
+                menuContent = { state ->
+                    val isSelected = selectedTheme == pref
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = label,
+                                fontFamily = GoogleSansFlexRound,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        },
+                        onClick = {
+                            if (!isSelected) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                onSelectTheme(pref)
+                            }
+                            state.dismiss()
+                        }
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackupActionsConnectedButtonGroup(
+    onExportClick: () -> Unit,
+    onImportClick: () -> Unit
+) {
+    val view = LocalView.current
+    val layoutDirection = LocalLayoutDirection.current
+    val actions = remember(onExportClick, onImportClick) {
+        listOf(
+            "Export" to onExportClick,
+            "Import" to onImportClick
+        )
+    }
+
+    val bottomSegmentedShape = remember {
+        RoundedCornerShape(
+            topStart = 4.dp,
+            topEnd = 4.dp,
+            bottomStart = 16.dp,
+            bottomEnd = 16.dp
+        )
+    }
+
+    Surface(
+        shape = bottomSegmentedShape,
+        color = MaterialTheme.colorScheme.surfaceBright,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        ButtonGroup(
+            overflowIndicator = { menuState ->
+                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+        ) {
+            actions.forEachIndexed { index, (label, onClick) ->
+                customItem(
+                    buttonGroupContent = {
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val shapes = if (index == 0) {
+                            ButtonDefaults.shapes(
+                                shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                                pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
+                            )
+                        } else {
+                            ButtonDefaults.shapes(
+                                shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                                pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
+                            )
+                        }
+                        val contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
+                        val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
+
+                        Button(
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                onClick()
+                            },
+                            shapes = shapes,
+                            interactionSource = interactionSource,
+                            modifier = Modifier
+                                .weight(1f)
+                                .animateWidth(
+                                    interactionSource = interactionSource,
+                                    compressionLimit = compressionLimit
+                                ),
+                            contentPadding = contentPadding,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFlexRound,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    },
+                    menuContent = { state ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = label,
+                                    fontFamily = GoogleSansFlexRound,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            },
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                onClick()
+                                state.dismiss()
+                            }
+                        )
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitchItem(
+    index: Int,
+    count: Int,
+    label: String,
+    checkedProvider: () -> Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtext: String? = null,
+    labelMaxLines: Int = 1
+) {
+    val onRowClick = remember(checkedProvider, onCheckedChange) {
+        { onCheckedChange(!checkedProvider()) }
+    }
+    ExpressiveSegmentedListItem(
+        index = index,
+        count = count,
+        label = label,
+        subtext = subtext,
+        labelMaxLines = labelMaxLines,
+        trailingContent = {
+            ExpressiveSwitch(
+                checked = checkedProvider(),
+                onCheckedChange = onCheckedChange
+            )
+        },
+        onClick = onRowClick
+    )
+}
+
+@Composable
+private fun ExpressiveSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val view = LocalView.current
+    val checkPainter = rememberVectorPainter(Icons.Rounded.Check)
+    val closePainter = rememberVectorPainter(Icons.Rounded.Close)
+    val handleCheckedChange = remember(view, onCheckedChange) {
+        { nextChecked: Boolean ->
+            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            onCheckedChange(nextChecked)
+        }
+    }
+    Switch(
+        checked = checked,
+        onCheckedChange = handleCheckedChange,
+        modifier = modifier,
+        colors = SwitchDefaults.colors(
+            checkedIconColor = MaterialTheme.colorScheme.primary
+        ),
+        thumbContent = {
+            Icon(
+                painter = if (checked) checkPainter else closePainter,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize)
+            )
+        }
+    )
 }
 
 @Composable
