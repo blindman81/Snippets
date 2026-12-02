@@ -358,7 +358,7 @@ fun CookieToolbar(
         ) {
             BlurredSurface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shadowElevation = 0.dp,
