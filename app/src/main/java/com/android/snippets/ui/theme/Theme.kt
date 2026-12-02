@@ -9,67 +9,52 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
 import com.android.snippets.model.ThemePreference
 
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
 private val LightColorScheme = lightColorScheme()
 private val DarkColorScheme = darkColorScheme()
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SnippetsTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+ (API 31+)
     dynamicColor: Boolean = true,
+    motionScheme: MotionScheme = MaterialTheme.motionScheme,
     content: @Composable () -> Unit
 ) {
-    val originalColorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val context = LocalContext.current
+    val colorScheme = remember(context, darkTheme, dynamicColor) {
+        when {
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            darkTheme -> DarkColorScheme
+            else      -> LightColorScheme
         }
-        darkTheme -> DarkColorScheme
-        else      -> LightColorScheme
     }
-
-    val textBase = if (darkTheme) {
-        originalColorScheme.onSurface
-    } else {
-        Color.Black
-    }
-
-    val sanitizedColorScheme = originalColorScheme.copy(
-        onSurface = originalColorScheme.onSurface,
-        onBackground = originalColorScheme.onSurface,
-        onSurfaceVariant = originalColorScheme.onSurfaceVariant,
-        onPrimaryContainer = originalColorScheme.onPrimaryContainer,
-        onSecondaryContainer = originalColorScheme.onSecondaryContainer,
-        onTertiaryContainer = originalColorScheme.onTertiaryContainer,
-
-
-        onPrimary = if (darkTheme) Color.Black else Color.White,
-        onSecondary = if (darkTheme) Color.Black else Color.White,
-        onTertiary = if (darkTheme) Color.Black else Color.White,
-        outline = originalColorScheme.onSurface.copy(alpha = 0.6f),
-        outlineVariant = originalColorScheme.outlineVariant
-    )
 
     val view = LocalView.current
     if (!view.isInEditMode) {
-        val activity = (view.context as? ComponentActivity) ?: (LocalContext.current as? ComponentActivity)
+        val activity = (view.context as? ComponentActivity) ?: (context as? ComponentActivity)
         if (activity != null && activity !is com.android.snippets.ui.MemoryActivity) {
-            val surfaceContainerColor = sanitizedColorScheme.surfaceContainer
-            SideEffect {
+            val argbColor = colorScheme.surfaceContainer.toArgb()
+            LaunchedEffect(activity, darkTheme, argbColor) {
                 val window = activity.window
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                 insetsController.isAppearanceLightStatusBars = !darkTheme
                 insetsController.isAppearanceLightNavigationBars = !darkTheme
 
-                val argbColor = surfaceContainerColor.toArgb()
                 window.setBackgroundDrawable(ColorDrawable(argbColor))
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -87,12 +72,15 @@ fun SnippetsTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = sanitizedColorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = Shapes,
+            motionScheme = motionScheme,
+            content = content
+        )
+    }
 }
 
 fun ComponentActivity.configurePredictiveBackTransition(surfaceContainerColor: Int? = null) {
