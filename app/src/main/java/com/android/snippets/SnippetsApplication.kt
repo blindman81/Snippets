@@ -6,11 +6,17 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import com.android.snippets.data.preferences.UserPreferencesRepository
+import com.android.snippets.logic.AutoBackupWorker
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.theme.applyApplicationNightMode
+import com.android.snippets.ui.util.CookieTiltController
+import com.android.snippets.ui.util.HazeBlurController
 import dagger.hilt.android.HiltAndroidApp
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 import coil3.ImageLoader
@@ -28,23 +34,72 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
+    internal val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
         initThemePreference()
+        initCookieOrientationTilt()
+        initReduceBlurEffects()
+        reconcileAutoBackupSchedule()
+    }
+
+    private fun reconcileAutoBackupSchedule() {
+        applicationScope.launch {
+            try {
+                AutoBackupWorker.reconcileSchedule(this@SnippetsApplication)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun initThemePreference() {
-        val storedPref = runBlocking {
-            userPreferencesRepository.themePreferenceFlow.first()
-        }
-        val themePref = when (storedPref.uppercase()) {
-            "LIGHT" -> ThemePreference.LIGHT
-            "DARK" -> ThemePreference.DARK
-            else -> ThemePreference.SYSTEM
-        }
-        userPreferencesRepository.cachedThemePreference = themePref
+        val themePref = userPreferencesRepository.getCachedThemePreferenceSync()
         applyApplicationNightMode(this, themePref)
+
+        applicationScope.launch {
+            userPreferencesRepository.themePreferenceFlow.collect { storedPref ->
+                val resolved = when (storedPref.uppercase()) {
+                    "LIGHT" -> ThemePreference.LIGHT
+                    "DARK" -> ThemePreference.DARK
+                    else -> ThemePreference.SYSTEM
+                }
+                if (userPreferencesRepository.cachedThemePreference != resolved) {
+                    userPreferencesRepository.cacheThemePreferenceSync(resolved)
+                }
+            }
+        }
+    }
+
+    private fun initCookieOrientationTilt() {
+        CookieTiltController.isGloballyEnabled = userPreferencesRepository.getCachedCookieOrientationTiltSync()
+
+        applicationScope.launch {
+            userPreferencesRepository.cookieOrientationTiltFlow.collect { enabled ->
+                if (userPreferencesRepository.cachedCookieOrientationTilt != enabled) {
+                    userPreferencesRepository.cacheCookieOrientationTiltSync(enabled)
+                }
+                withContext(Dispatchers.Main.immediate) {
+                    CookieTiltController.isGloballyEnabled = enabled
+                }
+            }
+        }
+    }
+
+    private fun initReduceBlurEffects() {
+        HazeBlurController.reduceBlurEffects = userPreferencesRepository.getCachedReduceBlurEffectsSync()
+
+        applicationScope.launch {
+            userPreferencesRepository.reduceBlurEffectsFlow.collect { reduce ->
+                if (userPreferencesRepository.cachedReduceBlurEffects != reduce) {
+                    userPreferencesRepository.cacheReduceBlurEffectsSync(reduce)
+                }
+                withContext(Dispatchers.Main.immediate) {
+                    HazeBlurController.reduceBlurEffects = reduce
+                }
+            }
+        }
     }
 
     @Suppress("DEPRECATION")
