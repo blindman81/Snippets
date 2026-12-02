@@ -44,18 +44,22 @@ import com.android.snippets.data.DatabasePreloader
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Precision
+import coil3.size.Size
 import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.data.repository.PhotoRepository
 import com.android.snippets.data.repository.CollectionRepository
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.graphics.vector.ImageVector
 
 typealias SnippetSortType = com.android.snippets.model.SnippetSortType
 typealias PhotoSortType = com.android.snippets.model.PhotoSortType
-typealias SnippetStyle = com.android.snippets.model.SnippetStyle
 
 @HiltViewModel
 class SnippetsViewModel @Inject constructor(
@@ -68,6 +72,12 @@ class SnippetsViewModel @Inject constructor(
     sealed interface RecapLaunchEvent {
         data class Monthly(val month: Int, val year: Int) : RecapLaunchEvent
         data class Yearly(val year: Int) : RecapLaunchEvent
+    }
+
+    private sealed interface ImportOutcome {
+        data class UpdatedDuplicate(val photo: Photo) : ImportOutcome
+        data class NewPhoto(val photo: Photo) : ImportOutcome
+        data class UnchangedDuplicate(val id: String) : ImportOutcome
     }
 
     companion object {
@@ -85,11 +95,16 @@ class SnippetsViewModel @Inject constructor(
         fun rebuildSnippetFirstSeenTimes(source: List<Photo>): Map<String, Long> =
             com.android.snippets.logic.SnippetManager.rebuildSnippetFirstSeenTimes(source)
 
-        private const val MIN_COLD_LAUNCH_LOADING_MS = 2000L
-        private const val PRELOAD_PHOTO_COUNT = 40
+        private const val PRELOAD_PHOTO_COUNT = 24
+        private const val CARD_PRELOAD_MAX_PX = 720
     }
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    @Volatile
+    private var lastPersistedPhotosById: Map<String, Photo> = emptyMap()
+
+    private var derivedRecomputeJob: kotlinx.coroutines.Job? = null
 
     private val _uiState = MutableStateFlow(
         if (cachedPhotos.isNotEmpty()) {
@@ -133,6 +148,84 @@ class SnippetsViewModel @Inject constructor(
     var photos: List<Photo>
         get() = _uiState.value.photos
         private set(value) {
+            setPhotosInternal(value, recomputeDerived = true)
+        }
+
+    private fun updateSinglePhoto(photoId: String, transform: (Photo) -> Photo) {
+        val currentList = _uiState.value.photos
+        var updatedPhoto: Photo? = null
+        val newList = currentList.map { photo ->
+            if (photo.id == photoId) {
+                transform(photo).also { updatedPhoto = it }
+            } else {
+                photo
+            }
+        }
+        val target = updatedPhoto ?: return
+        setPhotosInternal(newList, recomputeDerived = false)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                storageMutex.withLock {
+                    try {
+                        val dbPhoto = photoRepository.getPhotoById(target.id)
+                        val merged = if (dbPhoto != null && dbPhoto.isViewed && (!target.isViewed || dbPhoto.lastViewedTime > target.lastViewedTime)) {
+                            target.copy(isViewed = true, lastViewedTime = dbPhoto.lastViewedTime)
+                        } else {
+                            target
+                        }
+                        photoRepository.updatePhoto(merged)
+                        lastPersistedPhotosById = lastPersistedPhotosById + (merged.id to merged)
+                        if (merged != target) {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                val latestList = _uiState.value.photos.map { if (it.id == merged.id) merged else it }
+                                setPhotosInternal(latestList, recomputeDerived = false)
+                            }
+                        }
+                        BackupManager(getApplication()).dataChanged()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun setPhotosInternal(value: List<Photo>, recomputeDerived: Boolean) {
+        cachedPhotos = value
+        if (!recomputeDerived) {
+            _uiState.update { it.copy(photos = value) }
+            return
+        }
+
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            _uiState.update { it.copy(photos = value) }
+            val sortType = _uiState.value.snippetSortType
+            val firstSeen = _uiState.value.snippetFirstSeenTimes
+            derivedRecomputeJob?.cancel()
+            derivedRecomputeJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                val locMap = com.android.snippets.ui.util.LocationUtils.buildLocationNameMap(value)
+                val uniqueLocs = com.android.snippets.ui.util.LocationUtils.buildUniqueLocations(value)
+                val allSnippets = com.android.snippets.logic.SnippetManager.extractAllUniqueSnippets(
+                    value,
+                    sortType,
+                    firstSeen
+                )
+                cachedLocationNameMap = locMap
+                cachedUniqueLocations = uniqueLocs
+                cachedAllUniqueSnippets = allSnippets
+                _uiState.update {
+                    if (it.photos === value) {
+                        it.copy(
+                            locationNameMap = locMap,
+                            allUniqueLocations = uniqueLocs,
+                            allUniqueSnippets = allSnippets
+                        )
+                    } else {
+                        it
+                    }
+                }
+            }
+        } else {
             val locMap = com.android.snippets.ui.util.LocationUtils.buildLocationNameMap(value)
             val uniqueLocs = com.android.snippets.ui.util.LocationUtils.buildUniqueLocations(value)
             val allSnippets = com.android.snippets.logic.SnippetManager.extractAllUniqueSnippets(
@@ -140,7 +233,6 @@ class SnippetsViewModel @Inject constructor(
                 _uiState.value.snippetSortType,
                 _uiState.value.snippetFirstSeenTimes
             )
-            cachedPhotos = value
             cachedLocationNameMap = locMap
             cachedUniqueLocations = uniqueLocs
             cachedAllUniqueSnippets = allSnippets
@@ -153,6 +245,7 @@ class SnippetsViewModel @Inject constructor(
                 )
             }
         }
+    }
 
     var isInitialLoading: Boolean
         get() = _uiState.value.isInitialLoading
@@ -344,10 +437,26 @@ class SnippetsViewModel @Inject constructor(
         val newName = com.android.snippets.logic.BoxManager.generateNextBoxName(userBoxes)
         userBoxes = userBoxes + newName
         boxIcons = boxIcons + (newName to "")
+        val currentOrder = _uiState.value.boxOrder
+        if (currentOrder.isNotEmpty()) {
+            val updatedOrder = com.android.snippets.logic.BoxManager.computeOrderedBoxes(currentOrder, userBoxes)
+            _uiState.update { it.copy(boxOrder = updatedOrder) }
+            saveBoxOrder(updatedOrder)
+        }
         saveCollections()
         libraryCurrentTab = newName
         navigateLibrary()
         return newName
+    }
+
+    private fun saveBoxOrder(order: List<String>) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                userPreferencesRepository.updateBoxOrderJson(json.encodeToString(order))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     fun startEditingBoxEmoji(box: String) {
@@ -604,38 +713,96 @@ class SnippetsViewModel @Inject constructor(
 
     private val storageMutex = Mutex()
 
+    private data class UiPrefsSlice(
+        val collectionPhotoSortTypesJson: String,
+        val boxOrderJson: String,
+        val snippetSortType: String,
+        val hasPromptedNotificationPermission: Boolean,
+        val hasRequestedTileService: Boolean,
+        val lastSeenYearlyRecapYear: Int,
+        val lastSeenMonthlyRecapPeriod: String,
+        val isSortAscending: Boolean,
+        val selectedFilterSnippets: Set<String>,
+        val photoSortType: String,
+        val showSnippetPhotoCount: Boolean
+    )
+
     init {
         viewModelScope.launch {
-            userPreferencesRepository.userPreferencesFlow.collect { userPrefs ->
-                val sortMap: Map<String, PhotoSortType> = if (userPrefs.collectionPhotoSortTypesJson.isNotBlank() && userPrefs.collectionPhotoSortTypesJson != "{}") {
-                    try { json.decodeFromString(userPrefs.collectionPhotoSortTypesJson) } catch (e: Exception) { emptyMap() }
-                } else emptyMap()
+            var lastSortMapJson: String? = null
+            var lastSortMap: Map<String, PhotoSortType> = emptyMap()
+            var lastBoxOrderJson: String? = null
+            var lastBoxOrder: List<String> = emptyList()
 
-                _uiState.update { current ->
-                    val resolvedSnippetSort = try { SnippetSortType.valueOf(userPrefs.snippetSortType) } catch (e: Exception) { SnippetSortType.New }
-                    val allSnippets = if (resolvedSnippetSort != current.snippetSortType && current.photos.isNotEmpty()) {
-                        com.android.snippets.logic.SnippetManager.extractAllUniqueSnippets(
-                            current.photos,
-                            resolvedSnippetSort,
-                            current.snippetFirstSeenTimes
-                        )
-                    } else {
-                        current.allUniqueSnippets
-                    }
-                    current.copy(
+            userPreferencesRepository.userPreferencesFlow
+                .map { userPrefs ->
+                    UiPrefsSlice(
+                        collectionPhotoSortTypesJson = userPrefs.collectionPhotoSortTypesJson,
+                        boxOrderJson = userPrefs.boxOrderJson,
+                        snippetSortType = userPrefs.snippetSortType,
                         hasPromptedNotificationPermission = userPrefs.hasPromptedNotificationPermission,
                         hasRequestedTileService = userPrefs.hasRequestedTileService,
                         lastSeenYearlyRecapYear = userPrefs.lastSeenYearlyRecapYear,
                         lastSeenMonthlyRecapPeriod = userPrefs.lastSeenMonthlyRecapPeriod,
-                        snippetSortType = resolvedSnippetSort,
                         isSortAscending = userPrefs.isSortAscending,
-                        selectedFilterSnippets = if (current.filteringCategory != null) current.selectedFilterSnippets else userPrefs.selectedFilterSnippets.toList(),
-                        photoSortType = try { PhotoSortType.valueOf(userPrefs.photoSortType) } catch (e: Exception) { PhotoSortType.DateNewest },
-                        boxPhotoSortTypes = sortMap,
-                        allUniqueSnippets = allSnippets
+                        selectedFilterSnippets = userPrefs.selectedFilterSnippets,
+                        photoSortType = userPrefs.photoSortType,
+                        showSnippetPhotoCount = userPrefs.showSnippetPhotoCount
                     )
                 }
-            }
+                .distinctUntilChanged()
+                .map { slice ->
+                    val sortMap = if (slice.collectionPhotoSortTypesJson == lastSortMapJson) {
+                        lastSortMap
+                    } else {
+                        lastSortMapJson = slice.collectionPhotoSortTypesJson
+                        if (slice.collectionPhotoSortTypesJson.isNotBlank() && slice.collectionPhotoSortTypesJson != "{}") {
+                            try { json.decodeFromString<Map<String, PhotoSortType>>(slice.collectionPhotoSortTypesJson) } catch (e: Exception) { emptyMap() }
+                        } else {
+                            emptyMap()
+                        }.also { lastSortMap = it }
+                    }
+                    val decodedBoxOrder = if (slice.boxOrderJson == lastBoxOrderJson) {
+                        lastBoxOrder
+                    } else {
+                        lastBoxOrderJson = slice.boxOrderJson
+                        if (slice.boxOrderJson.isNotBlank() && slice.boxOrderJson != "[]") {
+                            try { json.decodeFromString<List<String>>(slice.boxOrderJson) } catch (e: Exception) { emptyList() }
+                        } else {
+                            emptyList()
+                        }.also { lastBoxOrder = it }
+                    }
+                    Triple(slice, sortMap, decodedBoxOrder)
+                }
+                .flowOn(kotlinx.coroutines.Dispatchers.Default)
+                .collect { (slice, sortMap, decodedBoxOrder) ->
+                    _uiState.update { current ->
+                        val resolvedSnippetSort = try { SnippetSortType.valueOf(slice.snippetSortType) } catch (e: Exception) { SnippetSortType.New }
+                        val allSnippets = if (resolvedSnippetSort != current.snippetSortType && current.photos.isNotEmpty()) {
+                            com.android.snippets.logic.SnippetManager.extractAllUniqueSnippets(
+                                current.photos,
+                                resolvedSnippetSort,
+                                current.snippetFirstSeenTimes
+                            )
+                        } else {
+                            current.allUniqueSnippets
+                        }
+                        current.copy(
+                            hasPromptedNotificationPermission = slice.hasPromptedNotificationPermission,
+                            hasRequestedTileService = slice.hasRequestedTileService,
+                            lastSeenYearlyRecapYear = slice.lastSeenYearlyRecapYear,
+                            lastSeenMonthlyRecapPeriod = slice.lastSeenMonthlyRecapPeriod,
+                            snippetSortType = resolvedSnippetSort,
+                            isSortAscending = slice.isSortAscending,
+                            selectedFilterSnippets = if (current.filteringCategory != null) current.selectedFilterSnippets else slice.selectedFilterSnippets.toList(),
+                            photoSortType = try { PhotoSortType.valueOf(slice.photoSortType) } catch (e: Exception) { PhotoSortType.DateNewest },
+                            boxPhotoSortTypes = sortMap,
+                            boxOrder = decodedBoxOrder,
+                            allUniqueSnippets = allSnippets,
+                            showSnippetPhotoCount = slice.showSnippetPhotoCount
+                        )
+                    }
+                }
         }
         observeRepositoryFlows()
         if (cachedPhotos.isEmpty()) {
@@ -741,14 +908,18 @@ class SnippetsViewModel @Inject constructor(
                 }
 
                 if (needsPhotoUpdate) {
-                    try {
-                        photoRepository.insertPhotos(healedPhotos)
-                    } catch (e: Exception) {
-                        e.printStackTrace()
+                    val changedOnly = healedPhotos.filterIndexed { idx, p -> p != roomPhotos[idx] }
+                    if (changedOnly.isNotEmpty()) {
+                        try {
+                            photoRepository.insertPhotos(changedOnly)
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
                     }
                 }
 
                 val activePhotos = if (needsPhotoUpdate) healedPhotos else roomPhotos
+                lastPersistedPhotosById = activePhotos.associateBy { it.id }
                 val current = photos
                 if (current.isNotEmpty() && current.size == activePhotos.size) {
                     val currentMap = current.associateBy { it.id }
@@ -767,31 +938,12 @@ class SnippetsViewModel @Inject constructor(
                 }
 
                 val processedPhotos = activePhotos.map { p ->
-                    val (widthPx, heightPx) = if (p.widthPx > 0 && p.heightPx > 0) {
-                        p.widthPx to p.heightPx
+                    val normalizedSnippetsTime = if (p.snippetsAddedTime != 0L) p.snippetsAddedTime else (if (p.snippets.isNotEmpty()) p.date else 0L)
+                    if (normalizedSnippetsTime != p.snippetsAddedTime) {
+                        p.copy(snippetsAddedTime = normalizedSnippetsTime)
                     } else {
-                        com.android.snippets.logic.PhotoStorageManager.extractImageDimensions(getApplication(), Uri.parse(p.uriString))
+                        p
                     }
-                    Photo(
-                        id = p.id,
-                        uriString = p.uriString,
-                        date = p.date,
-                        snippets = p.snippets,
-                        isViewed = p.isViewed,
-                        lastViewedTime = p.lastViewedTime,
-                        snippetsAddedTime = if (p.snippetsAddedTime != 0L) p.snippetsAddedTime else (if (p.snippets.isNotEmpty()) p.date else 0L),
-                        surfacedTime = p.surfacedTime,
-                        isFavorite = p.isFavorite,
-                        isLibraryUpload = p.isLibraryUpload,
-                        collections = p.collections,
-                        widthPx = widthPx,
-                        heightPx = heightPx,
-                        isPublic = p.isPublic,
-                        locationLink = p.locationLink,
-                        locationName = p.locationName,
-                        rating = p.rating,
-                        name = p.name
-                    )
                 }.sortedByDescending { it.date }
 
                 val rebuiltFirstSeen = rebuildSnippetFirstSeenTimes(processedPhotos)
@@ -827,8 +979,6 @@ class SnippetsViewModel @Inject constructor(
 
     private fun loadAllData() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val startTime = System.currentTimeMillis()
-
             try {
                 DatabasePreloader.preloadIfNecessary(getApplication(), photoRepository, collectionRepository)
             } catch (e: Exception) {
@@ -843,55 +993,9 @@ class SnippetsViewModel @Inject constructor(
             }
 
             val app = getApplication<Application>()
+            var workingPhotos = rawRoomPhotos
 
-            // 1. Fully heal file URIs, content URIs, and backfill dimensions BEFORE surfacing to UI
-            val (fileHealedPhotos, fileHealingNeeded) = com.android.snippets.logic.PhotoStorageManager.healFileUris(app, rawRoomPhotos)
-            val (contentHealedPhotos, contentHealingNeeded) = com.android.snippets.logic.PhotoStorageManager.healContentUris(app, fileHealedPhotos)
-            val (dimensionHealedPhotos, dimensionsHealingNeeded) = com.android.snippets.logic.PhotoStorageManager.backfillMissingDimensions(app, contentHealedPhotos)
-
-            var workingPhotos = dimensionHealedPhotos
-            var dbNeedsUpdate = fileHealingNeeded || contentHealingNeeded || dimensionsHealingNeeded
-
-            // 2. Resolve place names for any photos with location links
-            val needsLocationResolution = workingPhotos.filter { !it.locationLink.isNullOrBlank() && it.locationName.isNullOrBlank() }
-            if (needsLocationResolution.isNotEmpty()) {
-                val updatedPhotos = workingPhotos.toMutableList()
-                var locationsChanged = false
-                needsLocationResolution.forEach { p ->
-                    val link = p.locationLink ?: return@forEach
-                    val name = com.android.snippets.ui.util.LocationUtils.extractPlaceNameFromLink(link, app)
-                        ?: try {
-                            withTimeoutOrNull(1500L) {
-                                com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(link, app)
-                            }
-                        } catch (_: Exception) {
-                            null
-                        }
-                    if (!name.isNullOrBlank()) {
-                        val clean = com.android.snippets.ui.util.LocationUtils.cleanLocationName(name)
-                        val idx = updatedPhotos.indexOfFirst { it.id == p.id }
-                        if (idx != -1 && updatedPhotos[idx].locationName.isNullOrBlank()) {
-                            updatedPhotos[idx] = updatedPhotos[idx].copy(locationName = clean)
-                            locationsChanged = true
-                        }
-                    }
-                }
-                if (locationsChanged) {
-                    workingPhotos = updatedPhotos
-                    dbNeedsUpdate = true
-                }
-            }
-
-            // Persist all optimizations to Room once in a single transaction if changes occurred
-            if (dbNeedsUpdate) {
-                try {
-                    photoRepository.insertPhotos(workingPhotos)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
-
-            // 3. Load collections
+            // 1. Load collections
             val collectionEntities = try {
                 collectionRepository.getAllCollections()
             } catch (e: Exception) {
@@ -940,7 +1044,7 @@ class SnippetsViewModel @Inject constructor(
             val iconToBoxMap = loadedIcons.filter { (_, v) -> v.isNotBlank() && v.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }
                 .entries.associate { (k, v) -> v to k }
 
-            var photosRestored = false
+            val changedMigratedPhotos = mutableListOf<Photo>()
             workingPhotos = workingPhotos.map { photo ->
                 val cols = photo.collections.toMutableList()
                 var pChanged = false
@@ -976,14 +1080,13 @@ class SnippetsViewModel @Inject constructor(
                 }
 
                 if (pChanged) {
-                    photosRestored = true
-                    photo.copy(isFavorite = isFav, collections = cols.distinct())
+                    photo.copy(isFavorite = isFav, collections = cols.distinct()).also { changedMigratedPhotos.add(it) }
                 } else photo
             }
 
-            if (photosRestored) {
+            if (changedMigratedPhotos.isNotEmpty()) {
                 try {
-                    photoRepository.insertPhotos(workingPhotos)
+                    photoRepository.insertPhotos(changedMigratedPhotos)
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
@@ -1006,7 +1109,7 @@ class SnippetsViewModel @Inject constructor(
                 }
             }
 
-            // 4. Sort and process photos
+            // 2. Sort and process photos
             val processedPhotos = workingPhotos.map { p ->
                 if (p.snippetsAddedTime == 0L && p.snippets.isNotEmpty()) {
                     p.copy(snippetsAddedTime = p.date)
@@ -1049,13 +1152,14 @@ class SnippetsViewModel @Inject constructor(
                 saveSnippetFirstSeenTimes()
             }
 
+            lastPersistedPhotosById = processedPhotos.associateBy { it.id }
             cachedPhotos = processedPhotos
             cachedSnippetFirstSeenTimes = mergedFirstSeen
             cachedLocationNameMap = locMap
             cachedUniqueLocations = uniqueLocs
             cachedAllUniqueSnippets = allSnippets
 
-            // 5. Update UI state with fully healed and stabilized data
+            // 3. Surface UI immediately without artificial startup delay
             _uiState.update {
                 it.copy(
                     photos = processedPhotos,
@@ -1064,27 +1168,99 @@ class SnippetsViewModel @Inject constructor(
                     snippetFirstSeenTimes = mergedFirstSeen,
                     locationNameMap = locMap,
                     allUniqueLocations = uniqueLocs,
-                    allUniqueSnippets = allSnippets
+                    allUniqueSnippets = allSnippets,
+                    isInitialLoading = false
                 )
             }
 
-            // 6. Preload and warm up images in Coil's memory and disk cache concurrently
-            preloadPhotoImages(processedPhotos.take(PRELOAD_PHOTO_COUNT))
-
-            // 7. Reconcile memories and notifications
-            reconcileSurfacedMemories()
-            reconcileMemoryNotifications()
-            checkAndTriggerRecapOnLaunch()
-
-            // 8. Ensure cold launch loading indicator lasts long enough to guarantee complete stabilization
-            val elapsed = System.currentTimeMillis() - startTime
-            if (elapsed < MIN_COLD_LAUNCH_LOADING_MS) {
-                delay(MIN_COLD_LAUNCH_LOADING_MS - elapsed)
+            // 4. Warm image caches, reconcile memories/notifications, and run background healing non-blockingly
+            launch {
+                preloadPhotoImages(processedPhotos.take(PRELOAD_PHOTO_COUNT))
+            }
+            launch {
+                healAndResolvePhotosInBackground(app, processedPhotos)
             }
 
-            // 9. Dismiss loading indicator
+            reconcileSurfacedMemories()
+            reconcileMemoryNotifications()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                isInitialLoading = false
+                checkAndTriggerRecapOnLaunch()
+            }
+        }
+    }
+
+    private suspend fun healAndResolvePhotosInBackground(app: Application, basePhotos: List<Photo>) {
+        if (basePhotos.isEmpty()) return
+
+        val (fileHealedPhotos, fileHealingNeeded) = com.android.snippets.logic.PhotoStorageManager.healFileUris(app, basePhotos)
+        val (contentHealedPhotos, contentHealingNeeded) = com.android.snippets.logic.PhotoStorageManager.healContentUris(app, fileHealedPhotos)
+        val (dimensionHealedPhotos, dimensionsHealingNeeded) = com.android.snippets.logic.PhotoStorageManager.backfillMissingDimensions(app, contentHealedPhotos)
+
+        var healedList = dimensionHealedPhotos
+        var dbNeedsUpdate = fileHealingNeeded || contentHealingNeeded || dimensionsHealingNeeded
+
+        val needsLocationResolution = healedList.filter { !it.locationLink.isNullOrBlank() && it.locationName.isNullOrBlank() }
+        if (needsLocationResolution.isNotEmpty()) {
+            val locationDispatcher = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(4)
+            val resolvedEntries = coroutineScope {
+                needsLocationResolution.map { p ->
+                    async(locationDispatcher) {
+                        val link = p.locationLink ?: return@async null
+                        val name = com.android.snippets.ui.util.LocationUtils.extractPlaceNameFromLink(link, app)
+                            ?: try {
+                                withTimeoutOrNull(1500L) {
+                                    com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(link, app)
+                                }
+                            } catch (_: Exception) {
+                                null
+                            }
+                        if (!name.isNullOrBlank()) {
+                            p.id to com.android.snippets.ui.util.LocationUtils.cleanLocationName(name)
+                        } else null
+                    }
+                }.awaitAll().filterNotNull().toMap()
+            }
+
+            if (resolvedEntries.isNotEmpty()) {
+                healedList = healedList.map { p ->
+                    val resolvedName = resolvedEntries[p.id]
+                    if (resolvedName != null && p.locationName.isNullOrBlank()) {
+                        p.copy(locationName = resolvedName)
+                    } else p
+                }
+                dbNeedsUpdate = true
+            }
+        }
+
+        if (!dbNeedsUpdate) return
+
+        val baseMap = basePhotos.associateBy { it.id }
+        val changedById = healedList
+            .filter { p -> baseMap[p.id] != p }
+            .associateBy { it.id }
+        if (changedById.isEmpty()) return
+
+        storageMutex.withLock {
+            try {
+                // Merge healing fields onto latest in-memory/DB state so concurrent user edits are never overwritten
+                val currentSnapshot = photos
+                val latestList = currentSnapshot.map { current ->
+                    val healed = changedById[current.id] ?: return@map current
+                    current.copy(
+                        uriString = if (healed.uriString != baseMap[current.id]?.uriString) healed.uriString else current.uriString,
+                        widthPx = if (current.widthPx <= 0 && healed.widthPx > 0) healed.widthPx else current.widthPx,
+                        heightPx = if (current.heightPx <= 0 && healed.heightPx > 0) healed.heightPx else current.heightPx,
+                        locationName = if (current.locationName.isNullOrBlank() && !healed.locationName.isNullOrBlank()) healed.locationName else current.locationName
+                    )
+                }
+                val latestChanged = latestList.filterIndexed { i, p -> p != currentSnapshot[i] }
+                if (latestChanged.isNotEmpty()) {
+                    photoRepository.insertPhotos(latestChanged)
+                    lastPersistedPhotosById = lastPersistedPhotosById + latestChanged.associateBy { it.id }
+                    setPhotosInternal(latestList, recomputeDerived = true)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }
@@ -1099,11 +1275,14 @@ class SnippetsViewModel @Inject constructor(
         photosToPreload.map { photo ->
             async(dispatcher) {
                 try {
+                    val cardCacheKey = "${photo.uriString}_card"
                     val request = ImageRequest.Builder(app)
                         .data(photo.uriString)
+                        .size(Size(CARD_PRELOAD_MAX_PX, CARD_PRELOAD_MAX_PX))
+                        .precision(Precision.INEXACT)
                         .crossfade(false)
-                        .memoryCacheKey(photo.uriString)
-                        .placeholderMemoryCacheKey(photo.uriString)
+                        .memoryCacheKey(cardCacheKey)
+                        .placeholderMemoryCacheKey(cardCacheKey)
                         .build()
                     loader.execute(request)
                 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1134,27 +1313,44 @@ class SnippetsViewModel @Inject constructor(
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                 storageMutex.withLock {
                     try {
-                        val currentDb = photoRepository.getAllPhotos()
+                        val previousById = lastPersistedPhotosById.ifEmpty {
+                            photoRepository.getAllPhotos().associateBy { it.id }
+                        }
                         val currentIds = snapshot.map { it.id }.toSet()
-                        val deletedEntities = currentDb.filter { it.id !in currentIds }
+                        val deletedEntities = previousById.values.filter { it.id !in currentIds }
                         if (deletedEntities.isNotEmpty()) {
                             photoRepository.deletePhotos(deletedEntities)
                         }
-                        val mergedSnapshot = snapshot.map { p ->
-                            val dbPhoto = currentDb.find { it.id == p.id }
+
+                        val changedPhotos = snapshot.filter { previousById[it.id] != it }
+                        val mergedChanged = changedPhotos.map { p ->
+                            val dbPhoto = if (p.id in previousById) photoRepository.getPhotoById(p.id) else null
                             if (dbPhoto != null && dbPhoto.isViewed && (!p.isViewed || dbPhoto.lastViewedTime > p.lastViewedTime)) {
                                 p.copy(isViewed = true, lastViewedTime = dbPhoto.lastViewedTime)
                             } else {
                                 p
                             }
                         }
-                        photoRepository.insertPhotos(mergedSnapshot)
-                        if (mergedSnapshot != snapshot) {
+                        if (mergedChanged.isNotEmpty()) {
+                            photoRepository.insertPhotos(mergedChanged)
+                        }
+
+                        val mergedById = mergedChanged.associateBy { it.id }
+                        val finalSnapshot = if (mergedById.any { (id, m) -> m != changedPhotos.find { it.id == id } }) {
+                            snapshot.map { mergedById[it.id] ?: it }
+                        } else {
+                            snapshot
+                        }
+                        lastPersistedPhotosById = finalSnapshot.associateBy { it.id }
+
+                        if (finalSnapshot !== snapshot) {
                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                photos = mergedSnapshot
+                                setPhotosInternal(finalSnapshot, recomputeDerived = false)
                             }
                         }
-                        BackupManager(getApplication()).dataChanged()
+                        if (deletedEntities.isNotEmpty() || mergedChanged.isNotEmpty()) {
+                            BackupManager(getApplication()).dataChanged()
+                        }
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
@@ -1236,75 +1432,99 @@ class SnippetsViewModel @Inject constructor(
 
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                var currentPhotosList = photos
+                val app = getApplication<Application>()
+                val currentPhotosList = photos
                 val wasEmpty = currentPhotosList.isEmpty()
-                val newPhotosList = mutableListOf<Photo>()
-                var singleDetailToOpen: String? = null
+                val photosByDate = currentPhotosList.groupBy { it.date }
+                val importDispatcher = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(4)
 
-                for (uri in uris) {
-                    val captureDate = com.android.snippets.logic.PhotoStorageManager.extractCaptureDate(getApplication(), uri)
-                    val duplicate = currentPhotosList.find { it.date == captureDate && it.uriString.contains(uri.lastPathSegment ?: "___") }
+                val outcomes = coroutineScope {
+                    uris.map { uri ->
+                        async(importDispatcher) {
+                            val captureDate = com.android.snippets.logic.PhotoStorageManager.extractCaptureDate(app, uri)
+                            val segment = uri.lastPathSegment ?: "___"
+                            val duplicate = photosByDate[captureDate]?.firstOrNull { it.uriString.contains(segment) }
 
-                    if (duplicate != null) {
-                        val healedUri = if (duplicate.uriString.startsWith("content://")) {
-                            com.android.snippets.logic.PhotoStorageManager.saveToInternalStorage(getApplication(), uri)
-                        } else null
+                            if (duplicate != null) {
+                                val healedUri = if (duplicate.uriString.startsWith("content://")) {
+                                    com.android.snippets.logic.PhotoStorageManager.saveToInternalStorage(app, uri)
+                                } else null
 
-                        var updatedPhoto = duplicate
-                        if (isFavorite && !duplicate.isFavorite) {
-                            updatedPhoto = updatedPhoto.copy(isFavorite = true)
-                        }
-                        if (collection != null && !duplicate.collections.contains(collection)) {
-                            updatedPhoto = updatedPhoto.copy(collections = duplicate.collections + collection)
-                        }
-                        if (healedUri != null) {
-                            val (newW, newH) = com.android.snippets.logic.PhotoStorageManager.extractImageDimensions(getApplication(), Uri.parse(healedUri))
-                            updatedPhoto = updatedPhoto.copy(
-                                uriString = healedUri,
-                                widthPx = newW,
-                                heightPx = newH
-                            )
-                        }
-                        if (!targetLocation.isNullOrBlank() && updatedPhoto.locationLink.isNullOrBlank()) {
-                            updatedPhoto = updatedPhoto.copy(
-                                locationLink = targetLocation,
-                                locationName = immediateName ?: updatedPhoto.locationName
-                            )
-                        }
-                        if (updatedPhoto != duplicate) {
-                            currentPhotosList = currentPhotosList.map {
-                                if (it.id == duplicate.id) updatedPhoto else it
+                                var updatedPhoto = duplicate
+                                if (isFavorite && !duplicate.isFavorite) {
+                                    updatedPhoto = updatedPhoto.copy(isFavorite = true)
+                                }
+                                if (collection != null && !duplicate.collections.contains(collection)) {
+                                    updatedPhoto = updatedPhoto.copy(collections = duplicate.collections + collection)
+                                }
+                                if (healedUri != null) {
+                                    val (newW, newH) = com.android.snippets.logic.PhotoStorageManager.extractImageDimensions(app, Uri.parse(healedUri))
+                                    updatedPhoto = updatedPhoto.copy(
+                                        uriString = healedUri,
+                                        widthPx = newW,
+                                        heightPx = newH
+                                    )
+                                }
+                                if (!targetLocation.isNullOrBlank() && updatedPhoto.locationLink.isNullOrBlank()) {
+                                    updatedPhoto = updatedPhoto.copy(
+                                        locationLink = targetLocation,
+                                        locationName = immediateName ?: updatedPhoto.locationName
+                                    )
+                                }
+                                if (updatedPhoto != duplicate) {
+                                    ImportOutcome.UpdatedDuplicate(updatedPhoto)
+                                } else {
+                                    ImportOutcome.UnchangedDuplicate(duplicate.id)
+                                }
+                            } else {
+                                val internalUri = com.android.snippets.logic.PhotoStorageManager.saveToInternalStorage(app, uri) ?: uri.toString()
+                                val (widthPx, heightPx) = com.android.snippets.logic.PhotoStorageManager.extractImageDimensions(app, Uri.parse(internalUri))
+                                val newPhoto = Photo(
+                                    uriString = internalUri,
+                                    date = captureDate,
+                                    snippets = emptyList(),
+                                    snippetsAddedTime = 0L,
+                                    collections = if (collection != null) listOf(collection) else emptyList(),
+                                    isFavorite = isFavorite,
+                                    isLibraryUpload = true,
+                                    widthPx = widthPx,
+                                    heightPx = heightPx,
+                                    locationLink = targetLocation,
+                                    locationName = immediateName,
+                                    rating = 0
+                                )
+                                ImportOutcome.NewPhoto(newPhoto)
                             }
                         }
-                        if (uris.size == 1) {
-                            singleDetailToOpen = duplicate.id
-                        }
-                    } else {
-                        val internalUri = com.android.snippets.logic.PhotoStorageManager.saveToInternalStorage(getApplication(), uri) ?: uri.toString()
-                        val (widthPx, heightPx) = com.android.snippets.logic.PhotoStorageManager.extractImageDimensions(getApplication(), Uri.parse(internalUri))
+                    }.awaitAll()
+                }
 
-                        val newPhoto = Photo(
-                            uriString = internalUri,
-                            date = captureDate,
-                            snippets = emptyList(),
-                            snippetsAddedTime = 0L,
-                            collections = if (collection != null) listOf(collection) else emptyList(),
-                            isFavorite = isFavorite,
-                            isLibraryUpload = true,
-                            widthPx = widthPx,
-                            heightPx = heightPx,
-                            locationLink = targetLocation,
-                            locationName = immediateName,
-                            rating = 0
-                        )
-                        newPhotosList.add(newPhoto)
-                        if (uris.size == 1) {
-                            singleDetailToOpen = newPhoto.id
+                val newPhotosList = mutableListOf<Photo>()
+                val updatedDuplicatesById = mutableMapOf<String, Photo>()
+                var singleDetailToOpen: String? = null
+
+                outcomes.forEach { outcome ->
+                    when (outcome) {
+                        is ImportOutcome.NewPhoto -> {
+                            newPhotosList.add(outcome.photo)
+                            if (uris.size == 1) singleDetailToOpen = outcome.photo.id
+                        }
+                        is ImportOutcome.UpdatedDuplicate -> {
+                            updatedDuplicatesById[outcome.photo.id] = outcome.photo
+                            if (uris.size == 1) singleDetailToOpen = outcome.photo.id
+                        }
+                        is ImportOutcome.UnchangedDuplicate -> {
+                            if (uris.size == 1) singleDetailToOpen = outcome.id
                         }
                     }
                 }
 
-                val finalPhotos = (newPhotosList + currentPhotosList).sortedByDescending { it.date }
+                val mergedExisting = if (updatedDuplicatesById.isEmpty()) {
+                    currentPhotosList
+                } else {
+                    currentPhotosList.map { updatedDuplicatesById[it.id] ?: it }
+                }
+                val finalPhotos = (newPhotosList + mergedExisting).sortedByDescending { it.date }
 
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     photos = finalPhotos
@@ -1327,7 +1547,7 @@ class SnippetsViewModel @Inject constructor(
 
                 if (uris.size == 1 && !targetLocation.isNullOrBlank() && immediateName == null &&
                     (targetLocation.startsWith("http://", ignoreCase = true) || targetLocation.startsWith("https://", ignoreCase = true))) {
-                    val resolved = com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(targetLocation, getApplication())
+                    val resolved = com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(targetLocation, app)
                     if (!resolved.isNullOrBlank()) {
                         val clean = com.android.snippets.ui.util.LocationUtils.cleanLocationName(resolved)
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
@@ -1381,7 +1601,14 @@ class SnippetsViewModel @Inject constructor(
 
         userBoxes = result.updatedBoxes
         boxIcons = result.updatedIcons
-        _uiState.update { it.copy(boxPhotoSortTypes = it.boxPhotoSortTypes - box) }
+        val currentOrder = _uiState.value.boxOrder
+        if (currentOrder.isNotEmpty()) {
+            val updatedOrder = currentOrder.filter { it != box }
+            _uiState.update { it.copy(boxPhotoSortTypes = it.boxPhotoSortTypes - box, boxOrder = updatedOrder) }
+            saveBoxOrder(updatedOrder)
+        } else {
+            _uiState.update { it.copy(boxPhotoSortTypes = it.boxPhotoSortTypes - box) }
+        }
         
         saveCollections()
 
@@ -1568,24 +1795,15 @@ class SnippetsViewModel @Inject constructor(
     }
 
     fun toggleFavorite(photoId: String) {
-        photos = photos.map {
-            if (it.id == photoId) it.copy(isFavorite = !it.isFavorite) else it
-        }
-        savePhotos()
+        updateSinglePhoto(photoId) { it.copy(isFavorite = !it.isFavorite) }
     }
 
     fun setPhotoRating(photoId: String, rating: Int) {
-        photos = photos.map {
-            if (it.id == photoId) it.copy(rating = rating) else it
-        }
-        savePhotos()
+        updateSinglePhoto(photoId) { it.copy(rating = rating) }
     }
 
     fun togglePublicStatus(photoId: String) {
-        photos = photos.map {
-            if (it.id == photoId) it.copy(isPublic = !it.isPublic) else it
-        }
-        savePhotos()
+        updateSinglePhoto(photoId) { it.copy(isPublic = !it.isPublic) }
     }
 
     fun updateLocationLink(photoId: String, link: String?, name: String? = null) {
@@ -1618,10 +1836,7 @@ class SnippetsViewModel @Inject constructor(
 
     fun updatePhotoName(photoId: String, name: String?) {
         val trimmed = name?.trim()?.takeIf { it.isNotBlank() }?.take(25)
-        photos = photos.map {
-            if (it.id == photoId) it.copy(name = trimmed) else it
-        }
-        savePhotos()
+        updateSinglePhoto(photoId) { it.copy(name = trimmed) }
     }
     fun deletePhoto(photoId: String, unpublish: Boolean = true) {
         val deletedPhoto = photos.find { it.id == photoId }
@@ -1976,12 +2191,6 @@ class SnippetsViewModel @Inject constructor(
     fun getSnippetFirstSeenTime(name: String): Long? {
         return snippetFirstSeenTimes[name.trim()]
     }
-
-    fun getSnippetStyle(name: String): SnippetStyle {
-        return SnippetStyle.Default
-    }
-
-
 
     private fun saveSnippetFirstSeenTimes() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
