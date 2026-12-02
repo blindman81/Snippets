@@ -62,6 +62,41 @@ object BoxManager {
         return generateNextBoxName(userBoxes)
     }
 
+    /**
+     * Resolves the ordered list of user-reorderable boxes ("Box 1" and all created boxes)
+     * by applying the persisted [boxOrder] while keeping newly created boxes appended and
+     * deleted boxes excluded.
+     */
+    fun computeOrderedBoxes(boxOrder: List<String>, userBoxes: List<String>): List<String> {
+        val validUserBoxes = userBoxes
+            .filter { it != "Box" && it != "Library" && it != "Box 1" && it != "Favorites" }
+            .distinct()
+        val validUserBoxSet = validUserBoxes.toSet()
+
+        if (boxOrder.isEmpty()) {
+            return listOf("Box 1") + validUserBoxes
+        }
+
+        val ordered = mutableListOf<String>()
+        val seen = mutableSetOf<String>()
+        boxOrder.forEach { raw ->
+            val normalized = if (raw == "Favorites") "Box 1" else raw
+            if ((normalized == "Box 1" || normalized in validUserBoxSet) && seen.add(normalized)) {
+                ordered.add(normalized)
+            }
+        }
+        if ("Box 1" !in seen) {
+            ordered.add(0, "Box 1")
+            seen.add("Box 1")
+        }
+        validUserBoxes.forEach { box ->
+            if (seen.add(box)) {
+                ordered.add(box)
+            }
+        }
+        return ordered
+    }
+
     fun finalizeBoxEmoji(
         userBoxes: List<String>,
         boxIcons: Map<String, String>,
