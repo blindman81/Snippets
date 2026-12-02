@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.model.Photo
+import com.android.snippets.ui.theme.LocalIsDarkTheme
+import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.viewmodel.PhotoSortType
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.android.snippets.viewmodel.SnippetsUiState
@@ -67,7 +69,7 @@ fun LibraryPhotoPager(
         modifier = modifier
             .fillMaxSize()
             .then(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (HazeBlurController.isHazeEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     Modifier
                         .hazeSource(state = hazeState, zIndex = 0f)
                         .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -99,7 +101,7 @@ fun LibraryPhotoPager(
         }
         val effectiveTopPadding = if (statusBarTop > 0.dp) {
             if (pageHasMemories) {
-                statusBarTop + 176.dp + 8.dp
+                statusBarTop + 72.dp + MemoryCarouselHeight + 8.dp
             } else {
                 statusBarTop + 72.dp + 8.dp
             }
@@ -131,6 +133,19 @@ fun LibraryPhotoPager(
                 pageListState.scrollToItem(0)
             }
 
+            val isDark = LocalIsDarkTheme.current
+            val selectedIndexMap = remember(uiState.selectedPhotoIds) {
+                if (uiState.selectedPhotoIds.isEmpty()) {
+                    emptyMap()
+                } else {
+                    HashMap<String, Int>(uiState.selectedPhotoIds.size).apply {
+                        uiState.selectedPhotoIds.forEachIndexed { index, id ->
+                            put(id, index + 1)
+                        }
+                    }
+                }
+            }
+
             Box(modifier = Modifier.fillMaxSize()) {
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(1),
@@ -148,15 +163,14 @@ fun LibraryPhotoPager(
                 ) {
                     itemsIndexed(
                         items = pageFilteredPhotos,
-                        key = { _, photo -> "${tabSortType.name}_${photo.id}" },
+                        key = { _, photo -> photo.id },
                         contentType = { _, _ -> "card" }
                     ) { index, photo ->
                         val isMost = tabSortType == PhotoSortType.MostSnippets && photo.snippets.isNotEmpty()
                         val isLeast = tabSortType == PhotoSortType.LeastSnippets && photo.snippets.isNotEmpty()
-                        val isDark = isSystemInDarkTheme()
 
-                        val isSelected = uiState.selectedPhotoIds.contains(photo.id)
-                        val selectedCount = if (isSelected) uiState.selectedPhotoIds.indexOf(photo.id) + 1 else 0
+                        val selectedCount = selectedIndexMap[photo.id] ?: 0
+                        val isSelected = selectedCount > 0
 
                         PhotoCard(
                             photo = photo,
@@ -173,6 +187,7 @@ fun LibraryPhotoPager(
                             expandLocationIcon = settingsViewModel.expandLocationIcon,
                             expandLabelIcon = settingsViewModel.expandLabelIcon,
                             expandCalendarIcon = settingsViewModel.expandCalendarIcon,
+                            showAddSnippetButton = settingsViewModel.showAddSnippetButton,
                             isExpanded = uiState.activePhotoId == photo.id,
                             isAddSnippetOpen = showAddModal && modalPhotoId == photo.id,
                             onClick = { onPhotoClick(photo) },
