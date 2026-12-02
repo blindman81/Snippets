@@ -39,6 +39,10 @@ data class UserPreferences(
     val expandLabelIcon: Boolean = false,
     val expandCalendarIcon: Boolean = false,
     val expandLocationIcon: Boolean = false,
+    val showSnippetPhotoCount: Boolean = false,
+    val cookieOrientationTilt: Boolean = true,
+    val reduceBlurEffects: Boolean = false,
+    val showAddSnippetButton: Boolean = false,
     val autoBackupSchedule: String = "Disabled",
     val notificationReminderEnabled: Boolean = false,
     val notificationReminderHour: Int = 9,
@@ -58,7 +62,8 @@ data class UserPreferences(
     val memoryPostedNotificationIds: Set<String> = emptySet(),
     val hasPromptedNotificationPermission: Boolean = false,
     val hasRequestedTileService: Boolean = false,
-    val lastSeenAppVersionCode: Int = 0
+    val lastSeenAppVersionCode: Int = 0,
+    val boxOrderJson: String = "[]"
 )
 
 /**
@@ -70,6 +75,71 @@ class UserPreferencesRepository(private val context: Context) {
     @Volatile
     var cachedThemePreference: ThemePreference? = null
 
+    @Volatile
+    var cachedCookieOrientationTilt: Boolean? = null
+
+    @Volatile
+    var cachedReduceBlurEffects: Boolean? = null
+
+    @Volatile
+    var cachedSnippetFirstSeenJson: String? = null
+
+    private val themeSyncPrefs by lazy {
+        context.applicationContext.getSharedPreferences(THEME_CACHE_PREFS, Context.MODE_PRIVATE)
+    }
+
+    /**
+     * Reads the cached theme preference synchronously without blocking on DataStore I/O.
+     * Falls back to legacy SharedPreferences on first run if no cache entry exists yet.
+     */
+    fun getCachedThemePreferenceSync(): ThemePreference {
+        cachedThemePreference?.let { return it }
+        val stored = themeSyncPrefs.getString(KEY_THEME_CACHE, null)
+            ?: context.applicationContext
+                .getSharedPreferences(USER_PREFERENCES_NAME, Context.MODE_PRIVATE)
+                .getString("theme_preference", null)
+        val parsed = parseThemePreference(stored)
+        cachedThemePreference = parsed
+        return parsed
+    }
+
+    fun cacheThemePreferenceSync(pref: ThemePreference) {
+        cachedThemePreference = pref
+        themeSyncPrefs.edit().putString(KEY_THEME_CACHE, pref.name).apply()
+    }
+
+    fun getCachedCookieOrientationTiltSync(): Boolean {
+        cachedCookieOrientationTilt?.let { return it }
+        val stored = themeSyncPrefs.getBoolean(KEY_COOKIE_TILT_CACHE, true)
+        cachedCookieOrientationTilt = stored
+        return stored
+    }
+
+    fun cacheCookieOrientationTiltSync(enabled: Boolean) {
+        cachedCookieOrientationTilt = enabled
+        themeSyncPrefs.edit().putBoolean(KEY_COOKIE_TILT_CACHE, enabled).apply()
+    }
+
+    fun getCachedReduceBlurEffectsSync(): Boolean {
+        cachedReduceBlurEffects?.let { return it }
+        val stored = themeSyncPrefs.getBoolean(KEY_REDUCE_BLUR_CACHE, false)
+        cachedReduceBlurEffects = stored
+        return stored
+    }
+
+    fun cacheReduceBlurEffectsSync(reduce: Boolean) {
+        cachedReduceBlurEffects = reduce
+        themeSyncPrefs.edit().putBoolean(KEY_REDUCE_BLUR_CACHE, reduce).apply()
+    }
+
+    private fun parseThemePreference(raw: String?): ThemePreference {
+        return when (raw?.uppercase()) {
+            "LIGHT" -> ThemePreference.LIGHT
+            "DARK" -> ThemePreference.DARK
+            else -> ThemePreference.SYSTEM
+        }
+    }
+
     val dataStore: DataStore<Preferences> = context.dataStore
 
     object PreferencesKeys {
@@ -80,6 +150,10 @@ class UserPreferencesRepository(private val context: Context) {
         val EXPAND_CALENDAR_ICON = booleanPreferencesKey("expand_calendar_icon")
         val EXPAND_DAY_AND_DATE_ICON = booleanPreferencesKey("expand_day_and_date_icon")
         val EXPAND_LOCATION_ICON = booleanPreferencesKey("expand_location_icon")
+        val SHOW_SNIPPET_PHOTO_COUNT = booleanPreferencesKey("show_snippet_photo_count")
+        val COOKIE_ORIENTATION_TILT = booleanPreferencesKey("cookie_orientation_tilt")
+        val REDUCE_BLUR_EFFECTS = booleanPreferencesKey("reduce_blur_effects")
+        val SHOW_ADD_SNIPPET_BUTTON = booleanPreferencesKey("show_add_snippet_button")
         val AUTO_BACKUP_SCHEDULE = stringPreferencesKey("auto_backup_schedule")
         val NOTIFICATION_REMINDER_ENABLED = booleanPreferencesKey("notification_reminder_enabled")
         val NOTIFICATION_REMINDER_HOUR = intPreferencesKey("notification_reminder_hour")
@@ -100,6 +174,7 @@ class UserPreferencesRepository(private val context: Context) {
         val HAS_PROMPTED_NOTIFICATION_PERMISSION = booleanPreferencesKey("has_prompted_notification_permission")
         val HAS_REQUESTED_TILE_SERVICE = booleanPreferencesKey("has_requested_tile_service")
         val LAST_SEEN_APP_VERSION_CODE = intPreferencesKey("last_seen_app_version_code")
+        val BOX_ORDER_JSON = stringPreferencesKey("box_order_json")
     }
 
     /**
@@ -124,6 +199,14 @@ class UserPreferencesRepository(private val context: Context) {
     val useDynamicColorsFlow: Flow<Boolean> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[PreferencesKeys.USE_DYNAMIC_COLORS] ?: true }
+
+    val cookieOrientationTiltFlow: Flow<Boolean> = dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[PreferencesKeys.COOKIE_ORIENTATION_TILT] ?: true }
+
+    val reduceBlurEffectsFlow: Flow<Boolean> = dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[PreferencesKeys.REDUCE_BLUR_EFFECTS] ?: false }
 
     val autoBackupScheduleFlow: Flow<String> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -164,6 +247,8 @@ class UserPreferencesRepository(private val context: Context) {
             ?: preferences[PreferencesKeys.EXPAND_PHOTO_NAME_ICON] ?: false
         val expandCalendar = preferences[PreferencesKeys.EXPAND_CALENDAR_ICON]
             ?: preferences[PreferencesKeys.EXPAND_DAY_AND_DATE_ICON] ?: false
+        val snippetFirstSeenJson = preferences[PreferencesKeys.SNIPPET_FIRST_SEEN_JSON] ?: "{}"
+        cachedSnippetFirstSeenJson = snippetFirstSeenJson
 
         return UserPreferences(
             themePreference = preferences[PreferencesKeys.THEME_PREFERENCE] ?: "SYSTEM",
@@ -171,6 +256,10 @@ class UserPreferencesRepository(private val context: Context) {
             expandLabelIcon = expandLabel,
             expandCalendarIcon = expandCalendar,
             expandLocationIcon = preferences[PreferencesKeys.EXPAND_LOCATION_ICON] ?: false,
+            showSnippetPhotoCount = preferences[PreferencesKeys.SHOW_SNIPPET_PHOTO_COUNT] ?: false,
+            cookieOrientationTilt = preferences[PreferencesKeys.COOKIE_ORIENTATION_TILT] ?: true,
+            reduceBlurEffects = preferences[PreferencesKeys.REDUCE_BLUR_EFFECTS] ?: false,
+            showAddSnippetButton = preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] ?: false,
             autoBackupSchedule = preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled",
             notificationReminderEnabled = preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] ?: false,
             notificationReminderHour = preferences[PreferencesKeys.NOTIFICATION_REMINDER_HOUR] ?: 9,
@@ -186,11 +275,12 @@ class UserPreferencesRepository(private val context: Context) {
             lastSeenMonthlyRecapPeriod = preferences[PreferencesKeys.LAST_SEEN_MONTHLY_RECAP_PERIOD] ?: "",
             lastNotifiedYearlyRecapYear = preferences[PreferencesKeys.LAST_NOTIFIED_YEARLY_RECAP_YEAR] ?: -1,
             lastNotifiedMonthlyRecapPeriod = preferences[PreferencesKeys.LAST_NOTIFIED_MONTHLY_RECAP_PERIOD] ?: "",
-            snippetFirstSeenJson = preferences[PreferencesKeys.SNIPPET_FIRST_SEEN_JSON] ?: "{}",
+            snippetFirstSeenJson = snippetFirstSeenJson,
             memoryPostedNotificationIds = preferences[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet(),
             hasPromptedNotificationPermission = preferences[PreferencesKeys.HAS_PROMPTED_NOTIFICATION_PERMISSION] ?: false,
             hasRequestedTileService = preferences[PreferencesKeys.HAS_REQUESTED_TILE_SERVICE] ?: false,
-            lastSeenAppVersionCode = preferences[PreferencesKeys.LAST_SEEN_APP_VERSION_CODE] ?: 0
+            lastSeenAppVersionCode = preferences[PreferencesKeys.LAST_SEEN_APP_VERSION_CODE] ?: 0,
+            boxOrderJson = preferences[PreferencesKeys.BOX_ORDER_JSON] ?: "[]"
         )
     }
 
@@ -201,6 +291,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun updateThemePreference(theme: String) {
+        cacheThemePreferenceSync(parseThemePreference(theme))
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.THEME_PREFERENCE] = theme
         }
@@ -223,6 +314,32 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateExpandLocationIcon(expand: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = expand
+        }
+    }
+
+    suspend fun updateShowSnippetPhotoCount(show: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SHOW_SNIPPET_PHOTO_COUNT] = show
+        }
+    }
+
+    suspend fun updateCookieOrientationTilt(enabled: Boolean) {
+        cacheCookieOrientationTiltSync(enabled)
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.COOKIE_ORIENTATION_TILT] = enabled
+        }
+    }
+
+    suspend fun updateReduceBlurEffects(reduce: Boolean) {
+        cacheReduceBlurEffectsSync(reduce)
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.REDUCE_BLUR_EFFECTS] = reduce
+        }
+    }
+
+    suspend fun updateShowAddSnippetButton(show: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = show
         }
     }
 
@@ -285,12 +402,22 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun updateSnippetFirstSeenJson(json: String) {
+        cachedSnippetFirstSeenJson = json
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.SNIPPET_FIRST_SEEN_JSON] = json
         }
     }
 
     suspend fun restorePreferences(settings: Map<String, Any>) {
+        (settings["theme_preference"] as? String)?.let {
+            cacheThemePreferenceSync(parseThemePreference(it))
+        }
+        (settings["cookie_orientation_tilt"] as? Boolean)?.let {
+            cacheCookieOrientationTiltSync(it)
+        }
+        (settings["reduce_blur_effects"] as? Boolean)?.let {
+            cacheReduceBlurEffectsSync(it)
+        }
         dataStore.edit { preferences ->
             (settings["theme_preference"] as? String)?.let { preferences[PreferencesKeys.THEME_PREFERENCE] = it }
             (settings["use_dynamic_colors"] as? Boolean)?.let { preferences[PreferencesKeys.USE_DYNAMIC_COLORS] = it }
@@ -303,6 +430,10 @@ class UserPreferencesRepository(private val context: Context) {
                 preferences[PreferencesKeys.EXPAND_DAY_AND_DATE_ICON] = it
             }
             (settings["expand_location_icon"] as? Boolean)?.let { preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = it }
+            (settings["show_snippet_photo_count"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_SNIPPET_PHOTO_COUNT] = it }
+            (settings["cookie_orientation_tilt"] as? Boolean)?.let { preferences[PreferencesKeys.COOKIE_ORIENTATION_TILT] = it }
+            (settings["reduce_blur_effects"] as? Boolean)?.let { preferences[PreferencesKeys.REDUCE_BLUR_EFFECTS] = it }
+            (settings["show_add_snippet_button"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = it }
             (settings["auto_backup_schedule"] as? String)?.let { preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = it }
             (settings["notification_reminder_enabled"] as? Boolean)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] = it }
             (settings["notification_reminder_hour"] as? Number)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_HOUR] = it.toInt() }
@@ -319,6 +450,13 @@ class UserPreferencesRepository(private val context: Context) {
             (settings["collection_photo_sort_types_json"] as? String)?.let { preferences[PreferencesKeys.COLLECTION_PHOTO_SORT_TYPES_JSON] = it }
             (settings["last_seen_yearly_recap_year"] as? Number)?.let { preferences[PreferencesKeys.LAST_SEEN_YEARLY_RECAP_YEAR] = it.toInt() }
             (settings["last_seen_monthly_recap_period"] as? String)?.let { preferences[PreferencesKeys.LAST_SEEN_MONTHLY_RECAP_PERIOD] = it }
+            (settings["box_order_json"] as? String)?.let { preferences[PreferencesKeys.BOX_ORDER_JSON] = it }
+        }
+    }
+
+    suspend fun updateBoxOrderJson(json: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BOX_ORDER_JSON] = json
         }
     }
 
@@ -335,6 +473,11 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     companion object {
+        private const val THEME_CACHE_PREFS = "snippets_theme_cache"
+        private const val KEY_THEME_CACHE = "cached_theme"
+        private const val KEY_COOKIE_TILT_CACHE = "cached_cookie_orientation_tilt"
+        private const val KEY_REDUCE_BLUR_CACHE = "cached_reduce_blur_effects"
+
         @Volatile
         private var INSTANCE: UserPreferencesRepository? = null
 
