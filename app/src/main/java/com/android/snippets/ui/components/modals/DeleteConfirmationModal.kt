@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.android.snippets.ui.theme.GoogleSansFlexRound
 
 @Composable
@@ -29,7 +28,6 @@ fun DeleteConfirmationModal(
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GoogleSansFlexRound,
-                    letterSpacing = (-0.5).sp,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
                 fontFamily = GoogleSansFlexRound
