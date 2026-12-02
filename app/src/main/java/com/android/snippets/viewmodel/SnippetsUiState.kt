@@ -15,6 +15,7 @@ data class SnippetsUiState(
     val photos: List<Photo> = emptyList(),
     val isInitialLoading: Boolean = true,
     val userBoxes: List<String> = emptyList(),
+    val boxOrder: List<String> = emptyList(),
     val boxIcons: Map<String, String> = emptyMap(),
     val libraryCurrentTab: String = "Box",
     val activePhotoId: String? = null,
@@ -60,11 +61,16 @@ data class SnippetsUiState(
     val pendingAddPhotoIntentToken: Long = 0L,
     val locationNameMap: Map<String, String> = emptyMap(),
     val allUniqueLocations: List<String> = emptyList(),
-    val allUniqueSnippets: List<String> = emptyList()
+    val allUniqueSnippets: List<String> = emptyList(),
+    val showSnippetPhotoCount: Boolean = false
 ) {
 
     val isSelectionMode: Boolean
         get() = forceSelectionMode || selectedPhotoIds.isNotEmpty() || pendingBoxAssignment != null || pendingBoxRemoval != null
+
+    val orderedBoxes: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        com.android.snippets.logic.BoxManager.computeOrderedBoxes(boxOrder, userBoxes)
+    }
 
     val isSearching: Boolean
         get() = searchQuery.isNotBlank()
@@ -78,8 +84,9 @@ data class SnippetsUiState(
     val isAllSelectedFavorited: Boolean
         get() = selectedPhotoIds.isNotEmpty() && selectedPhotoIds.all { id -> photos.find { it.id == id }?.isFavorite == true }
 
-    val parsedSearchQuery: ParsedSearchQuery
-        get() = SearchQueryParser.parseSearchQuery(searchQuery)
+    val parsedSearchQuery: ParsedSearchQuery by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        SearchQueryParser.parseSearchQuery(searchQuery)
+    }
 
     val currentSearchSortType: PhotoSortType?
         get() = parsedSearchQuery.directives.lastOrNull()?.sortType
@@ -110,6 +117,7 @@ data class SnippetsUiState(
         }
     }
 
-    val filteredPhotos: List<Photo>
-        get() = getFilteredPhotosForTab("Box").ifEmpty { getFilteredPhotosForTab("Library") }
+    val filteredPhotos: List<Photo> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        getFilteredPhotosForTab("Box")
+    }
 }
