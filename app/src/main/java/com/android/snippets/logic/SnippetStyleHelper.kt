@@ -1,7 +1,5 @@
 package com.android.snippets.logic
 
-import com.android.snippets.viewmodel.SnippetStyle
-
 object SnippetStyleHelper {
 
     val EMOTICONS_LIST: List<String> = listOf(
@@ -21,8 +19,4 @@ object SnippetStyleHelper {
     }
 
     fun containsEmoticon(s: String): Boolean = EMOTICONS_LIST.any { s.contains(it) }
-
-    fun getSnippetStyle(name: String): SnippetStyle {
-        return SnippetStyle.Default
-    }
 }
