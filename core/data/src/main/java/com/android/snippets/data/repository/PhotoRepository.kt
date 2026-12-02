@@ -6,8 +6,13 @@ import com.android.snippets.data.toEntity
 import com.android.snippets.data.toPhoto
 import com.android.snippets.model.Photo
 import androidx.paging.PagingSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,8 +35,16 @@ interface PhotoRepository {
 class PhotoRepositoryImpl @Inject constructor(
     private val photoDao: PhotoDao
 ) : PhotoRepository {
+    private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override val allPhotosFlow: Flow<List<Photo>> =
-        photoDao.getAllPhotos().map { entities -> entities.map { it.toPhoto() } }
+        photoDao.getAllPhotos()
+            .map { entities -> entities.map { it.toPhoto() } }
+            .shareIn(
+                scope = repositoryScope,
+                started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L),
+                replay = 1
+            )
 
     override suspend fun getAllPhotos(): List<Photo> =
         photoDao.getAllPhotosSync().map { it.toPhoto() }
