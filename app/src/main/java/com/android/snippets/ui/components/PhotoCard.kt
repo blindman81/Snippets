@@ -57,6 +57,7 @@ import java.util.Date
 import java.util.Locale
 
 private val GrayscaleColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+private val CardDateFormat = ThreadLocal.withInitial { SimpleDateFormat("EEE, d MMM", Locale.getDefault()) }
 
 private fun getSaturationColorFilter(saturation: Float): ColorFilter? = when {
     saturation >= 0.999f -> null
@@ -85,6 +86,7 @@ fun PhotoCard(
     expandLocationIcon: Boolean = false,
     expandLabelIcon: Boolean = false,
     expandCalendarIcon: Boolean = false,
+    showAddSnippetButton: Boolean = false,
     isExpanded: Boolean = false,
     isAddSnippetOpen: Boolean = false,
     onAddSnippet: () -> Unit = {},
@@ -259,12 +261,10 @@ fun PhotoCard(
                                             Text(
                                                 text = snippet,
                                                 style = getSnippetTextStyle(
-                                                    com.android.snippets.model.SnippetStyle.Default,
                                                     MaterialTheme.typography.titleMedium.copy(
                                                         fontFamily = GoogleSansFlexRound,
                                                         fontWeight = FontWeight.SemiBold
-                                                    ),
-                                                    isCloud = true
+                                                    )
                                                 ),
                                                 color = if (isSelected) MaterialTheme.colorScheme.primary else rememberSnippetTextColor(),
                                                 maxLines = 1,
@@ -305,11 +305,12 @@ fun PhotoCard(
                     ) {
                                 val context = LocalContext.current
                                 val imageRequest = remember(photo.uriString) {
+                                    val cardCacheKey = "${photo.uriString}_card"
                                     ImageRequest.Builder(context)
                                         .data(photo.uriString)
                                         .crossfade(false)
-                                        .memoryCacheKey(photo.uriString)
-                                        .placeholderMemoryCacheKey(photo.uriString)
+                                        .memoryCacheKey(cardCacheKey)
+                                        .placeholderMemoryCacheKey(cardCacheKey)
                                         .build()
                                 }
 
@@ -522,7 +523,7 @@ fun PhotoCard(
                                 exit = fadeOut(animationSpec = Motion.PhotoCardExitFade) + scaleOut(targetScale = 0.85f, animationSpec = Motion.PhotoCardExitFade),
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(8.dp)
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
                             ) {
                                 PhotoButtonGroup(
                                     photo = photo,
@@ -558,7 +559,7 @@ fun PhotoCard(
 
                             if (circleBadgesAlpha > 0f) {
                                 val formattedDate = remember(photo.date) {
-                                    SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date(photo.date))
+                                    CardDateFormat.get()?.format(Date(photo.date)).orEmpty()
                                 }
                                 ExpandableCardPillIcon(
                                     icon = Icons.Rounded.CalendarMonth,
@@ -582,6 +583,8 @@ fun PhotoCard(
                 SnippetContainerList(
                     snippets = photo.snippets,
                     isSelected = isSelected,
+                    showAddSnippetButton = showAddSnippetButton,
+                    onAddSnippet = onAddSnippet,
                     onClick = onClick,
                     onLongClick = onLongClick
                 )
