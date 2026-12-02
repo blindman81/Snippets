@@ -18,18 +18,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.android.snippets.logic.SnippetManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.LocalHazeState
 import com.android.snippets.ui.theme.GoogleSansFlexRound
+import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.viewmodel.StatsViewModel
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import java.util.Calendar
 
 /**
- * Snippet stats and fun insights screen composable redesigned with segmented lists and cookie leading icons.
+ * Snippet stats and fun insights screen composable redesigned with segmented lists.
  */
 @Composable
 fun StatsScreen(viewModel: StatsViewModel) {
@@ -37,15 +37,9 @@ fun StatsScreen(viewModel: StatsViewModel) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val scrollState = rememberScrollState()
     val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
-    val hazeState = LocalHazeState.current ?: rememberHazeState()
-
-    val photos = viewModel.photos
-
-    // Summary Insights Calculations
-    val totalPhotos = photos.size
-    val uniqueSnippetsCount = remember(photos) {
-        photos.flatMap { it.snippets }.distinct().size
-    }
+    val isHazeEnabled = HazeBlurController.isHazeEnabled
+    val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val onOpenSearch: (String) -> Unit = { query ->
@@ -57,137 +51,19 @@ fun StatsScreen(viewModel: StatsViewModel) {
         context.startActivity(intent)
     }
 
-    // 1. Current active streak (resets to 0 if streak is broken)
-    val currentStreakDays = remember(photos) {
-        if (photos.isEmpty()) 0
-        else {
-            val photoDaysSet = photos.map { photo ->
-                val cal = Calendar.getInstance().apply { timeInMillis = photo.date }
-                Day(cal.get(Calendar.YEAR), cal.get(Calendar.DAY_OF_YEAR))
-            }.toSet()
-
-            val nowCal = Calendar.getInstance()
-            val today = Day(nowCal.get(Calendar.YEAR), nowCal.get(Calendar.DAY_OF_YEAR))
-            val yesterday = today.previousDay()
-
-            val startDay = when {
-                today in photoDaysSet -> today
-                yesterday in photoDaysSet -> yesterday
-                else -> null
-            }
-
-            if (startDay == null) {
-                0
-            } else {
-                var streak = 0
-                var curr: Day? = startDay
-                while (curr != null && curr in photoDaysSet) {
-                    streak += 1
-                    curr = curr.previousDay()
-                }
-                streak
-            }
-        }
-    }
-
-    // 2. Longest streak (properly handles 365-day and 366-day leap year boundaries)
-    val longestStreakDays = remember(photos) {
-        if (photos.isEmpty()) 0
-        else {
-            val daysList = photos.map { photo ->
-                val cal = Calendar.getInstance().apply { timeInMillis = photo.date }
-                Day(cal.get(Calendar.YEAR), cal.get(Calendar.DAY_OF_YEAR))
-            }.distinct().sorted()
-
-            var maxStreak = 0
-            var currentStreak = 0
-            var prevDay: Day? = null
-
-            for (day in daysList) {
-                if (prevDay == null) {
-                    currentStreak = 1
-                } else if (day.isImmediatelyAfter(prevDay)) {
-                    currentStreak += 1
-                } else {
-                    currentStreak = 1
-                }
-                if (currentStreak > maxStreak) {
-                    maxStreak = currentStreak
-                }
-                prevDay = day
-            }
-            maxStreak
-        }
-    }
-
-    // 3. Photos this month
-    val photosThisMonthCount = remember(photos) {
-        val nowCal = Calendar.getInstance()
-        val currentMonth = nowCal.get(Calendar.MONTH)
-        val currentYear = nowCal.get(Calendar.YEAR)
-
-        photos.count { photo ->
-            val photoCal = Calendar.getInstance().apply { timeInMillis = photo.date }
-            photoCal.get(Calendar.MONTH) == currentMonth && photoCal.get(Calendar.YEAR) == currentYear
-        }
-    }
-
-    // 4. New snippets this month
-    val newSnippetsThisMonthCount = remember(photos, viewModel.snippetFirstSeenTimes) {
-        val nowCal = Calendar.getInstance()
-        val currentMonth = nowCal.get(Calendar.MONTH)
-        val currentYear = nowCal.get(Calendar.YEAR)
-        val firstSeenMap = viewModel.snippetFirstSeenTimes.ifEmpty {
-            SnippetManager.rebuildSnippetFirstSeenTimes(photos)
-        }
-
-        firstSeenMap.count { (_, time) ->
-            if (time <= 0L) false
-            else {
-                val cal = Calendar.getInstance().apply { timeInMillis = time }
-                cal.get(Calendar.MONTH) == currentMonth && cal.get(Calendar.YEAR) == currentYear
-            }
-        }
-    }
-
-    val insightItems = remember(
-        totalPhotos,
-        uniqueSnippetsCount,
-        currentStreakDays,
-        photosThisMonthCount,
-        newSnippetsThisMonthCount,
-        longestStreakDays
-    ) {
+    val insightItems = remember(uiState) {
         listOf(
-            "Photos" to totalPhotos.toString(),
-            "Snippets" to uniqueSnippetsCount.toString(),
-            "Streak" to "$currentStreakDays d",
-            "New Photos" to photosThisMonthCount.toString(),
-            "New Snippets" to newSnippetsThisMonthCount.toString(),
-            "Max Streak" to "$longestStreakDays d"
+            "Photos" to uiState.totalPhotos.toString(),
+            "Snippets" to uiState.uniqueSnippetsCount.toString(),
+            "Photo upload streak" to "${uiState.currentStreakDays}D",
+            "Photos this month" to uiState.photosThisMonthCount.toString(),
+            "Snippets this month" to uiState.newSnippetsThisMonthCount.toString(),
+            "Photo upload max streak" to "${uiState.longestStreakDays}D"
         )
     }
 
-    val ratingCounts = remember(photos) {
-        val counts = IntArray(6)
-        photos.forEach { photo ->
-            val r = photo.rating.coerceIn(0, 5)
-            counts[r]++
-        }
-        counts
-    }
-
     val ratingList = remember { listOf(5, 4, 3, 2, 1, 0) }
-
-    val topLocations = remember(photos, context) {
-        photos.mapNotNull { photo ->
-            val loc = com.android.snippets.ui.util.LocationUtils.getLocationFromExif(context, photo)?.trim()
-            if (!loc.isNullOrEmpty()) loc else null
-        }.groupingBy { it }.eachCount()
-            .toList()
-            .filter { it.second >= 3 }
-            .sortedByDescending { it.second }
-    }
+    val topLocations = uiState.topLocations
 
     CompositionLocalProvider(
         LocalHazeState provides hazeState
@@ -198,7 +74,9 @@ fun StatsScreen(viewModel: StatsViewModel) {
             Scaffold(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSource(state = hazeState),
+                    .then(
+                        if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier
+                    ),
                 topBar = {
                     AppBar(
                         title = "Stats",
@@ -239,8 +117,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             index = index,
                             count = insightItems.size,
                             label = label,
-                            icon = value,
-                            consumeIconClick = true,
+                            subtext = value,
                             onClick = {}
                         )
                     }
@@ -252,14 +129,13 @@ fun StatsScreen(viewModel: StatsViewModel) {
                     )
 
                     ratingList.forEachIndexed { index, r ->
-                        val count = ratingCounts[r]
+                        val count = uiState.ratingCounts.getOrElse(r) { 0 }
                         val label = if (r == 1) "1 star" else "$r stars"
                         ExpressiveSegmentedListItem(
                             index = index,
                             count = ratingList.size,
                             label = label,
-                            icon = count.toString(),
-                            consumeIconClick = true,
+                            subtext = count.toString(),
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Rounded.Search,
@@ -285,8 +161,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 index = index,
                                 count = topLocations.size,
                                 label = name,
-                                icon = count.toString(),
-                                consumeIconClick = true,
+                                subtext = count.toString(),
                                 trailingContent = {
                                     Icon(
                                         imageVector = Icons.Rounded.Search,
@@ -319,34 +194,4 @@ private fun SectionHeader(
         color = color,
         modifier = modifier.padding(start = 8.dp)
     )
-}
-
-private data class Day(val year: Int, val dayOfYear: Int) : Comparable<Day> {
-    override fun compareTo(other: Day): Int {
-        val y = year.compareTo(other.year)
-        return if (y != 0) y else dayOfYear.compareTo(other.dayOfYear)
-    }
-
-    fun isImmediatelyAfter(prev: Day): Boolean {
-        if (year == prev.year) {
-            return dayOfYear == prev.dayOfYear + 1
-        }
-        if (year == prev.year + 1 && dayOfYear == 1) {
-            val prevCal = Calendar.getInstance().apply { set(Calendar.YEAR, prev.year) }
-            val daysInPrevYear = prevCal.getActualMaximum(Calendar.DAY_OF_YEAR)
-            return prev.dayOfYear == daysInPrevYear
-        }
-        return false
-    }
-
-    fun previousDay(): Day {
-        return if (dayOfYear > 1) {
-            Day(year, dayOfYear - 1)
-        } else {
-            val prevYear = year - 1
-            val cal = Calendar.getInstance().apply { set(Calendar.YEAR, prevYear) }
-            val daysInPrevYear = cal.getActualMaximum(Calendar.DAY_OF_YEAR)
-            Day(prevYear, daysInPrevYear)
-        }
-    }
 }
