@@ -71,9 +71,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleTileIntent(intent: android.content.Intent?) {
-        if (intent?.getBooleanExtra("open_add_photo", false) == true || intent?.action == "com.android.snippets.action.ADD_PHOTO") {
+        if (intent?.getBooleanExtra(com.android.snippets.service.AddPhotoTileService.EXTRA_OPEN_ADD_PHOTO, false) == true ||
+            intent?.action == com.android.snippets.service.AddPhotoTileService.ACTION_ADD_PHOTO
+        ) {
             viewModel.pendingAddPhotoIntentToken = System.currentTimeMillis()
-            intent.removeExtra("open_add_photo")
+            intent.removeExtra(com.android.snippets.service.AddPhotoTileService.EXTRA_OPEN_ADD_PHOTO)
+            if (intent.action == com.android.snippets.service.AddPhotoTileService.ACTION_ADD_PHOTO) {
+                intent.action = null
+            }
         }
     }
 
@@ -314,16 +319,15 @@ class MainActivity : ComponentActivity() {
                             val hasPromptedPermission = uiState.hasPromptedNotificationPermission
                             androidx.compose.runtime.LaunchedEffect(uiState.isInitialLoading) {
                                 if (!uiState.isInitialLoading) {
-                                    val currentVersionCode = try {
-                                        PackageInfoCompat.getLongVersionCode(
-                                            packageManager.getPackageInfo(packageName, 0)
-                                        ).toInt()
-                                    } catch (e: Exception) {
-                                        0
-                                    }
                                     val prefs = viewModel.userPreferencesRepository.userPreferencesFlow.first()
-                                    val lastSeenVersion = prefs.lastSeenAppVersionCode
-                                    if (lastSeenVersion == 0 || lastSeenVersion < currentVersionCode) {
+                                    if (prefs.lastSeenAppVersionCode == 0) {
+                                        val currentVersionCode = try {
+                                            PackageInfoCompat.getLongVersionCode(
+                                                packageManager.getPackageInfo(packageName, 0)
+                                            ).toInt().coerceAtLeast(1)
+                                        } catch (e: Exception) {
+                                            1
+                                        }
                                         viewModel.userPreferencesRepository.updateLastSeenAppVersionCode(currentVersionCode)
                                         startActivity(android.content.Intent(this@MainActivity, OnboardingActivity::class.java))
                                     }
