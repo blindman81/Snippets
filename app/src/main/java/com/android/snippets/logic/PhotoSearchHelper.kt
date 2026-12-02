@@ -4,6 +4,7 @@ import com.android.snippets.model.Photo
 import com.android.snippets.ui.util.LocationUtils
 import com.android.snippets.viewmodel.PhotoSortType
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -14,6 +15,25 @@ object PhotoSearchHelper {
     private val monthDateFormat = ThreadLocal.withInitial { SimpleDateFormat("MMMM yyyy", Locale.getDefault()) }
     private val yearDateFormat = ThreadLocal.withInitial { SimpleDateFormat("yyyy", Locale.getDefault()) }
     private val dayOfWeekFormat = ThreadLocal.withInitial { SimpleDateFormat("EEEE", Locale.getDefault()) }
+    private val shortDayOfWeekFormat = ThreadLocal.withInitial { SimpleDateFormat("EEE", Locale.getDefault()) }
+    private val fullMonthOnlyFormat = ThreadLocal.withInitial { SimpleDateFormat("MMMM", Locale.getDefault()) }
+    private val shortMonthOnlyFormat = ThreadLocal.withInitial { SimpleDateFormat("MMM", Locale.getDefault()) }
+    private val calendarThreadLocal = ThreadLocal.withInitial { Calendar.getInstance() }
+
+    private val WHITESPACE_REGEX = Regex("\\s+")
+    private val DAY_OR_ORDINAL_REGEX = Regex("^(\\d{1,2})(?:st|nd|rd|th)?$", RegexOption.IGNORE_CASE)
+
+    private data class FormattedPhotoDate(
+        val dayOfMonth: Int,
+        val year: String,
+        val dayName: String,
+        val shortDayName: String,
+        val fullMonthName: String,
+        val shortMonthName: String,
+        val monthYearName: String,
+        val weekName: String,
+        val fullDate: String
+    )
 
     fun matchesTab(photo: Photo, tab: String, boxIcons: Map<String, String> = emptyMap()): Boolean = when (tab) {
         "Box", "Library" -> true
@@ -53,16 +73,16 @@ object PhotoSearchHelper {
             return baseList
         }
 
+        val preparedTokens = textTokens.map { part ->
+            val trimmed = part.trim()
+            part to if (trimmed.isEmpty()) emptyList() else trimmed.split(WHITESPACE_REGEX)
+        }
+
         return baseList.filter { photo ->
-            var dateObj: Date? = null
-            var dayName: String? = null
-            var monthName: String? = null
-            var yearName: String? = null
-            var weekName: String? = null
-            var fullDate: String? = null
+            var formattedDate: FormattedPhotoDate? = null
 
             // 1. Text criteria: All textTokens must match (AND logic)
-            val matchesText = textTokens.isEmpty() || textTokens.all { part ->
+            val matchesText = preparedTokens.isEmpty() || preparedTokens.all { (part, words) ->
                 val isLocationQuery = part.startsWith("location:", ignoreCase = true) ||
                         part.startsWith("loc:", ignoreCase = true) ||
                         part.startsWith("place:", ignoreCase = true)
@@ -104,19 +124,8 @@ object PhotoSearchHelper {
                     (photo.name?.contains(part, ignoreCase = true) == true) ||
                     matchesLocation ||
                     run {
-                        if (dateObj == null) {
-                            dateObj = Date(photo.date)
-                            dayName = dayOfWeekFormat.get()?.format(dateObj) ?: ""
-                            monthName = monthDateFormat.get()?.format(dateObj) ?: ""
-                            yearName = yearDateFormat.get()?.format(dateObj) ?: ""
-                            weekName = weekDateFormat.get()?.format(dateObj) ?: ""
-                            fullDate = groupDateFormat.get()?.format(dateObj) ?: ""
-                        }
-                        dayName!!.contains(part, ignoreCase = true) ||
-                        monthName!!.contains(part, ignoreCase = true) ||
-                        yearName!!.contains(part, ignoreCase = true) ||
-                        weekName!!.contains(part, ignoreCase = true) ||
-                        fullDate!!.contains(part, ignoreCase = true)
+                        val photoDate = formattedDate ?: formatPhotoDate(photo.date).also { formattedDate = it }
+                        matchesDateQuery(part, words, photoDate)
                     }
                 }
             }
@@ -126,6 +135,7 @@ object PhotoSearchHelper {
                 when (directive) {
                     is SearchDirective.Old, is SearchDirective.New -> true
                     is SearchDirective.MostSnippets, is SearchDirective.LeastSnippets, is SearchDirective.Snippets -> photo.snippets.isNotEmpty()
+                    is SearchDirective.SnippetCount -> photo.snippets.size == directive.count
                     is SearchDirective.MostStars, is SearchDirective.LeastStars, is SearchDirective.Stars -> photo.rating > 0
                     is SearchDirective.StarRating -> photo.rating == directive.rating
                 }
@@ -156,5 +166,104 @@ object PhotoSearchHelper {
             PhotoSortType.MostStarred -> baseList.sortedWith(compareByDescending<Photo> { it.rating }.thenByDescending { it.date })
             PhotoSortType.LeastStarred -> baseList.sortedWith(compareBy<Photo> { it.rating }.thenByDescending { it.date })
         }
+    }
+
+    private fun formatPhotoDate(timestamp: Long): FormattedPhotoDate {
+        val dateObj = Date(timestamp)
+        val cal = calendarThreadLocal.get()!!.apply { time = dateObj }
+        return FormattedPhotoDate(
+            dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
+            year = yearDateFormat.get()?.format(dateObj) ?: "",
+            dayName = dayOfWeekFormat.get()?.format(dateObj) ?: "",
+            shortDayName = shortDayOfWeekFormat.get()?.format(dateObj)?.trimEnd('.') ?: "",
+            fullMonthName = fullMonthOnlyFormat.get()?.format(dateObj) ?: "",
+            shortMonthName = shortMonthOnlyFormat.get()?.format(dateObj)?.trimEnd('.') ?: "",
+            monthYearName = monthDateFormat.get()?.format(dateObj) ?: "",
+            weekName = weekDateFormat.get()?.format(dateObj) ?: "",
+            fullDate = groupDateFormat.get()?.format(dateObj) ?: ""
+        )
+    }
+
+    private fun matchesDateQuery(part: String, words: List<String>, photoDate: FormattedPhotoDate): Boolean {
+        if (words.isEmpty()) return false
+        if (words.size >= 2 && matchesMultiWordDate(words, photoDate)) {
+            return true
+        }
+
+        val normalizedQuery = if (words.size >= 2) words.joinToString(" ") else part
+        val matchesFullDate = if (words.size >= 2 && normalizedQuery.first().isDigit()) {
+            containsWithLeadingNonDigit(photoDate.fullDate, normalizedQuery)
+        } else {
+            photoDate.fullDate.contains(part, ignoreCase = true)
+        }
+
+        return photoDate.dayName.contains(part, ignoreCase = true) ||
+            photoDate.monthYearName.contains(part, ignoreCase = true) ||
+            photoDate.year.contains(part, ignoreCase = true) ||
+            photoDate.weekName.contains(part, ignoreCase = true) ||
+            matchesFullDate
+    }
+
+    /**
+     * Matches multi-word date queries in any order (e.g. "May 7", "7 May", "May 7th",
+     * "January 7 2026", "Thu May 7") against distinct date components of [photoDate].
+     */
+    private fun matchesMultiWordDate(words: List<String>, photoDate: FormattedPhotoDate): Boolean {
+        var matchedMonth = false
+        var matchedDay = false
+        var matchedYear = false
+        var matchedWeekday = false
+
+        for (rawWord in words) {
+            val word = rawWord.trimEnd('.')
+            if (word.isEmpty()) return false
+
+            val dayMatch = DAY_OR_ORDINAL_REGEX.matchEntire(word)
+            if (dayMatch != null) {
+                val day = dayMatch.groupValues[1].toIntOrNull() ?: return false
+                if (day !in 1..31 || matchedDay || day != photoDate.dayOfMonth) return false
+                matchedDay = true
+                continue
+            }
+
+            if (word.all { it.isDigit() }) {
+                val matchesYear = when (word.length) {
+                    4 -> photoDate.year == word
+                    3 -> photoDate.year.startsWith(word)
+                    else -> false
+                }
+                if (matchedYear || !matchesYear) return false
+                matchedYear = true
+                continue
+            }
+
+            if (!matchedMonth && matchesNamePrefix(word, photoDate.fullMonthName, photoDate.shortMonthName)) {
+                matchedMonth = true
+            } else if (!matchedWeekday && matchesNamePrefix(word, photoDate.dayName, photoDate.shortDayName)) {
+                matchedWeekday = true
+            } else {
+                return false
+            }
+        }
+
+        return true
+    }
+
+    private fun matchesNamePrefix(query: String, fullName: String, shortName: String): Boolean {
+        val minLength = minOf(3, fullName.length)
+        if (minLength == 0 || query.length < minLength) return false
+        return fullName.startsWith(query, ignoreCase = true) ||
+            (shortName.isNotEmpty() && shortName.startsWith(query, ignoreCase = true))
+    }
+
+    private fun containsWithLeadingNonDigit(text: String, query: String): Boolean {
+        var startIndex = 0
+        while (startIndex <= text.length - query.length) {
+            val idx = text.indexOf(query, startIndex, ignoreCase = true)
+            if (idx == -1) return false
+            if (idx == 0 || !text[idx - 1].isDigit()) return true
+            startIndex = idx + 1
+        }
+        return false
     }
 }
