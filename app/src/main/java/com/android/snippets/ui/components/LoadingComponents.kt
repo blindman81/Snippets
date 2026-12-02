@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.android.snippets.ui.util.HazeBlurController
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -45,6 +46,7 @@ fun BusyOverlay(
     modifier: Modifier = Modifier,
     hazeState: HazeState? = LocalHazeState.current
 ) {
+    val isHazeActive = hazeState != null && HazeBlurController.isHazeEnabled
     val hazeStyle = remember {
         HazeStyle(
             tint = HazeTint(Color.Black.copy(alpha = 0.20f)),
@@ -57,9 +59,9 @@ fun BusyOverlay(
         modifier = modifier
             .fillMaxSize()
             .zIndex(9999f)
-            .background(Color.Black.copy(alpha = 0.16f))
+            .background(Color.Black.copy(alpha = if (isHazeActive) 0.16f else 0.32f))
             .then(
-                if (hazeState != null) {
+                if (isHazeActive && hazeState != null) {
                     Modifier.hazeEffect(state = hazeState, style = hazeStyle)
                 } else {
                     Modifier
