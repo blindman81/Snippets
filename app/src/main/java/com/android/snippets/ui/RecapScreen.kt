@@ -28,13 +28,69 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.android.snippets.model.Photo
+import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.*
+import com.android.snippets.ui.theme.SnippetsTheme
+import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.android.snippets.viewmodel.SettingsViewModel
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+
+/**
+ * Shared activity content host for monthly and yearly recap screens.
+ * Collects [SnippetsViewModel.uiState] so initial loading transitions trigger recomposition
+ * even when launched cold from a notification.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun RecapActivityContent(
+    viewModel: SnippetsViewModel,
+    settingsViewModel: SettingsViewModel,
+    recapKey: Any?,
+    triggerRecap: () -> Unit,
+    onBack: () -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentTriggerRecap by rememberUpdatedState(triggerRecap)
+    val isDarkTheme = when (settingsViewModel.themePreference) {
+        ThemePreference.LIGHT -> false
+        ThemePreference.DARK -> true
+        ThemePreference.SYSTEM -> isSystemInDarkTheme()
+    }
+
+    var recapInitialized by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.photos, uiState.isInitialLoading, recapKey) {
+        if (!uiState.isInitialLoading) {
+            currentTriggerRecap()
+            recapInitialized = true
+        }
+    }
+
+    SnippetsTheme(darkTheme = isDarkTheme) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surfaceContainer
+        ) {
+            if (uiState.isInitialLoading || !recapInitialized) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ContainedLoadingIndicator()
+                }
+            } else {
+                RecapScreen(
+                    viewModel = viewModel,
+                    onBack = onBack
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,7 +140,8 @@ fun RecapScreen(
         }
     }
 
-    val hazeState = LocalHazeState.current ?: rememberHazeState()
+    val isHazeEnabled = HazeBlurController.isHazeEnabled
+    val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
 
     CompositionLocalProvider(
         LocalHazeState provides hazeState
@@ -98,7 +155,7 @@ fun RecapScreen(
                     navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
                     leftAlignTitle = true,
                     isScrolled = isScrolled,
-                    enableBlur = true,
+                    enableBlur = isHazeEnabled,
                     hazeState = hazeState
                 )
             },
@@ -111,7 +168,7 @@ fun RecapScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        if (hazeState != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             Modifier
                                 .hazeSource(state = hazeState)
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -292,6 +349,7 @@ private fun RecapCardList(
                 expandLocationIcon = settingsViewModel.expandLocationIcon,
                 expandLabelIcon = settingsViewModel.expandLabelIcon,
                 expandCalendarIcon = settingsViewModel.expandCalendarIcon,
+                showAddSnippetButton = settingsViewModel.showAddSnippetButton,
                 isExpanded = uiState.activePhotoId == photo.id,
                 isAddSnippetOpen = showAddModal && modalPhoto?.id == photo.id,
                 onClick = { onPhotoClick(photo) },
