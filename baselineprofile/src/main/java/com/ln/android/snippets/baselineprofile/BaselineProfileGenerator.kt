@@ -34,12 +34,9 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
 
-        // Wait for feed content to load
-        device.waitForIdle()
+        // Wait for app and photo feed to render
         device.wait(Until.hasObject(By.pkg("com.ln.android.snippets").depth(0)), 5000)
-
-        // Scroll the photo feed to trace grid measure, layout, and Coil image decode
-        val feed = device.findObject(By.scrollable(true))
+        val feed = device.wait(Until.findObject(By.scrollable(true)), 5000)
         if (feed != null) {
             feed.setGestureMargin(device.displayWidth / 5)
             feed.fling(Direction.DOWN)
@@ -48,14 +45,13 @@ class BaselineProfileGenerator {
             device.waitForIdle()
         }
 
-        // Tap the Favorites tab to compile tab transition and filtered feed rendering
-        val favoritesTab = device.findObject(By.text("Favorites"))
-        favoritesTab?.click()
+        // Tap Box 1 (Favorites) tab and return to Box (Library) tab using content descriptions
+        val box1Tab = device.findObject(By.desc("Box 1")) ?: device.findObject(By.text("Favorites"))
+        box1Tab?.click()
         device.waitForIdle()
 
-        // Return to Library tab
-        val libraryTab = device.findObject(By.text("Library"))
-        libraryTab?.click()
+        val boxTab = device.findObject(By.desc("Box")) ?: device.findObject(By.text("Library"))
+        boxTab?.click()
         device.waitForIdle()
     }
 }
