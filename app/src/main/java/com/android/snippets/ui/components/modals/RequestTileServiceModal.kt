@@ -12,7 +12,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.android.snippets.ui.components.BlurredAlertDialog
 import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.ln.android.snippets.R
@@ -39,7 +38,6 @@ fun RequestTileServiceModal(
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GoogleSansFlexRound,
-                    letterSpacing = (-0.5).sp,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
                 fontFamily = GoogleSansFlexRound
