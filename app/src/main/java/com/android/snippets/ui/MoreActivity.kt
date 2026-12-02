@@ -20,9 +20,7 @@ import com.android.snippets.ui.theme.configurePredictiveBackTransition
 import com.android.snippets.viewmodel.SettingsViewModel
 import com.android.snippets.model.ThemePreference
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -43,15 +41,14 @@ class MoreActivity : ComponentActivity() {
         val boxesState = mutableStateOf(initialBoxes)
 
         lifecycleScope.launch {
-            val dbCols = withContext(Dispatchers.IO) {
-                try {
-                    collectionRepository.getAllCollections().map { it.name }
-                } catch (e: Exception) {
-                    emptyList()
+            try {
+                collectionRepository.allCollectionsFlow.collect { entities ->
+                    val dbCols = entities.sortedBy { it.orderIndex }.map { it.name }
+                    if (dbCols.isNotEmpty() || initialBoxes.isEmpty()) {
+                        boxesState.value = dbCols
+                    }
                 }
-            }
-            if (dbCols.isNotEmpty() || initialBoxes.isEmpty()) {
-                boxesState.value = dbCols
+            } catch (_: Exception) {
             }
         }
 
