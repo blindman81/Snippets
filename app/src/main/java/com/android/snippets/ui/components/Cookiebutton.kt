@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.android.snippets.ui.shapes.CookieHoldMorphs
@@ -649,6 +651,21 @@ private fun CookiebuttonImpl(
         }
     }
 
+    CookieTooltipBox(tooltip = tooltip) {
+        content()
+    }
+}
+
+/**
+ * Wraps [content] in a Material 3 [TooltipBox] with a centered [PlainTooltip] when [tooltip] is non-null.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CookieTooltipBox(
+    tooltip: String?,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
     if (tooltip != null) {
         TooltipBox(
             positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
@@ -658,10 +675,22 @@ private fun CookiebuttonImpl(
                     contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                     shape = RoundedCornerShape(4.dp)
                 ) {
-                    Text(tooltip)
+                    // PlainTooltip's internal Box uses minWidth = 40.dp / minHeight = 24.dp (with
+                    // 8.dp/4.dp padding) and TopStart alignment, so short labels like "Box" need an
+                    // explicit centered container matching that inner minimum size.
+                    Box(
+                        modifier = Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = tooltip,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             },
-            state = rememberTooltipState()
+            state = rememberTooltipState(),
+            modifier = modifier
         ) {
             content()
         }
