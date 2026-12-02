@@ -76,10 +76,16 @@ object CookieTiltController : SensorEventListener, DefaultLifecycleObserver {
     private const val DEADBAND_THRESHOLD = 1.2f
 
     private var isReceiverRegistered = false
+    @Volatile
+    private var cachedDisplayRotation = Surface.ROTATION_0
 
     private val batteryAndPowerReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            updateListeningState()
+            if (intent?.action == Intent.ACTION_CONFIGURATION_CHANGED) {
+                cachedDisplayRotation = getDisplayRotation()
+            } else {
+                updateListeningState()
+            }
         }
     }
 
@@ -92,6 +98,7 @@ object CookieTiltController : SensorEventListener, DefaultLifecycleObserver {
                 addAction(Intent.ACTION_BATTERY_CHANGED)
                 addAction(Intent.ACTION_BATTERY_LOW)
                 addAction(Intent.ACTION_BATTERY_OKAY)
+                addAction(Intent.ACTION_CONFIGURATION_CHANGED)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ctx.registerReceiver(batteryAndPowerReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -191,6 +198,7 @@ object CookieTiltController : SensorEventListener, DefaultLifecycleObserver {
     }
 
     private fun updateListeningState() {
+        cachedDisplayRotation = getDisplayRotation()
         val lowOrSave = isBatterySaverOrLowBattery()
         _isBatterySaverOrLow.value = lowOrSave
         val shouldListen = isGloballyEnabled && subscriberCount > 0 && isResumed && !lowOrSave && sensor != null
@@ -215,13 +223,7 @@ object CookieTiltController : SensorEventListener, DefaultLifecycleObserver {
     override fun onSensorChanged(event: SensorEvent) {
         if (!isListening) return
 
-        if (isBatterySaverOrLowBattery()) {
-            updateListeningState()
-            return
-        }
-
-        val displayRotation = getDisplayRotation()
-        val horizontalTilt = getHorizontalTilt(event, displayRotation)
+        val horizontalTilt = getHorizontalTilt(event, cachedDisplayRotation)
         val verticalTilt = event.values[1]
 
         // Gravity normalization: reaching full rotation at comfortable hand tilt (~30°)
