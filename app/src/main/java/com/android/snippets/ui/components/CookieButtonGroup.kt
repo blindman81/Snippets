@@ -20,17 +20,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +60,7 @@ import com.android.snippets.ui.shapes.CookiePolygon
 import com.android.snippets.ui.shapes.MorphShape
 import com.android.snippets.ui.shapes.RoundedPolygonShape
 import com.android.snippets.ui.util.Motion
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -174,7 +167,6 @@ fun cookieButtonItem(
  * are literally attached to each other. When an item is switched to or tapped, it performs a 360-degree
  * bouncy spin while touching neighbors react like meshed gears.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CookieButtonGroup(
     selectedIndex: Int = -1,
@@ -254,22 +246,18 @@ fun CookieButtonGroup(
         }
     }
 
-    fun getTargetMorphIndex(heldIndex: Int): Int? {
+    fun getTargetMorphIndices(heldIndex: Int): List<Int> {
         val listSize = currentItems.size
-        if (listSize <= 1) return null
-        if (columns <= 1) {
-            return if (heldIndex < listSize - 1) heldIndex + 1 else heldIndex - 1
-        } else {
-            val colIndex = heldIndex % columns
-            val rowStart = (heldIndex / columns) * columns
-            val rowEnd = minOf(rowStart + columns, listSize)
-            val rowSize = rowEnd - rowStart
-            return if (colIndex < rowSize - 1) {
-                heldIndex + 1
-            } else if (heldIndex > rowStart) {
-                heldIndex - 1
+        if (listSize <= 1 || heldIndex !in 0 until listSize) return emptyList()
+        return buildList {
+            if (columns <= 1) {
+                if (heldIndex > 0) add(heldIndex - 1)
+                if (heldIndex < listSize - 1) add(heldIndex + 1)
             } else {
-                null
+                val rowStart = (heldIndex / columns) * columns
+                val rowEnd = minOf(rowStart + columns, listSize)
+                if (heldIndex > rowStart) add(heldIndex - 1)
+                if (heldIndex + 1 < rowEnd) add(heldIndex + 1)
             }
         }
     }
@@ -281,34 +269,34 @@ fun CookieButtonGroup(
         )
     }
 
-    LaunchedEffect(heldIndex) {
-        if (heldIndex in currentItems.indices) {
-            val targetIndex = getTargetMorphIndex(heldIndex)
-            launch {
-                morphProgresses[heldIndex].animateTo(
-                    targetValue = 1f,
-                    animationSpec = morphSpring
-                )
-            }
-            if (targetIndex != null && targetIndex != heldIndex && targetIndex in morphProgresses.indices) {
+    fun CoroutineScope.animateMorphs(indices: Iterable<Int>, targetValue: Float) {
+        indices.forEach { idx ->
+            if (idx in morphProgresses.indices) {
                 launch {
-                    morphProgresses[targetIndex].animateTo(
-                        targetValue = 1f,
+                    morphProgresses[idx].animateTo(
+                        targetValue = targetValue,
                         animationSpec = morphSpring
                     )
                 }
             }
-        } else {
-            currentItems.indices.forEach { idx ->
-                if (morphProgresses[idx].value > 0f && internalHeldIndex < 0) {
-                    launch {
-                        morphProgresses[idx].animateTo(
-                            targetValue = 0f,
-                            animationSpec = morphSpring
-                        )
-                    }
-                }
+        }
+    }
+
+    LaunchedEffect(heldIndex) {
+        if (heldIndex in currentItems.indices) {
+            val activeMorphIndices = setOf(heldIndex) + getTargetMorphIndices(heldIndex)
+            animateMorphs(activeMorphIndices, 1f)
+            if (internalHeldIndex < 0) {
+                animateMorphs(
+                    currentItems.indices.filter { it !in activeMorphIndices && morphProgresses[it].value > 0f },
+                    0f
+                )
             }
+        } else if (internalHeldIndex < 0) {
+            animateMorphs(
+                currentItems.indices.filter { morphProgresses[it].value > 0f },
+                0f
+            )
         }
     }
 
@@ -559,31 +547,18 @@ fun CookieButtonGroup(
                             true
                         }
                     }
-                    .pointerInput(item.enabled, items.size, index) {
+                    .pointerInput(item.enabled, items.size, index, columns) {
                         if (!item.enabled) return@pointerInput
                         detectTapGestures(
                             onPress = {
-                                val targetIndex = getTargetMorphIndex(index)
+                                val morphIndices = listOf(index) + getTargetMorphIndices(index)
                                 var holdTriggered = false
                                 val holdJob = scope.launch {
                                     kotlinx.coroutines.delay(120L)
                                     holdTriggered = true
                                     internalHeldIndex = index
                                     view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                    launch {
-                                        morphProgresses[index].animateTo(
-                                            targetValue = 1f,
-                                            animationSpec = morphSpring
-                                        )
-                                    }
-                                    if (targetIndex != null && targetIndex != index && targetIndex in morphProgresses.indices) {
-                                        launch {
-                                            morphProgresses[targetIndex].animateTo(
-                                                targetValue = 1f,
-                                                animationSpec = morphSpring
-                                            )
-                                        }
-                                    }
+                                    animateMorphs(morphIndices, 1f)
                                 }
                                 try {
                                     awaitRelease()
@@ -594,20 +569,7 @@ fun CookieButtonGroup(
                                     }
                                     if (holdTriggered) {
                                         scope.launch {
-                                            launch {
-                                                morphProgresses[index].animateTo(
-                                                    targetValue = 0f,
-                                                    animationSpec = morphSpring
-                                                )
-                                            }
-                                            if (targetIndex != null && targetIndex != index && targetIndex in morphProgresses.indices) {
-                                                launch {
-                                                    morphProgresses[targetIndex].animateTo(
-                                                        targetValue = 0f,
-                                                        animationSpec = morphSpring
-                                                    )
-                                                }
-                                            }
+                                            animateMorphs(morphIndices, 0f)
                                         }
                                     }
                                 }
@@ -685,24 +647,10 @@ fun CookieButtonGroup(
             }
         }
 
-        if (item.tooltip != null) {
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = {
-                    PlainTooltip(
-                        containerColor = MaterialTheme.colorScheme.inverseSurface,
-                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                        shape = RoundedCornerShape(4.dp)
-                    ) {
-                        Text(item.tooltip)
-                    }
-                },
-                state = rememberTooltipState(),
-                modifier = item.modifier
-            ) {
-                cookieContent()
-            }
-        } else {
+        CookieTooltipBox(
+            tooltip = item.tooltip,
+            modifier = item.modifier
+        ) {
             cookieContent()
         }
     }
@@ -856,4 +804,3 @@ fun CookieNavBar(
     enableTilt = enableTilt,
     onItemClick = onItemClick
 )
-
