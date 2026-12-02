@@ -484,6 +484,7 @@ fun PhotoButtonGroup(
                     items = items,
                     menuColumns = menuColumns,
                     buttonSize = buttonSize,
+                    gap = gap,
                     shape = shape,
                     selectedContainerColor = selectedContainerColor,
                     selectedContentColor = selectedContentColor,
@@ -553,30 +554,6 @@ fun PhotoButtonGroup(
     ) {
         listOf(
             cookieButtonItem(
-                icon = downloadIcon,
-                contentDescription = "Download",
-                tooltip = "Download",
-                iconSize = iconSize,
-                enabled = hasSnippets,
-                onClick = onDownload
-            ),
-            cookieButtonItem(
-                icon = shareIcon,
-                contentDescription = "Share",
-                tooltip = "Share",
-                iconSize = iconSize,
-                enabled = hasSnippets,
-                onClick = onShare
-            ),
-            cookieButtonItem(
-                icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = if (isFavorite) "Unfavorite" else "Favorite",
-                tooltip = if (isFavorite) "Unfavorite" else "Favorite",
-                isSelected = isFavorite,
-                iconSize = iconSize,
-                onClick = onToggleFavorite
-            ),
-            cookieButtonItem(
                 icon = if (hasName) Icons.AutoMirrored.Rounded.Label else Icons.AutoMirrored.Outlined.Label,
                 contentDescription = if (hasName) "Rename photo" else "Name photo",
                 tooltip = if (hasName) "Rename photo" else "Name photo",
@@ -586,8 +563,8 @@ fun PhotoButtonGroup(
             ),
             cookieButtonItem(
                 icon = if (hasLocation) Icons.Rounded.Place else Icons.Outlined.Place,
-                contentDescription = if (hasLocation) "Edit location" else "Link to a place",
-                tooltip = if (hasLocation) (photo.locationName?.takeIf { it.isNotBlank() } ?: "Edit location") else "Link to a place",
+                contentDescription = if (hasLocation) "Edit location" else "Add a location",
+                tooltip = if (hasLocation) (photo.locationName?.takeIf { it.isNotBlank() } ?: "Edit location") else "Add a location",
                 isSelected = hasLocation,
                 iconSize = iconSize,
                 onClick = onAddLinkClick
@@ -629,6 +606,14 @@ fun PhotoButtonGroup(
                 onClick = onRate
             ),
             cookieButtonItem(
+                icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                contentDescription = if (isFavorite) "Unfavorite" else "Favorite",
+                tooltip = if (isFavorite) "Unfavorite" else "Favorite",
+                isSelected = isFavorite,
+                iconSize = iconSize,
+                onClick = onToggleFavorite
+            ),
+            cookieButtonItem(
                 icon = if (hasSnippets) Icons.AutoMirrored.Rounded.TextSnippet else Icons.AutoMirrored.Outlined.TextSnippet,
                 contentDescription = "Snippets",
                 tooltip = "Snippets",
@@ -636,6 +621,22 @@ fun PhotoButtonGroup(
                 isSelected = hasSnippets,
                 iconSize = iconSize,
                 onClick = onSnippets
+            ),
+            cookieButtonItem(
+                icon = downloadIcon,
+                contentDescription = "Download",
+                tooltip = "Download",
+                iconSize = iconSize,
+                enabled = hasSnippets,
+                onClick = onDownload
+            ),
+            cookieButtonItem(
+                icon = shareIcon,
+                contentDescription = "Share",
+                tooltip = "Share",
+                iconSize = iconSize,
+                enabled = hasSnippets,
+                onClick = onShare
             ),
             cookieButtonItem(
                 icon = deleteIcon,
