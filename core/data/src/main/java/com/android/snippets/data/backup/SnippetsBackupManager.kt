@@ -69,6 +69,10 @@ class SnippetsBackupManager @Inject constructor(
                 put("expand_label_icon", userPrefs.expandLabelIcon)
                 put("expand_calendar_icon", userPrefs.expandCalendarIcon)
                 put("expand_location_icon", userPrefs.expandLocationIcon)
+                put("show_snippet_photo_count", userPrefs.showSnippetPhotoCount)
+                put("cookie_orientation_tilt", userPrefs.cookieOrientationTilt)
+                put("reduce_blur_effects", userPrefs.reduceBlurEffects)
+                put("show_add_snippet_button", userPrefs.showAddSnippetButton)
                 put("auto_backup_schedule", userPrefs.autoBackupSchedule)
                 put("notification_reminder_enabled", userPrefs.notificationReminderEnabled)
                 put("notification_reminder_hour", userPrefs.notificationReminderHour)
@@ -82,6 +86,7 @@ class SnippetsBackupManager @Inject constructor(
                 put("collection_photo_sort_types_json", userPrefs.collectionPhotoSortTypesJson)
                 put("last_seen_yearly_recap_year", userPrefs.lastSeenYearlyRecapYear)
                 put("last_seen_monthly_recap_period", userPrefs.lastSeenMonthlyRecapPeriod)
+                put("box_order_json", userPrefs.boxOrderJson)
             }
         }
         return json.encodeToString(backupJsonObj)
