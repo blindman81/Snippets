@@ -110,7 +110,8 @@ object MemoryManager {
             return now - photo.lastViewedTime >= VIEWED_MEMORY_RESET_MS
         }
         if (!photo.isViewed && photo.surfacedTime != 0L) {
-            return now - photo.surfacedTime >= VIEWED_MEMORY_RESET_MS
+            val effectiveNow = maxOf(now, getCurrentCycleStart(now))
+            return effectiveNow - photo.surfacedTime >= VIEWED_MEMORY_RESET_MS
         }
         return false
     }
@@ -132,8 +133,9 @@ object MemoryManager {
 
         // Upcoming queue candidates:
         // - Newly added snippets (surfacedTime == 0L)
-        // - Already queued future memories (surfacedTime > now)
-        // - Past unviewed memories whose cycle has expired (surfacedTime < currentCycleStart && !isViewed)
+        // - Already queued future memories (surfacedTime > now && surfacedTime != currentCycleStart)
+        // Unviewed memories from previous cycles remain surfaced for 24 hours
+        // (VIEWED_MEMORY_RESET_MS) until shouldResurfaceMemory resets them.
         // Fresh/unviewed snippets take top priority; previously viewed (reset) memories only fill
         // slots when the queue has free room.
         val queueCandidates = updatedPhotos.filter { photo ->
@@ -141,7 +143,7 @@ object MemoryManager {
                     photo.snippets.isNotEmpty() &&
                     photo.snippetsAddedTime != 0L &&
                     !photo.isViewed &&
-                    (photo.surfacedTime == 0L || photo.surfacedTime > now || photo.surfacedTime < currentCycleStart)
+                    (photo.surfacedTime == 0L || (photo.surfacedTime > now && photo.surfacedTime != currentCycleStart))
         }.sortedWith(
             compareBy<Photo> { it.lastViewedTime > 0L } // Fresh memories first, reset memories only when queue is free
                 .thenByDescending { it.snippetsAddedTime } // Newest snippets first
@@ -170,7 +172,7 @@ object MemoryManager {
         // 2. Future cycle queue allocation for remaining candidates
         val remainingQueue = queueCandidates.drop(neededCurrent)
         if (remainingQueue.isNotEmpty()) {
-            var targetCycle = getNextCycleStart(now)
+            var targetCycle = getNextCycleStart(maxOf(now, currentCycleStart))
             // Assign candidates in batches of MEMORIES_PER_CYCLE (5) to upcoming cycles.
             // When newer snippets enter the queue, older ones are pushed into subsequent cycle slots.
             for (chunk in remainingQueue.chunked(MEMORIES_PER_CYCLE)) {
@@ -193,13 +195,14 @@ object MemoryManager {
 
     fun getCuratedMemories(photos: List<Photo>, now: Long = System.currentTimeMillis()): List<Photo> {
         val currentCycleStart = getCurrentCycleStart(now)
+        val effectiveNow = maxOf(now, currentCycleStart)
         return photos.filter { photo ->
             photo.isLibraryUpload &&
                     photo.snippets.isNotEmpty() &&
                     photo.snippetsAddedTime != 0L &&
                     photo.surfacedTime != 0L &&
                     (photo.surfacedTime <= now || photo.surfacedTime == currentCycleStart) &&
-                    (photo.surfacedTime == currentCycleStart || (now - photo.surfacedTime < CYCLE_WINDOW_MS))
+                    (photo.surfacedTime == currentCycleStart || (effectiveNow - photo.surfacedTime < CYCLE_WINDOW_MS))
         }.sortedByDescending { it.date }
             .take(MEMORIES_PER_CYCLE)
     }
@@ -209,16 +212,26 @@ object MemoryManager {
         now: Long = System.currentTimeMillis(),
         limit: Int = HISTORY_MEMORIES_LIMIT
     ): List<Photo> {
-        return photos.filter { photo ->
+        val eligible = photos.filter { photo ->
             photo.isLibraryUpload &&
                     photo.snippets.isNotEmpty() &&
                     photo.snippetsAddedTime != 0L &&
                     photo.surfacedTime != 0L &&
                     photo.surfacedTime <= now
         }.sortedWith(
-            compareByDescending<Photo> { it.surfacedTime }
+            // Keep all unviewed memories first, and retain the most recently viewed/surfaced viewed ones within the limit.
+            compareBy<Photo> { it.isViewed }
+                .thenByDescending { if (it.isViewed) maxOf(it.lastViewedTime, it.surfacedTime) else it.surfacedTime }
                 .thenByDescending { it.date }
         ).take(limit)
+
+        return eligible.sortedWith(
+            // Place available (unviewed) memories at the front and push viewed memories to the end.
+            compareBy<Photo> { it.isViewed }
+                .thenBy { if (it.isViewed) it.lastViewedTime else 0L }
+                .thenByDescending { it.surfacedTime }
+                .thenByDescending { it.date }
+        )
     }
 
     fun hasUnviewedMemories(curated: List<Photo>): Boolean {
