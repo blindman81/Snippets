@@ -164,9 +164,19 @@ fun LocationLinkModal(
         }
     }
 
+    val showLinkedChip = !targetLink.isNullOrBlank() &&
+        (targetLink?.startsWith("http://", ignoreCase = true) == true || targetLink?.startsWith("https://", ignoreCase = true) == true)
+    val hasBottomChips = showLinkedChip || filteredSuggestions.isNotEmpty()
+
     BlurredAlertDialog(
         onDismissRequest = onDismiss,
         moveUpOnKeyboardOverlap = true,
+        contentPadding = PaddingValues(
+            start = 24.dp,
+            top = 16.dp,
+            end = 24.dp,
+            bottom = if (hasBottomChips) 8.dp else 16.dp
+        ),
         onConfirm = {
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             val trimmedName = textValue.trim().takeIf { it.isNotBlank() && LocationUtils.isValidPlaceName(it) }
@@ -175,7 +185,7 @@ fun LocationLinkModal(
         },
         title = {
             Text(
-                text = "Link to a place",
+                text = "Add a location",
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GoogleSansFlexRound,
@@ -241,7 +251,7 @@ fun LocationLinkModal(
                     shape = RoundedCornerShape(12.dp)
                 )
 
-                if (!targetLink.isNullOrBlank() && (targetLink?.startsWith("http://", ignoreCase = true) == true || targetLink?.startsWith("https://", ignoreCase = true) == true)) {
+                if (showLinkedChip) {
                     AssistChip(
                         onClick = { },
                         label = {
