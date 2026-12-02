@@ -84,7 +84,6 @@ fun SnippetsModal(
                 ) {
                     localSnippets.forEach { snippet ->
                         key(snippet) {
-                            val forcedStyle = viewModel.getSnippetStyle(snippet)
                             val snippetColor = rememberSnippetBackgroundColor()
                             val bgColor = snippetColor
                             val textColor = rememberSnippetTextColor()
@@ -113,12 +112,10 @@ fun SnippetsModal(
                                     Text(
                                         text = snippet,
                                         style = getSnippetTextStyle(
-                                            forcedStyle,
                                             MaterialTheme.typography.titleMedium.copy(
                                                 fontFamily = GoogleSansFlexRound,
                                                 fontWeight = FontWeight.SemiBold
-                                            ),
-                                            isCloud = true
+                                            )
                                         ),
                                         color = textColor
                                     )
