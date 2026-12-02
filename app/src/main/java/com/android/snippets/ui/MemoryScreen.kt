@@ -1,8 +1,8 @@
 package com.android.snippets.ui
 
 import android.content.Intent
+import android.graphics.Bitmap
 import com.android.snippets.model.ThemePreference
-import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -18,8 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
@@ -29,8 +27,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.blur.BlurRadiusSpec
-import androidx.compose.ui.graphics.blur.BlurStop
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -39,18 +35,23 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import coil3.request.crossfade
 import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.request.transformations
+import coil3.size.Size as CoilSize
+import coil3.size.pxOrElse
+import coil3.transform.Transformation
 import com.android.snippets.logic.MemoryWorker
 import com.android.snippets.ui.shapes.CookieShape
 import com.android.snippets.ui.theme.*
+import com.android.snippets.ui.util.BitmapBlurHelper
+import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.ui.util.Motion
 import com.android.snippets.ui.util.rotateWithBounds
 import com.android.snippets.viewmodel.MemoryViewModel
@@ -155,11 +156,11 @@ fun MemoryScreen(
         }
     }
 
-    // State for long-press hold detection to freeze spin & pause timer
-    var isPressed by remember { mutableStateOf(false) }
-    val shouldAnimateSpin = !isPressed && !isOpeningTransition
+    // State for tap-to-pause/play to freeze spin & pause timer
+    var isPaused by remember(photo.id) { mutableStateOf(false) }
+    val shouldAnimateSpin = !isPaused && !isOpeningTransition
 
-    var rotationAngle by remember { mutableFloatStateOf(0f) }
+    val rotationAngleState = remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(shouldAnimateSpin) {
         if (shouldAnimateSpin) {
@@ -171,40 +172,40 @@ fun MemoryScreen(
                     val deltaMs = deltaNano / 1_000_000f
 
                     val deltaDegrees = deltaMs * (360f / 60000f)
-                    rotationAngle = (rotationAngle + deltaDegrees) % 360f
+                    rotationAngleState.floatValue = (rotationAngleState.floatValue + deltaDegrees) % 360f
                 }
             }
         }
     }
 
     // Story Progress Timer (10 seconds total for this individual memory)
-    var currentMemoryProgress by remember { mutableFloatStateOf(0f) }
-    var wavePhase by remember { mutableFloatStateOf(0f) }
+    val currentMemoryProgressState = remember { mutableFloatStateOf(0f) }
+    val wavePhaseState = remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(photo.id, isOpeningTransition) {
         if (!isOpeningTransition) {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            currentMemoryProgress = 0f
+            currentMemoryProgressState.floatValue = 0f
 
             var lastTime = 0L
-            while (currentMemoryProgress < 1f && !isOpeningTransition) {
+            while (currentMemoryProgressState.floatValue < 1f && !isOpeningTransition) {
                 withFrameNanos { frameTime ->
-                    if (!isPressed && !isOpeningTransition) {
+                    if (!isPaused && !isOpeningTransition) {
                         if (lastTime != 0L) {
                             val deltaNano = frameTime - lastTime
                             val deltaSec = (deltaNano / 1_000_000_000f).coerceAtMost(0.05f)
-                            currentMemoryProgress = (currentMemoryProgress + deltaSec / 10f).coerceAtMost(1f)
-                            wavePhase = (wavePhase + deltaSec * 8f) % (2f * PI.toFloat())
+                            currentMemoryProgressState.floatValue = (currentMemoryProgressState.floatValue + deltaSec / 10f).coerceAtMost(1f)
+                            wavePhaseState.floatValue = (wavePhaseState.floatValue + deltaSec * 8f) % (2f * PI.toFloat())
                         }
                     }
                     lastTime = frameTime
                 }
-                if (!isMarkedViewed && currentMemoryProgress >= 0.3f) {
+                if (!isMarkedViewed && currentMemoryProgressState.floatValue >= 0.3f) {
                     isMarkedViewed = true
                     viewModel.onMemoryViewed(photo.id)
                 }
             }
-            if (currentMemoryProgress >= 1f && !isOpeningTransition) {
+            if (currentMemoryProgressState.floatValue >= 1f && !isOpeningTransition) {
                 if (!isMarkedViewed) {
                     isMarkedViewed = true
                     viewModel.onMemoryViewed(photo.id)
@@ -214,7 +215,9 @@ fun MemoryScreen(
         }
     }
 
-    val hazeState = rememberHazeState()
+    val memoryColorScheme = remember(context) { getAppColorScheme(context, isDark = false) }
+    val isHazeEnabled = HazeBlurController.isHazeEnabled
+    val hazeState = if (isHazeEnabled) rememberHazeState() else null
 
     Box(
         modifier = Modifier
@@ -224,65 +227,38 @@ fun MemoryScreen(
             .graphicsLayer { clip = true }
             .pointerInput(photo.id) {
                 detectTapGestures(
-                    onPress = { offset ->
-                        isPressed = true
-                        val released = tryAwaitRelease()
-                        isPressed = false
-                        if (released) {
-                            if (offset.x < size.width * 0.3f) {
-                                if (currentMemoryProgress > 0.15f) {
-                                    currentMemoryProgress = 0f
-                                } else {
-                                    backDispatcher?.onBackPressed() ?: activity?.onBackPressedDispatcher?.onBackPressed() ?: activity?.finish()
-                                }
-                            } else {
-                                backDispatcher?.onBackPressed() ?: activity?.onBackPressedDispatcher?.onBackPressed() ?: activity?.finish()
-                            }
-                        }
-                    },
-                    onLongPress = {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onTap = {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        isPaused = !isPaused
                     }
                 )
             }
     ) {
-        // Blurred background photo with hazeSource
+        // Pre-blurred background photo (bypasses system "Reduce blur effects" accessibility setting)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clipToBounds()
                 .graphicsLayer { clip = true }
-                .hazeSource(state = hazeState)
+                .then(
+                    if (hazeState != null) {
+                        Modifier.hazeSource(state = hazeState)
+                    } else Modifier
+                )
         ) {
+            val backdropRequest = remember(photo.uriString) {
+                ImageRequest.Builder(context)
+                    .data(photo.uriString)
+                    .crossfade(false)
+                    .allowHardware(false)
+                    .transformations(BackdropBlurTransformation)
+                    .build()
+            }
             AsyncImage(
-                model = photo.uriString,
+                model = backdropRequest,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.08f
-                        scaleY = 1.08f
-                    }
-                    .then(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            Modifier.blur {
-                                blurRadiusSpec = BlurRadiusSpec.linearGradient(
-                                    start = DpOffset.Zero,
-                                    end = DpOffset(0.dp, size.height),
-                                    stops = listOf(
-                                        BlurStop(fraction = 0f, radius = 4.dp),
-                                        BlurStop(fraction = 1f, radius = 24.dp)
-                                    )
-                                )
-                                edgeTreatment = BlurredEdgeTreatment.Unbounded
-                            }
-                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            Modifier.blur(32.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-                        } else {
-                            Modifier
-                        }
-                    )
+                modifier = Modifier.fillMaxSize()
             )
 
             // Dim/Tint overlay
@@ -303,8 +279,6 @@ fun MemoryScreen(
             // Spacer to clear the status bar / date header (progress bar + rating icon + date row ≈ 100dp)
             Spacer(modifier = Modifier.height(140.dp))
 
-            val pageRotation = if (!isOpeningTransition) rotationAngle else 0f
-
             Card(
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
@@ -316,9 +290,9 @@ fun MemoryScreen(
                     activity?.finish()
                 },
                 shape = CookieShape,
-                border = BorderStroke(4.dp, Color.White),
+                border = BorderStroke(4.dp, memoryColorScheme.surface),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    containerColor = memoryColorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier
@@ -326,7 +300,7 @@ fun MemoryScreen(
                     .padding(horizontal = 24.dp)
                     .aspectRatio(1f)
                     .graphicsLayer {
-                        rotationZ = pageRotation
+                        rotationZ = if (!isOpeningTransition) rotationAngleState.floatValue else 0f
                     }
                     .clip(CookieShape)
             ) {
@@ -346,7 +320,7 @@ fun MemoryScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            rotationZ = -pageRotation
+                            rotationZ = if (!isOpeningTransition) -rotationAngleState.floatValue else 0f
                             scaleX = 1.25f
                             scaleY = 1.25f
                         }
@@ -391,13 +365,14 @@ fun MemoryScreen(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
-                .alpha(uiAlpha)
+                .graphicsLayer { alpha = uiAlpha }
                 .zIndex(1f)
         ) {
             // M3 Wavy / Flat Progress Bar across full memory duration width
             MemoryStoryProgressBar(
-                progress = currentMemoryProgress,
-                wavePhase = wavePhase,
+                progressProvider = { currentMemoryProgressState.floatValue },
+                wavePhaseProvider = { wavePhaseState.floatValue },
+                color = memoryColorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(16.dp)
@@ -415,7 +390,7 @@ fun MemoryScreen(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_star_rating),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = memoryColorScheme.surface,
                         modifier = Modifier.fillMaxSize()
                     )
                     Text(
@@ -424,7 +399,7 @@ fun MemoryScreen(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold
                         ),
-                        color = Color(0xFF1F1F1F),
+                        color = memoryColorScheme.onSurface,
                         modifier = Modifier.padding(top = 1.dp)
                     )
                 }
@@ -438,10 +413,24 @@ fun MemoryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
-                val timeFormat = if (is24Hour) "HH:mm" else "h:mm a"
-                val pattern = "EEE, d MMM • $timeFormat"
-                val dateString = SimpleDateFormat(pattern, Locale.getDefault()).format(Date(photo.date))
-                val locationText = com.android.snippets.ui.util.LocationUtils.getLocationFromExif(context, photo)
+                val dateString = remember(photo.id, photo.date, is24Hour) {
+                    val timeFormat = if (is24Hour) "HH:mm" else "h:mm a"
+                    val pattern = "EEE, d MMM • $timeFormat"
+                    SimpleDateFormat(pattern, Locale.getDefault()).format(Date(photo.date))
+                }
+                var locationText by remember(photo.id, photo.locationName, photo.locationLink) {
+                    mutableStateOf(com.android.snippets.ui.util.LocationUtils.getLocationFromExif(context = null, photo = photo))
+                }
+                LaunchedEffect(photo.id, photo.locationName, photo.locationLink) {
+                    if (locationText.isNullOrBlank()) {
+                        val resolved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.android.snippets.ui.util.LocationUtils.getLocationFromExif(context, photo)
+                        }
+                        if (!resolved.isNullOrBlank()) {
+                            locationText = resolved
+                        }
+                    }
+                }
                 val photoName = photo.name?.takeIf { it.isNotBlank() }
 
                 // Left: Label icon and Photo name (4dp gap from calendar pill)
@@ -450,53 +439,23 @@ fun MemoryScreen(
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     if (photoName != null) {
-                        var photoNameLineCount by remember(photo.id, photoName) { mutableIntStateOf(1) }
-                        val endPadding = when {
-                            photoNameLineCount == 2 -> 10.dp
-                            photoNameLineCount >= 3 -> 14.dp
-                            else -> 6.dp
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.25f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .heightIn(min = 24.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(start = 7.dp, end = endPadding, top = 2.dp, bottom = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Label,
-                                    contentDescription = "Photo name",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                WrappingPillText(
-                                    text = photoName,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        lineHeight = 14.sp
-                                    ),
-                                    color = Color.White,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                    onLineCountChange = { photoNameLineCount = it }
-                                )
-                            }
-                        }
+                        MetadataPill(
+                            text = photoName,
+                            icon = Icons.AutoMirrored.Rounded.Label,
+                            contentDescription = "Photo name",
+                            pillKey = photo.id,
+                            containerColor = memoryColorScheme.surface,
+                            contentColor = memoryColorScheme.onSurface,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
                     }
                 }
 
                 // Center: Calendar month icon and day, date month and time in pill
                 Surface(
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.25f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                    color = memoryColorScheme.surface,
+                    contentColor = memoryColorScheme.onSurface,
                     modifier = Modifier.height(24.dp)
                 ) {
                     Row(
@@ -507,7 +466,7 @@ fun MemoryScreen(
                         Icon(
                             imageVector = Icons.Rounded.CalendarMonth,
                             contentDescription = "Date",
-                            tint = Color.White,
+                            tint = memoryColorScheme.onSurface,
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
@@ -516,7 +475,7 @@ fun MemoryScreen(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = Color.White,
+                            color = memoryColorScheme.onSurface,
                             maxLines = 1
                         )
                     }
@@ -527,46 +486,17 @@ fun MemoryScreen(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (!locationText.isNullOrBlank()) {
-                        var locationLineCount by remember(photo.id, locationText) { mutableIntStateOf(1) }
-                        val endPadding = when {
-                            locationLineCount == 2 -> 10.dp
-                            locationLineCount >= 3 -> 14.dp
-                            else -> 6.dp
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.25f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
-                            modifier = Modifier
-                                .padding(start = 4.dp)
-                                .heightIn(min = 24.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(start = 7.dp, end = endPadding, top = 2.dp, bottom = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.LocationOn,
-                                    contentDescription = "Location",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                WrappingPillText(
-                                    text = locationText,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        lineHeight = 14.sp
-                                    ),
-                                    color = Color.White,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                    onLineCountChange = { locationLineCount = it }
-                                )
-                            }
-                        }
+                    val currentLoc = locationText
+                    if (!currentLoc.isNullOrBlank()) {
+                        MetadataPill(
+                            text = currentLoc,
+                            icon = Icons.Rounded.LocationOn,
+                            contentDescription = "Location",
+                            pillKey = photo.id,
+                            containerColor = memoryColorScheme.surface,
+                            contentColor = memoryColorScheme.onSurface,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
                     }
                 }
             }
@@ -575,39 +505,66 @@ fun MemoryScreen(
 }
 
 @Composable
-private fun WrappingPillText(
+private fun MetadataPill(
     text: String,
-    style: androidx.compose.ui.text.TextStyle,
-    color: Color,
-    maxLines: Int,
-    overflow: TextOverflow,
-    modifier: Modifier = Modifier,
-    onLineCountChange: (Int) -> Unit = {}
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    pillKey: Any?,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
 ) {
-    Text(
-        text = text,
-        style = style,
-        color = color,
-        maxLines = maxLines,
-        overflow = overflow,
-        onTextLayout = { layoutResult ->
-            if (layoutResult.lineCount > 0) {
-                onLineCountChange(layoutResult.lineCount)
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = contentColor,
+        modifier = modifier.height(24.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(12.dp)
+            )
+            key(pillKey, text) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = contentColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier.basicMarquee(
+                        iterations = Int.MAX_VALUE,
+                        initialDelayMillis = 600
+                    )
+                )
             }
-        },
-        modifier = modifier
-    )
+        }
+    }
 }
 
 @Composable
 fun MemoryStoryProgressBar(
-    progress: Float,
-    wavePhase: Float,
-    modifier: Modifier = Modifier
+    progressProvider: () -> Float,
+    wavePhaseProvider: () -> Float,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surface
 ) {
+    val wavePath = remember { Path() }
     Canvas(
         modifier = modifier
     ) {
+        val progress = progressProvider()
+        val wavePhase = wavePhaseProvider()
         val width = size.width
         val height = size.height
         val centerY = height / 2f
@@ -619,7 +576,7 @@ fun MemoryStoryProgressBar(
         // Draw background track for remaining upcoming portion
         if (remainingWidth > 0f) {
             drawRoundRect(
-                color = Color.White.copy(alpha = 0.35f),
+                color = color.copy(alpha = 0.35f),
                 topLeft = androidx.compose.ui.geometry.Offset(activeWidth, 0f),
                 size = Size(remainingWidth, height),
                 cornerRadius = CornerRadius(cornerRadius, cornerRadius)
@@ -636,25 +593,25 @@ fun MemoryStoryProgressBar(
         }
 
         if (amplitude > 0.1f) {
-            val path = Path()
+            wavePath.reset()
             val wavelengthPx = 40.dp.toPx()
             val numPoints = (activeWidth / 2.dp.toPx()).toInt().coerceIn(30, 300)
             for (step in 0..numPoints) {
                 val x = (activeWidth * step) / numPoints
                 val wave = sin((x / wavelengthPx) * 2 * PI + wavePhase).toFloat()
                 val y = centerY + wave * amplitude
-                if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                if (step == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
             }
             drawPath(
-                path = path,
-                color = Color.White,
+                path = wavePath,
+                color = color,
                 style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
             )
         } else {
             // Flattened state
             if (activeWidth > 0f) {
                 drawRoundRect(
-                    color = Color.White,
+                    color = color,
                     size = Size(activeWidth, height),
                     cornerRadius = CornerRadius(cornerRadius, cornerRadius)
                 )
@@ -662,7 +619,7 @@ fun MemoryStoryProgressBar(
         }
 
         // 4dp circle stop indicator at the end of the memory's progress bar (at the right edge)
-        val dotColor = if (progress >= 1f) Color.White else Color.White.copy(alpha = 0.6f)
+        val dotColor = if (progress >= 1f) color else color.copy(alpha = 0.6f)
         drawCircle(
             color = dotColor,
             radius = 2.dp.toPx(),
@@ -677,12 +634,14 @@ fun MemoryStoryProgressBar(
     currentIndex: Int,
     currentProgress: Float,
     wavePhase: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surface
 ) {
     MemoryStoryProgressBar(
-        progress = currentProgress,
-        wavePhase = wavePhase,
-        modifier = modifier
+        progressProvider = { currentProgress },
+        wavePhaseProvider = { wavePhase },
+        modifier = modifier,
+        color = color
     )
 }
 
@@ -744,8 +703,7 @@ fun FloatingSnippet(
         else -> MaterialTheme.typography.labelLarge.copy(fontSize = (14 * finalScaling).sp, fontWeight = FontWeight.Bold)
     }
     val textStyle = com.android.snippets.ui.theme.getSnippetTextStyle(
-        base = baseStyle,
-        isCloud = true
+        base = baseStyle
     )
 
     val context = LocalContext.current
@@ -769,7 +727,7 @@ fun FloatingSnippet(
                 .sizeIn(minWidth = 1.dp, minHeight = 1.dp)
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .then(
-                    if (hazeState != null) {
+                    if (hazeState != null && HazeBlurController.isHazeEnabled) {
                         Modifier.hazeEffect(
                             state = hazeState,
                             style = hazeStyle
@@ -801,5 +759,25 @@ fun FloatingSnippet(
                     )
             )
         }
+    }
+}
+
+/**
+ * Coil [Transformation] that pre-blurs the MemoryScreen photo backdrop in software via
+ * [BitmapBlurHelper] so it remains blurred even when the OS "Reduce blur effects"
+ * accessibility setting suppresses GPU RenderEffect blurs.
+ */
+private object BackdropBlurTransformation : Transformation() {
+    override val cacheKey: String = "com.android.snippets.ui.BackdropBlurTransformation"
+
+    override suspend fun transform(input: Bitmap, size: CoilSize): Bitmap {
+        val targetWidth = size.width.pxOrElse { input.width }.coerceAtLeast(1)
+        val targetHeight = size.height.pxOrElse { input.height }.coerceAtLeast(1)
+        return BitmapBlurHelper.createBlurredBackground(
+            src = input,
+            targetWidth = targetWidth,
+            targetHeight = targetHeight,
+            upscaleToTarget = false
+        )
     }
 }
