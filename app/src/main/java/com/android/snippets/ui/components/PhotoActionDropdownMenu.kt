@@ -30,6 +30,7 @@ fun PhotoActionDropdownMenu(
     items: List<CookieButtonItem>,
     menuColumns: Int = 2,
     buttonSize: Dp = 56.dp,
+    gap: Dp = 1.dp,
     shape: Shape = CookieShape,
     selectedContainerColor: Color = MaterialTheme.colorScheme.primary,
     selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
@@ -53,7 +54,8 @@ fun PhotoActionDropdownMenu(
         }
     }
 
-    val menuWidth = (buttonSize * menuColumns) + (1.dp * (menuColumns - 1)) + 16.dp
+    val menuPadding = 8.dp
+    val menuWidth = (buttonSize * menuColumns) + (gap * (menuColumns - 1)) + (menuPadding * 2)
 
     val scale = 1f - (predictiveBackProgress * 0.12f)
     val alpha = 1f - (predictiveBackProgress * 0.25f)
@@ -61,7 +63,7 @@ fun PhotoActionDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        offset = androidx.compose.ui.unit.DpOffset(x = buttonSize - menuWidth, y = 8.dp),
+        offset = androidx.compose.ui.unit.DpOffset(x = buttonSize - menuWidth + menuPadding, y = 8.dp),
         properties = PopupProperties(
             focusable = true,
             dismissOnBackPress = false,
@@ -99,14 +101,14 @@ fun PhotoActionDropdownMenu(
                 )
             }
 
-            Box(modifier = Modifier.padding(8.dp)) {
+            Box(modifier = Modifier.padding(menuPadding)) {
                 CookieButtonGroup(
                     selectedIndex = -1,
                     items = menuItems,
                     columns = menuColumns,
                     cookieSize = buttonSize,
-                    overlap = -1.dp,
-                    rowSpacing = 1.dp,
+                    overlap = -gap,
+                    rowSpacing = gap,
                     shape = shape,
                     selectedContainerColor = selectedContainerColor,
                     selectedContentColor = selectedContentColor,
