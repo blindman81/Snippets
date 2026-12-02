@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.android.snippets.ui.theme.titleEmphasized
+import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.ui.util.Motion
 import com.android.snippets.viewmodel.SnippetsViewModel
 import dev.chrisbanes.haze.HazeDefaults
@@ -38,6 +39,7 @@ import dev.chrisbanes.haze.hazeEffect
 fun AppBar(
     viewModel: SnippetsViewModel? = null,
     title: String? = null,
+    subtext: String? = null,
     onNavigationClick: () -> Unit,
     navigationIcon: ImageVector = Icons.Rounded.Menu,
     isSpinning: Boolean = true,
@@ -54,6 +56,7 @@ fun AppBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
+    val effectiveEnableBlur = enableBlur && HazeBlurController.isHazeEnabled
     
     val scrollProgress by animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
@@ -62,7 +65,7 @@ fun AppBar(
     )
 
     val blurRadius by animateDpAsState(
-        targetValue = if (isScrolled && enableBlur) 20.dp else 0.dp,
+        targetValue = if (isScrolled && effectiveEnableBlur) 20.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -70,7 +73,7 @@ fun AppBar(
         label = "app_bar_blur_radius"
     )
 
-    val baseScrolledColor = if (enableBlur) scrolledColor.copy(alpha = 0.85f) else scrolledColor
+    val baseScrolledColor = if (effectiveEnableBlur) scrolledColor.copy(alpha = 0.85f) else scrolledColor
     val headerColor = if (forceTransparentBackground) {
         Color.Transparent
     } else {
@@ -81,7 +84,7 @@ fun AppBar(
         )
     }
 
-    val isHazeActive = enableBlur && hazeState != null && blurRadius > 0.dp && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val isHazeActive = effectiveEnableBlur && hazeState != null && blurRadius > 0.dp && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
     val appBarHazeStyle = remember(headerColor, blurRadius) {
         HazeStyle(
@@ -182,15 +185,30 @@ fun AppBar(
                             }
                         }
 
-                        Text(
-                            text = title ?: "",
-                            style = titleEmphasized,
-                            fontFamily = GoogleSansFlexRound,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Column(
+                            horizontalAlignment = if (leftAlignTitle) Alignment.Start else Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = title ?: "",
+                                style = titleEmphasized,
+                                fontFamily = GoogleSansFlexRound,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (!subtext.isNullOrBlank()) {
+                                Text(
+                                    text = subtext,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFlexRound
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
                 
