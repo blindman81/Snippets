@@ -59,42 +59,54 @@ fun NamePhotoModal(
             )
         },
         text = {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    state = nameState,
-                    inputTransformation = InputTransformation.maxLength(25),
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    textStyle = LocalTextStyle.current.copy(fontFamily = GoogleSansFlexRound),
-                    label = { Text("Photo name", fontFamily = GoogleSansFlexRound) },
-                    placeholder = { Text("Photo name", fontFamily = GoogleSansFlexRound) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    onKeyboardAction = {
-                        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                        val trimmed = nameState.text.toString().trim()
-                        onSave(trimmed.takeIf { it.isNotBlank() })
-                    },
-                    leadingIcon = {
-                        IconButton(onClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            coroutineScope.launch {
-                                val clipEntry = clipboard.getClipEntry()
-                                val textToPaste = clipEntry?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-                                    ?: run {
-                                        val sysClipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                                        sysClipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-                                    }
-                                if (!textToPaste.isNullOrBlank()) {
-                                    nameState.setTextAndPlaceCursorAtEnd(
-                                        textToPaste.trim().replace("\n", " ").replace("\r", "").take(25)
-                                    )
+            OutlinedTextField(
+                state = nameState,
+                inputTransformation = InputTransformation.maxLength(25),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle = LocalTextStyle.current.copy(fontFamily = GoogleSansFlexRound),
+                label = { Text("Photo name", fontFamily = GoogleSansFlexRound) },
+                placeholder = { Text("Photo name", fontFamily = GoogleSansFlexRound) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                onKeyboardAction = {
+                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                    val trimmed = nameState.text.toString().trim()
+                    onSave(trimmed.takeIf { it.isNotBlank() })
+                },
+                leadingIcon = {
+                    IconButton(onClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        coroutineScope.launch {
+                            val clipEntry = clipboard.getClipEntry()
+                            val textToPaste = clipEntry?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+                                ?: run {
+                                    val sysClipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                    sysClipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
                                 }
+                            if (!textToPaste.isNullOrBlank()) {
+                                nameState.setTextAndPlaceCursorAtEnd(
+                                    textToPaste.trim().replace("\n", " ").replace("\r", "").take(25)
+                                )
                             }
-                        }) {
-                            Icon(Icons.Rounded.ContentPaste, contentDescription = "Paste")
                         }
-                    },
-                    trailingIcon = if (nameState.text.isNotEmpty()) {
-                        {
+                    }) {
+                        Icon(Icons.Rounded.ContentPaste, contentDescription = "Paste")
+                    }
+                },
+                trailingIcon = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp)
+                            .padding(end = if (nameState.text.isNotEmpty()) 10.dp else 12.dp)
+                    ) {
+                        Text(
+                            text = "${nameState.text.length}/25",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = GoogleSansFlexRound),
+                            fontFamily = GoogleSansFlexRound,
+                            color = if (nameState.text.length >= 25) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (nameState.text.isNotEmpty()) {
                             IconButton(
                                 onClick = {
                                     view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -105,20 +117,11 @@ fun NamePhotoModal(
                                 Icon(Icons.Rounded.Clear, contentDescription = "Clear", modifier = Modifier.size(18.dp))
                             }
                         }
-                    } else null,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
-                Text(
-                    text = "${nameState.text.length}/25",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = GoogleSansFlexRound),
-                    fontFamily = GoogleSansFlexRound,
-                    color = if (nameState.text.length >= 25) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = if (nameState.text.isNotEmpty()) 36.dp else 12.dp)
-                )
-            }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
         }
     )
 }
