@@ -19,11 +19,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
+import com.android.snippets.ui.theme.ExpressiveGlyphSeeds
+import com.android.snippets.ui.theme.rememberPastelGlyphColors
 import com.ln.android.snippets.R
 
 private data class EditBoxActionData(
@@ -31,6 +34,7 @@ private data class EditBoxActionData(
     val label: String,
     val subtext: String? = null,
     val icon: Any,
+    val seedColor: Color,
     val onClick: () -> Unit
 )
 
@@ -70,6 +74,7 @@ fun EditBoxScreen(
                 label = "Add photos",
                 subtext = addSubtext,
                 icon = R.drawable.ic_qs_add_photo,
+                seedColor = ExpressiveGlyphSeeds.SkyBlue,
                 onClick = { onAction(EditBoxActivity.ACTION_ADD_PHOTOS) }
             ),
             if (!isLibrary) EditBoxActionData(
@@ -77,6 +82,7 @@ fun EditBoxScreen(
                 label = "Remove photos",
                 subtext = removeSubtext,
                 icon = Icons.Outlined.Remove,
+                seedColor = ExpressiveGlyphSeeds.Red,
                 onClick = { onAction(EditBoxActivity.ACTION_REMOVE_PHOTOS) }
             ) else null,
             if (!isLibrary && !isBox1) EditBoxActionData(
@@ -84,6 +90,7 @@ fun EditBoxScreen(
                 label = if (hasEmoji) "Edit emoji" else "Add emoji",
                 subtext = if (hasEmoji) "Of $boxDisplayName" else "To $boxDisplayName",
                 icon = if (hasEmoji) Icons.Outlined.Edit else R.drawable.ic_add_reaction,
+                seedColor = ExpressiveGlyphSeeds.Yellow,
                 onClick = { onAction(EditBoxActivity.ACTION_EDIT_EMOJI) }
             ) else null,
             if (!isLibrary && !isBox1) EditBoxActionData(
@@ -91,6 +98,7 @@ fun EditBoxScreen(
                 label = "Delete $boxDisplayName",
                 subtext = "Your photos will still be in Box",
                 icon = Icons.Outlined.Delete,
+                seedColor = ExpressiveGlyphSeeds.Gray,
                 onClick = { onAction(EditBoxActivity.ACTION_DELETE_BOX) }
             ) else null
         )
@@ -127,12 +135,15 @@ fun EditBoxScreen(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             actions.forEachIndexed { index, action ->
+                val glyphColors = rememberPastelGlyphColors(seedColor = action.seedColor)
                 ExpressiveSegmentedListItem(
                     index = index,
                     count = actions.size,
                     label = action.label,
                     subtext = action.subtext,
                     icon = action.icon,
+                    iconContainerColor = glyphColors.container,
+                    iconColor = glyphColors.glyph,
                     onClick = action.onClick
                 )
             }
