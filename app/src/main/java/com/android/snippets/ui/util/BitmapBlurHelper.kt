@@ -9,15 +9,26 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
+import android.os.Build
 
 object BitmapBlurHelper {
 
-    fun createBlurredBackground(src: Bitmap, targetWidth: Int, targetHeight: Int): Bitmap {
-        val srcWidth = src.width.toFloat()
-        val srcHeight = src.height.toFloat()
-        // Downsample directly to 20% to avoid allocating an 8.3MB intermediate bitmap
-        val blurW = (targetWidth * 0.20f).toInt().coerceAtLeast(16)
-        val blurH = (targetHeight * 0.20f).toInt().coerceAtLeast(16)
+    fun createBlurredBackground(
+        src: Bitmap,
+        targetWidth: Int,
+        targetHeight: Int,
+        upscaleToTarget: Boolean = true
+    ): Bitmap {
+        val safeSrc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && src.config == Bitmap.Config.HARDWARE) {
+            src.copy(Bitmap.Config.ARGB_8888, false)
+        } else {
+            src
+        }
+        val srcWidth = safeSrc.width.toFloat().coerceAtLeast(1f)
+        val srcHeight = safeSrc.height.toFloat().coerceAtLeast(1f)
+        // Downsample directly to 15% to reduce blur pixel count and intermediate bitmap allocations
+        val blurW = (targetWidth * 0.15f).toInt().coerceAtLeast(16)
+        val blurH = (targetHeight * 0.15f).toInt().coerceAtLeast(16)
         val scaleX = blurW / srcWidth
         val scaleY = blurH / srcHeight
         val scale = maxOf(scaleX, scaleY) * 1.08f
@@ -29,7 +40,11 @@ object BitmapBlurHelper {
         val matrix = Matrix()
         matrix.postScale(scale, scale)
         matrix.postTranslate((blurW - scaledW) * 0.5f, (blurH - scaledH) * 0.5f)
-        canvas.drawBitmap(src, matrix, null)
+        val drawPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        canvas.drawBitmap(safeSrc, matrix, drawPaint)
+        if (safeSrc !== src) {
+            safeSrc.recycle()
+        }
 
         val lightBlurred = gaussianBlur(downscaled, 4, 3)
         val deepBlurred = gaussianBlur(downscaled, 14, 3)
@@ -54,33 +69,45 @@ object BitmapBlurHelper {
         lightBlurred.recycle()
         deepBlurred.recycle()
 
+        if (!upscaleToTarget) {
+            return composite
+        }
+
         val blurredFull = Bitmap.createScaledBitmap(composite, targetWidth, targetHeight, true)
         composite.recycle()
         return blurredFull
     }
 
     fun gaussianBlur(src: Bitmap, range: Int, passes: Int = 3): Bitmap {
-        var current = src
-        var isFirst = true
-        repeat(passes) {
-            val next = boxBlur(current, range)
-            if (!isFirst) current.recycle()
-            isFirst = false
-            current = next
-        }
-        return current
-    }
-
-    fun boxBlur(src: Bitmap, range: Int): Bitmap {
         val width = src.width
         val height = src.height
         val pixels = IntArray(width * height)
+        val temp = IntArray(width * height)
         src.getPixels(pixels, 0, width, 0, 0, width, height)
 
-        val size = range * 2 + 1
-        val newPixels = IntArray(width * height)
+        repeat(passes) {
+            boxBlurPass(pixels, temp, width, height, range)
+        }
 
-        // Horizontal pass
+        val dest = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        dest.setPixels(pixels, 0, width, 0, 0, width, height)
+        return dest
+    }
+
+    fun boxBlur(src: Bitmap, range: Int): Bitmap {
+        return gaussianBlur(src, range, passes = 1)
+    }
+
+    private fun boxBlurPass(
+        pixels: IntArray,
+        temp: IntArray,
+        width: Int,
+        height: Int,
+        range: Int
+    ) {
+        val size = range * 2 + 1
+
+        // Horizontal pass: pixels -> temp
         for (y in 0 until height) {
             val offset = y * width
             var rSum = 0
@@ -90,25 +117,24 @@ object BitmapBlurHelper {
             for (i in -range..range) {
                 val x = i.coerceIn(0, width - 1)
                 val pixel = pixels[offset + x]
-                rSum += Color.red(pixel)
-                gSum += Color.green(pixel)
-                bSum += Color.blue(pixel)
+                rSum += (pixel ushr 16) and 0xFF
+                gSum += (pixel ushr 8) and 0xFF
+                bSum += pixel and 0xFF
             }
 
             for (x in 0 until width) {
-                newPixels[offset + x] = Color.rgb(rSum / size, gSum / size, bSum / size)
+                temp[offset + x] = (0xFF shl 24) or ((rSum / size) shl 16) or ((gSum / size) shl 8) or (bSum / size)
                 val prevX = (x - range).coerceIn(0, width - 1)
                 val nextX = (x + range + 1).coerceIn(0, width - 1)
                 val prevPixel = pixels[offset + prevX]
                 val nextPixel = pixels[offset + nextX]
-                rSum += Color.red(nextPixel) - Color.red(prevPixel)
-                gSum += Color.green(nextPixel) - Color.green(prevPixel)
-                bSum += Color.blue(nextPixel) - Color.blue(prevPixel)
+                rSum += ((nextPixel ushr 16) and 0xFF) - ((prevPixel ushr 16) and 0xFF)
+                gSum += ((nextPixel ushr 8) and 0xFF) - ((prevPixel ushr 8) and 0xFF)
+                bSum += (nextPixel and 0xFF) - (prevPixel and 0xFF)
             }
         }
 
-        // Vertical pass
-        val finalPixels = IntArray(width * height)
+        // Vertical pass: temp -> pixels
         for (x in 0 until width) {
             var rSum = 0
             var gSum = 0
@@ -116,26 +142,22 @@ object BitmapBlurHelper {
 
             for (i in -range..range) {
                 val y = i.coerceIn(0, height - 1)
-                val pixel = newPixels[y * width + x]
-                rSum += Color.red(pixel)
-                gSum += Color.green(pixel)
-                bSum += Color.blue(pixel)
+                val pixel = temp[y * width + x]
+                rSum += (pixel ushr 16) and 0xFF
+                gSum += (pixel ushr 8) and 0xFF
+                bSum += pixel and 0xFF
             }
 
             for (y in 0 until height) {
-                finalPixels[y * width + x] = Color.rgb(rSum / size, gSum / size, bSum / size)
+                pixels[y * width + x] = (0xFF shl 24) or ((rSum / size) shl 16) or ((gSum / size) shl 8) or (bSum / size)
                 val prevY = (y - range).coerceIn(0, height - 1)
                 val nextY = (y + range + 1).coerceIn(0, height - 1)
-                val prevPixel = newPixels[prevY * width + x]
-                val nextPixel = newPixels[nextY * width + x]
-                rSum += Color.red(nextPixel) - Color.red(prevPixel)
-                gSum += Color.green(nextPixel) - Color.green(prevPixel)
-                bSum += Color.blue(nextPixel) - Color.blue(prevPixel)
+                val prevPixel = temp[prevY * width + x]
+                val nextPixel = temp[nextY * width + x]
+                rSum += ((nextPixel ushr 16) and 0xFF) - ((prevPixel ushr 16) and 0xFF)
+                gSum += ((nextPixel ushr 8) and 0xFF) - ((prevPixel ushr 8) and 0xFF)
+                bSum += (nextPixel and 0xFF) - (prevPixel and 0xFF)
             }
         }
-
-        val dest = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        dest.setPixels(finalPixels, 0, width, 0, 0, width, height)
-        return dest
     }
 }
