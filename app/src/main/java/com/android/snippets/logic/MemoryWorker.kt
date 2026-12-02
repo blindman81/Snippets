@@ -345,7 +345,7 @@ class MemoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val memoryCardBitmap = if (photo != null && rawBitmap != null) {
             createMemoryCardBitmap(applicationContext, photo, rawBitmap, isDark)
         } else {
-            rawBitmap?.let { createMemoryCardBitmap(it) }
+            rawBitmap?.let { createMemoryCardBitmap(it, applicationContext) }
         }
 
         val (title, text) = buildNotificationMetadata(applicationContext, photo, notificationType)
@@ -433,8 +433,8 @@ class MemoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     ): Bitmap =
         MemoryNotificationRenderer.createMemoryCardBitmap(context, photo, photoBitmap, isDark)
 
-    internal fun createMemoryCardBitmap(photoBitmap: Bitmap): Bitmap =
-        MemoryNotificationRenderer.createMemoryCardBitmap(photoBitmap)
+    internal fun createMemoryCardBitmap(photoBitmap: Bitmap, context: Context? = null): Bitmap =
+        MemoryNotificationRenderer.createMemoryCardBitmap(photoBitmap, context)
 
 
     private fun openMemoryIntent(photoId: String): Intent {
