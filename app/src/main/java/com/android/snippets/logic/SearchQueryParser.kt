@@ -13,12 +13,13 @@ sealed class SearchDirective {
     object Snippets : SearchDirective()
     object Stars : SearchDirective()
     data class StarRating(val rating: Int) : SearchDirective()
+    data class SnippetCount(val count: Int) : SearchDirective()
 
     val sortType: PhotoSortType
         get() = when (this) {
             is Old -> PhotoSortType.DateOldest
             is New -> PhotoSortType.DateNewest
-            is MostSnippets, is Snippets -> PhotoSortType.MostSnippets
+            is MostSnippets, is Snippets, is SnippetCount -> PhotoSortType.MostSnippets
             is LeastSnippets -> PhotoSortType.LeastSnippets
             is MostStars, is Stars, is StarRating -> PhotoSortType.MostStarred
             is LeastStars -> PhotoSortType.LeastStarred
@@ -34,6 +35,8 @@ object SearchQueryParser {
 
     private val WHITESPACE_REGEX = Regex("\\s+")
     private val STAR_COUNT_REGEX = Regex("^([0-5])\\s*stars?$")
+    private val SNIPPET_COUNT_REGEX = Regex("^(\\d+)\\s*snippets?$")
+    private val TRAILING_COUNT_DIRECTIVE_REGEX = Regex("^(.+?)\\s+((?:[0-5]\\s*stars?|\\d+\\s*snippets?))$", RegexOption.IGNORE_CASE)
 
     fun matchSearchDirective(rawToken: String): SearchDirective? {
         val clean = rawToken.trim().lowercase(Locale.getDefault())
@@ -79,6 +82,12 @@ object SearchQueryParser {
             if (count != null) return SearchDirective.StarRating(count)
         }
 
+        val snippetCountMatch = SNIPPET_COUNT_REGEX.matchEntire(clean)
+        if (snippetCountMatch != null) {
+            val count = snippetCountMatch.groupValues[1].toIntOrNull()
+            if (count != null) return SearchDirective.SnippetCount(count)
+        }
+
         return null
     }
 
@@ -121,24 +130,31 @@ object SearchQueryParser {
             if (singleDirective != null) {
                 directives.add(singleDirective)
             } else {
-                val lower = trimmed.lowercase(Locale.getDefault())
-                var matched = false
-                for (phrase in DIRECTIVE_PHRASES) {
-                    if (lower.endsWith(" $phrase")) {
-                        val prefix = trimmed.substring(0, trimmed.length - phrase.length).trim()
-                        if (prefix.isNotBlank()) {
-                            val directive = matchSearchDirective(phrase)
-                            if (directive != null) {
-                                textTokens.add(prefix)
-                                directives.add(directive)
-                                matched = true
-                                break
+                val trailingCountMatch = TRAILING_COUNT_DIRECTIVE_REGEX.matchEntire(trimmed)
+                val trailingCountDirective = trailingCountMatch?.let { matchSearchDirective(it.groupValues[2]) }
+                if (trailingCountMatch != null && trailingCountDirective != null && trailingCountMatch.groupValues[1].isNotBlank()) {
+                    textTokens.add(trailingCountMatch.groupValues[1].trim())
+                    directives.add(trailingCountDirective)
+                } else {
+                    val lower = trimmed.lowercase(Locale.getDefault())
+                    var matched = false
+                    for (phrase in DIRECTIVE_PHRASES) {
+                        if (lower.endsWith(" $phrase")) {
+                            val prefix = trimmed.substring(0, trimmed.length - phrase.length).trim()
+                            if (prefix.isNotBlank()) {
+                                val directive = matchSearchDirective(phrase)
+                                if (directive != null) {
+                                    textTokens.add(prefix)
+                                    directives.add(directive)
+                                    matched = true
+                                    break
+                                }
                             }
                         }
                     }
-                }
-                if (!matched) {
-                    textTokens.add(trimmed)
+                    if (!matched) {
+                        textTokens.add(trimmed)
+                    }
                 }
             }
         }
