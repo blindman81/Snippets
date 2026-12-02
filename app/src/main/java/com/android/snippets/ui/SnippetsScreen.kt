@@ -4,7 +4,7 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Mood
@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.CookieButtonGroup
 import com.android.snippets.ui.components.FilterSnippetContent
@@ -37,14 +38,22 @@ fun SnippetsScreen(
 ) {
     val view = LocalView.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scrollState = rememberScrollState()
-    val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
+    val listState = rememberLazyListState()
+    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 } }
 
     val currentSortType = uiState.snippetSortType
     val sortIcon = if (currentSortType == SnippetSortType.Old) {
         Icons.Rounded.ArrowDownward
     } else {
         Icons.Rounded.ArrowUpward
+    }
+    val activeCategory = uiState.filteringCategory ?: category
+    val boxSubtext = remember(activeCategory, uiState.userBoxes) {
+        if (activeCategory == "Box" || activeCategory == "Library" || activeCategory.isBlank()) {
+            null
+        } else {
+            BoxManager.getBoxDisplayName(activeCategory, uiState.userBoxes)
+        }
     }
 
     Scaffold(
@@ -54,6 +63,7 @@ fun SnippetsScreen(
         topBar = {
             AppBar(
                 title = "Snippets",
+                subtext = boxSubtext,
                 onNavigationClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
                     onNavigateBack()
@@ -76,8 +86,8 @@ fun SnippetsScreen(
                         items = listOf(
                             cookieButtonItem(
                                 icon = sortIcon,
-                                contentDescription = if (currentSortType == SnippetSortType.Old) "Oldest snippets" else "Newest snippets",
-                                tooltip = if (currentSortType == SnippetSortType.Old) "Oldest snippets" else "Newest snippets",
+                                contentDescription = if (currentSortType == SnippetSortType.Old) "Oldest Snippets" else "Newest Snippets",
+                                tooltip = if (currentSortType == SnippetSortType.Old) "Oldest Snippets" else "Newest Snippets",
                                 isSelected = currentSortType == SnippetSortType.New || currentSortType == SnippetSortType.Old,
                                 onClick = {
                                     if (currentSortType == SnippetSortType.New) {
@@ -90,7 +100,7 @@ fun SnippetsScreen(
                             cookieButtonItem(
                                 icon = if (currentSortType == SnippetSortType.Emoji) Icons.Filled.Mood else Icons.Rounded.Mood,
                                 contentDescription = "Emojis",
-                                tooltip = "Emojis",
+                                tooltip = "Emoji",
                                 isSelected = currentSortType == SnippetSortType.Emoji,
                                 onClick = {
                                     viewModel.snippetSortType = SnippetSortType.Emoji
@@ -99,7 +109,7 @@ fun SnippetsScreen(
                             cookieButtonItem(
                                 icon = Icons.Rounded.SortByAlpha,
                                 contentDescription = "Sort A-Z",
-                                tooltip = "Sort A-Z",
+                                tooltip = "A-Z",
                                 isSelected = currentSortType == SnippetSortType.AZ,
                                 onClick = {
                                     viewModel.snippetSortType = SnippetSortType.AZ
@@ -117,7 +127,7 @@ fun SnippetsScreen(
             onDismiss = onNavigateBack,
             showDisplay = true,
             showSort = false,
-            scrollState = scrollState,
+            lazyListState = listState,
             selectedTabIndex = 0,
             modifier = Modifier
                 .fillMaxSize()
