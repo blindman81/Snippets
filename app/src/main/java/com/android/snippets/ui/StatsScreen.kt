@@ -110,12 +110,14 @@ fun StatsScreen(viewModel: StatsViewModel) {
                         modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
                     )
 
-                    insightItems.forEachIndexed { index, (label, value) ->
+                    insightItems.forEachIndexed { index, (previousLabel, value) ->
                         ExpressiveSegmentedListItem(
                             index = index,
                             count = insightItems.size,
-                            label = label,
-                            subtext = value,
+                            label = value,
+                            subtext = previousLabel,
+                            labelFontWeight = FontWeight.Bold,
+                            subtextFontWeight = FontWeight.SemiBold,
                             onClick = {}
                         )
                     }
@@ -128,20 +130,22 @@ fun StatsScreen(viewModel: StatsViewModel) {
 
                     ratingList.forEachIndexed { index, r ->
                         val count = uiState.ratingCounts.getOrElse(r) { 0 }
-                        val label = if (r == 1) "1 star" else "$r stars"
+                        val ratingLabel = if (r == 1) "1 star" else "$r stars"
                         ExpressiveSegmentedListItem(
                             index = index,
                             count = ratingList.size,
-                            label = label,
-                            subtext = count.toString(),
+                            label = count.toString(),
+                            subtext = ratingLabel,
+                            labelFontWeight = FontWeight.Bold,
+                            subtextFontWeight = FontWeight.SemiBold,
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Rounded.Search,
-                                    contentDescription = "Search $label",
+                                    contentDescription = "Search $ratingLabel",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
-                            onClick = { onOpenSearch(label) }
+                            onClick = { onOpenSearch(ratingLabel) }
                         )
                     }
 
@@ -158,8 +162,10 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             ExpressiveSegmentedListItem(
                                 index = index,
                                 count = topLocations.size,
-                                label = name,
-                                subtext = count.toString(),
+                                label = count.toString(),
+                                subtext = name,
+                                labelFontWeight = FontWeight.Bold,
+                                subtextFontWeight = FontWeight.SemiBold,
                                 trailingContent = {
                                     Icon(
                                         imageVector = Icons.Rounded.Search,
