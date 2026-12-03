@@ -41,7 +41,7 @@ data class UserPreferences(
     val expandLocationIcon: Boolean = false,
     val showSnippetPhotoCount: Boolean = false,
     val cookieOrientationTilt: Boolean = true,
-    val reduceBlurEffects: Boolean = false,
+    val blurEffects: Boolean = false,
     val showAddSnippetButton: Boolean = false,
     val autoBackupSchedule: String = "Disabled",
     val notificationReminderEnabled: Boolean = false,
@@ -79,7 +79,7 @@ class UserPreferencesRepository(private val context: Context) {
     var cachedCookieOrientationTilt: Boolean? = null
 
     @Volatile
-    var cachedReduceBlurEffects: Boolean? = null
+    var cachedBlurEffects: Boolean? = null
 
     @Volatile
     var cachedSnippetFirstSeenJson: String? = null
@@ -120,16 +120,16 @@ class UserPreferencesRepository(private val context: Context) {
         themeSyncPrefs.edit().putBoolean(KEY_COOKIE_TILT_CACHE, enabled).apply()
     }
 
-    fun getCachedReduceBlurEffectsSync(): Boolean {
-        cachedReduceBlurEffects?.let { return it }
-        val stored = themeSyncPrefs.getBoolean(KEY_REDUCE_BLUR_CACHE, false)
-        cachedReduceBlurEffects = stored
+    fun getCachedBlurEffectsSync(): Boolean {
+        cachedBlurEffects?.let { return it }
+        val stored = themeSyncPrefs.getBoolean(KEY_BLUR_EFFECTS_CACHE, false)
+        cachedBlurEffects = stored
         return stored
     }
 
-    fun cacheReduceBlurEffectsSync(reduce: Boolean) {
-        cachedReduceBlurEffects = reduce
-        themeSyncPrefs.edit().putBoolean(KEY_REDUCE_BLUR_CACHE, reduce).apply()
+    fun cacheBlurEffectsSync(enabled: Boolean) {
+        cachedBlurEffects = enabled
+        themeSyncPrefs.edit().putBoolean(KEY_BLUR_EFFECTS_CACHE, enabled).apply()
     }
 
     private fun parseThemePreference(raw: String?): ThemePreference {
@@ -152,7 +152,7 @@ class UserPreferencesRepository(private val context: Context) {
         val EXPAND_LOCATION_ICON = booleanPreferencesKey("expand_location_icon")
         val SHOW_SNIPPET_PHOTO_COUNT = booleanPreferencesKey("show_snippet_photo_count")
         val COOKIE_ORIENTATION_TILT = booleanPreferencesKey("cookie_orientation_tilt")
-        val REDUCE_BLUR_EFFECTS = booleanPreferencesKey("reduce_blur_effects")
+        val BLUR_EFFECTS = booleanPreferencesKey("blur_effects")
         val SHOW_ADD_SNIPPET_BUTTON = booleanPreferencesKey("show_add_snippet_button")
         val AUTO_BACKUP_SCHEDULE = stringPreferencesKey("auto_backup_schedule")
         val NOTIFICATION_REMINDER_ENABLED = booleanPreferencesKey("notification_reminder_enabled")
@@ -204,9 +204,9 @@ class UserPreferencesRepository(private val context: Context) {
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[PreferencesKeys.COOKIE_ORIENTATION_TILT] ?: true }
 
-    val reduceBlurEffectsFlow: Flow<Boolean> = dataStore.data
+    val blurEffectsFlow: Flow<Boolean> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map { it[PreferencesKeys.REDUCE_BLUR_EFFECTS] ?: false }
+        .map { it[PreferencesKeys.BLUR_EFFECTS] ?: false }
 
     val autoBackupScheduleFlow: Flow<String> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -258,7 +258,7 @@ class UserPreferencesRepository(private val context: Context) {
             expandLocationIcon = preferences[PreferencesKeys.EXPAND_LOCATION_ICON] ?: false,
             showSnippetPhotoCount = preferences[PreferencesKeys.SHOW_SNIPPET_PHOTO_COUNT] ?: false,
             cookieOrientationTilt = preferences[PreferencesKeys.COOKIE_ORIENTATION_TILT] ?: true,
-            reduceBlurEffects = preferences[PreferencesKeys.REDUCE_BLUR_EFFECTS] ?: false,
+            blurEffects = preferences[PreferencesKeys.BLUR_EFFECTS] ?: false,
             showAddSnippetButton = preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] ?: false,
             autoBackupSchedule = preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled",
             notificationReminderEnabled = preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] ?: false,
@@ -330,10 +330,10 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun updateReduceBlurEffects(reduce: Boolean) {
-        cacheReduceBlurEffectsSync(reduce)
+    suspend fun updateBlurEffects(enabled: Boolean) {
+        cacheBlurEffectsSync(enabled)
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.REDUCE_BLUR_EFFECTS] = reduce
+            preferences[PreferencesKeys.BLUR_EFFECTS] = enabled
         }
     }
 
@@ -415,8 +415,10 @@ class UserPreferencesRepository(private val context: Context) {
         (settings["cookie_orientation_tilt"] as? Boolean)?.let {
             cacheCookieOrientationTiltSync(it)
         }
-        (settings["reduce_blur_effects"] as? Boolean)?.let {
-            cacheReduceBlurEffectsSync(it)
+        val restoredBlurEffects = (settings["blur_effects"] as? Boolean)
+            ?: (settings["reduce_blur_effects"] as? Boolean)?.let { !it }
+        restoredBlurEffects?.let {
+            cacheBlurEffectsSync(it)
         }
         dataStore.edit { preferences ->
             (settings["theme_preference"] as? String)?.let { preferences[PreferencesKeys.THEME_PREFERENCE] = it }
@@ -432,7 +434,7 @@ class UserPreferencesRepository(private val context: Context) {
             (settings["expand_location_icon"] as? Boolean)?.let { preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = it }
             (settings["show_snippet_photo_count"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_SNIPPET_PHOTO_COUNT] = it }
             (settings["cookie_orientation_tilt"] as? Boolean)?.let { preferences[PreferencesKeys.COOKIE_ORIENTATION_TILT] = it }
-            (settings["reduce_blur_effects"] as? Boolean)?.let { preferences[PreferencesKeys.REDUCE_BLUR_EFFECTS] = it }
+            restoredBlurEffects?.let { preferences[PreferencesKeys.BLUR_EFFECTS] = it }
             (settings["show_add_snippet_button"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = it }
             (settings["auto_backup_schedule"] as? String)?.let { preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = it }
             (settings["notification_reminder_enabled"] as? Boolean)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] = it }
@@ -476,7 +478,7 @@ class UserPreferencesRepository(private val context: Context) {
         private const val THEME_CACHE_PREFS = "snippets_theme_cache"
         private const val KEY_THEME_CACHE = "cached_theme"
         private const val KEY_COOKIE_TILT_CACHE = "cached_cookie_orientation_tilt"
-        private const val KEY_REDUCE_BLUR_CACHE = "cached_reduce_blur_effects"
+        private const val KEY_BLUR_EFFECTS_CACHE = "cached_blur_effects"
 
         @Volatile
         private var INSTANCE: UserPreferencesRepository? = null
