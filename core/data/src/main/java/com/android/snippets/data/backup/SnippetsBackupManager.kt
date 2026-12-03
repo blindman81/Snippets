@@ -48,14 +48,14 @@ class SnippetsBackupManager @Inject constructor(
         encodeDefaults = true
     }
 
-    suspend fun generateBackupJson(
+    suspend fun generateBackupJsonObject(
         photos: List<Photo>,
         userCollections: List<String>,
         collectionIcons: Map<String, String>,
         snippetFirstSeenTimes: Map<String, Long>
-    ): String {
+    ): JsonObject {
         val userPrefs = userPreferencesRepository.userPreferencesFlow.first()
-        val backupJsonObj = buildJsonObject {
+        return buildJsonObject {
             put("version", 2)
             put("exportedAt", System.currentTimeMillis())
             put("photos", json.encodeToJsonElement(photos))
@@ -89,6 +89,20 @@ class SnippetsBackupManager @Inject constructor(
                 put("box_order_json", userPrefs.boxOrderJson)
             }
         }
+    }
+
+    suspend fun generateBackupJson(
+        photos: List<Photo>,
+        userCollections: List<String>,
+        collectionIcons: Map<String, String>,
+        snippetFirstSeenTimes: Map<String, Long>
+    ): String {
+        val backupJsonObj = generateBackupJsonObject(
+            photos = photos,
+            userCollections = userCollections,
+            collectionIcons = collectionIcons,
+            snippetFirstSeenTimes = snippetFirstSeenTimes
+        )
         return json.encodeToString(backupJsonObj)
     }
 
