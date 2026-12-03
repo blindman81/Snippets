@@ -66,7 +66,10 @@ fun ExpressiveSegmentedListItem(
     selectedContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     consumeIconClick: Boolean = false,
     onIconClick: (() -> Unit)? = null,
-    labelMaxLines: Int = 1
+    labelMaxLines: Int = 1,
+    subtextMaxLines: Int = 2,
+    labelFontWeight: FontWeight = FontWeight.SemiBold,
+    subtextFontWeight: FontWeight? = null
 ) {
     val view = LocalView.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -187,7 +190,7 @@ fun ExpressiveSegmentedListItem(
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = labelFontWeight,
                     fontFamily = GoogleSansFlexRound
                 ),
                 maxLines = labelMaxLines,
@@ -198,13 +201,15 @@ fun ExpressiveSegmentedListItem(
                     targetValue = if (selected) selectedContentColor.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     label = "segmented_list_subtext_color"
                 )
+                val baseSubtextStyle = MaterialTheme.typography.bodyMedium
                 Text(
                     text = subtext.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = GoogleSansFlexRound
+                    style = baseSubtextStyle.copy(
+                        fontFamily = GoogleSansFlexRound,
+                        fontWeight = subtextFontWeight ?: baseSubtextStyle.fontWeight
                     ),
                     color = subtextColor,
-                    maxLines = 2,
+                    maxLines = subtextMaxLines,
                     overflow = TextOverflow.Ellipsis
                 )
             }
