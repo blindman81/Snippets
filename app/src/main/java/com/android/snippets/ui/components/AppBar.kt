@@ -253,6 +253,10 @@ fun AppBar(
     }
 }
 
+private val LargeFlexibleAppBarCollapsedHeight = 84.dp
+private val LargeFlexibleAppBarExpandedHeightWithoutSubtitle = 160.dp
+private val LargeFlexibleAppBarExpandedHeightWithSubtitle = 184.dp
+
 /**
  * Material 3 Expressive large flexible top app bar styled for Snippets screens,
  * pairing [LargeFlexibleTopAppBar] with a spinning [Cookiebutton] back navigation button.
@@ -276,6 +280,12 @@ fun LargeFlexibleAppBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
+    val hasSubtitle = !subtitle.isNullOrBlank()
+    val expandedHeight = if (hasSubtitle) {
+        LargeFlexibleAppBarExpandedHeightWithSubtitle
+    } else {
+        LargeFlexibleAppBarExpandedHeightWithoutSubtitle
+    }
     val isContentScrolled by remember(scrollBehavior, scrollableState) {
         derivedStateOf {
             scrollableState?.canScrollBackward
@@ -323,7 +333,7 @@ fun LargeFlexibleAppBar(
             },
             navigationIcon = {
                 Box(
-                    modifier = Modifier.padding(start = 12.dp, end = 4.dp)
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp)
                 ) {
                     Cookiebutton(
                         onClick = {
@@ -333,12 +343,14 @@ fun LargeFlexibleAppBar(
                         icon = navigationIcon,
                         contentDescription = navigationContentDescription,
                         isSpinning = isSpinning,
-                        size = 48.dp
+                        size = 56.dp
                     )
                 }
             },
             actions = actions,
             titleHorizontalAlignment = titleHorizontalAlignment,
+            collapsedHeight = LargeFlexibleAppBarCollapsedHeight,
+            expandedHeight = expandedHeight,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = appBarContainerColor,
                 scrolledContainerColor = appBarContainerColor,
@@ -371,13 +383,12 @@ fun rememberCollapsedLargeFlexibleTopAppBarScrollBehavior(
     hasSubtitle: Boolean = false
 ): TopAppBarScrollBehavior {
     val expandedHeight = if (hasSubtitle) {
-        TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight
+        LargeFlexibleAppBarExpandedHeightWithSubtitle
     } else {
-        TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight
+        LargeFlexibleAppBarExpandedHeightWithoutSubtitle
     }
-    val collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight
     val initialHeightOffsetPx = with(LocalDensity.current) {
-        -(expandedHeight - collapsedHeight).toPx()
+        -(expandedHeight - LargeFlexibleAppBarCollapsedHeight).toPx()
     }
     val topAppBarState = rememberTopAppBarState(
         initialHeightOffsetLimit = initialHeightOffsetPx,
