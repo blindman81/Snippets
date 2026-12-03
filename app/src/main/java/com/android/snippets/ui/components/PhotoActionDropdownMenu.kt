@@ -63,7 +63,8 @@ fun PhotoActionDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        offset = androidx.compose.ui.unit.DpOffset(x = buttonSize - menuWidth + menuPadding, y = 8.dp),
+        // M3 DropdownMenu adds 8.dp internal vertical padding above the menu content, so y = 4.dp yields a 12.dp gap.
+        offset = androidx.compose.ui.unit.DpOffset(x = buttonSize - menuWidth + menuPadding, y = 4.dp),
         properties = PopupProperties(
             focusable = true,
             dismissOnBackPress = false,
