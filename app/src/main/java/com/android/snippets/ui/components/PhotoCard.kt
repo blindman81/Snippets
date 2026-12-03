@@ -386,7 +386,7 @@ fun PhotoCard(
                                 Column(
                                     modifier = Modifier
                                         .align(Alignment.TopStart)
-                                        .padding(8.dp)
+                                        .padding(12.dp)
                                         .graphicsLayer { alpha = circleBadgesAlpha },
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
@@ -523,7 +523,7 @@ fun PhotoCard(
                                 exit = fadeOut(animationSpec = Motion.PhotoCardExitFade) + scaleOut(targetScale = 0.85f, animationSpec = Motion.PhotoCardExitFade),
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .padding(12.dp)
                             ) {
                                 PhotoButtonGroup(
                                     photo = photo,
