@@ -49,7 +49,7 @@ class SettingsViewModel @Inject constructor(
         private set
     var cookieOrientationTilt by mutableStateOf(userPreferencesRepository.cachedCookieOrientationTilt ?: true)
         private set
-    var reduceBlurEffects by mutableStateOf(userPreferencesRepository.cachedReduceBlurEffects ?: false)
+    var blurEffects by mutableStateOf(userPreferencesRepository.cachedBlurEffects ?: false)
         private set
     var showAddSnippetButton by mutableStateOf(false)
         private set
@@ -90,8 +90,8 @@ class SettingsViewModel @Inject constructor(
                     if (cookieOrientationTilt != prefs.cookieOrientationTilt) {
                         cookieOrientationTilt = prefs.cookieOrientationTilt
                     }
-                    if (reduceBlurEffects != prefs.reduceBlurEffects) {
-                        reduceBlurEffects = prefs.reduceBlurEffects
+                    if (blurEffects != prefs.blurEffects) {
+                        blurEffects = prefs.blurEffects
                     }
                     if (showAddSnippetButton != prefs.showAddSnippetButton) {
                         showAddSnippetButton = prefs.showAddSnippetButton
@@ -156,13 +156,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun updateReduceBlurEffects(reduce: Boolean) {
-        if (reduceBlurEffects == reduce) return
-        reduceBlurEffects = reduce
-        userPreferencesRepository.cacheReduceBlurEffectsSync(reduce)
-        HazeBlurController.reduceBlurEffects = reduce
+    fun updateBlurEffects(enabled: Boolean) {
+        if (blurEffects == enabled) return
+        blurEffects = enabled
+        userPreferencesRepository.cacheBlurEffectsSync(enabled)
+        HazeBlurController.blurEffects = enabled
         persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateReduceBlurEffects(reduce)
+            userPreferencesRepository.updateBlurEffects(enabled)
         }
     }
 
