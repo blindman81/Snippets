@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -25,7 +23,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -47,8 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.android.snippets.logic.BoxManager
-import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
+import com.android.snippets.ui.components.LargeFlexibleAppBar
+import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
 import com.android.snippets.ui.shapes.CookieShape
 import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.ln.android.snippets.R
@@ -66,11 +65,7 @@ fun ReorderBoxesScreen(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
-    val isScrolled by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0
-        }
-    }
+    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
 
     var localBoxes by remember { mutableStateOf(orderedBoxes) }
     var draggingBox by remember { mutableStateOf<String?>(null) }
@@ -138,20 +133,19 @@ fun ReorderBoxesScreen(
     }
 
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            AppBar(
+            LargeFlexibleAppBar(
                 title = "Reorder",
                 onNavigationClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
                     onNavigateBack()
                 },
-                navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                isSpinning = true,
-                isScrolled = isScrolled,
-                leftAlignTitle = true,
-                showDividerOnScroll = false,
-                scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                scrollBehavior = scrollBehavior,
+                scrollableState = lazyListState
             )
         }
     ) { innerPadding ->
