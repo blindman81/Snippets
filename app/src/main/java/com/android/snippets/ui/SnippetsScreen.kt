@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Mood
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -15,18 +14,19 @@ import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.logic.BoxManager
-import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.CookieButtonGroup
 import com.android.snippets.ui.components.FilterSnippetContent
+import com.android.snippets.ui.components.LargeFlexibleAppBar
 import com.android.snippets.ui.components.cookieButtonItem
+import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
 import com.android.snippets.viewmodel.SnippetSortType
 import com.android.snippets.viewmodel.SnippetsViewModel
 
@@ -39,7 +39,6 @@ fun SnippetsScreen(
     val view = LocalView.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 } }
 
     val currentSortType = uiState.snippetSortType
     val sortIcon = if (currentSortType == SnippetSortType.Old) {
@@ -55,25 +54,26 @@ fun SnippetsScreen(
             BoxManager.getBoxDisplayName(activeCategory, uiState.userBoxes)
         }
     }
+    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior(
+        hasSubtitle = !boxSubtext.isNullOrBlank()
+    )
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            AppBar(
+            LargeFlexibleAppBar(
                 title = "Snippets",
-                subtext = boxSubtext,
+                subtitle = boxSubtext,
                 onNavigationClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
                     onNavigateBack()
                 },
-                navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                isSpinning = true,
-                isScrolled = isScrolled,
-                leftAlignTitle = true,
-                showDividerOnScroll = true,
-                scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                scrollBehavior = scrollBehavior,
+                scrollableState = listState,
                 actions = {
                     CookieButtonGroup(
                         selectedIndex = when (currentSortType) {
@@ -83,6 +83,7 @@ fun SnippetsScreen(
                             else -> -1
                         },
                         cookieSize = 44.dp,
+                        modifier = Modifier.padding(end = 12.dp),
                         items = listOf(
                             cookieButtonItem(
                                 icon = sortIcon,
