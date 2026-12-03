@@ -107,7 +107,7 @@ fun ExpandableCardPillIcon(
         color = containerColor,
         contentColor = iconColor,
         modifier = modifier
-            .padding(8.dp)
+            .padding(12.dp)
             .height(28.dp)
             .widthIn(min = 28.dp)
             .clickable(
