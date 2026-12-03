@@ -1,7 +1,6 @@
 package com.android.snippets.logic
 
 import android.content.Context
-import com.android.snippets.model.ThemePreference
 import android.os.Environment
 import android.util.Log
 import androidx.work.Constraints
@@ -10,22 +9,21 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.android.snippets.data.SnippetsDatabase
 import com.android.snippets.data.backup.SnippetsBackupManager
-import com.android.snippets.data.toPhoto
 import com.android.snippets.data.preferences.UserPreferencesRepository
+import com.android.snippets.data.toPhoto
 import com.android.snippets.model.Photo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import java.io.File
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -35,17 +33,37 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
     companion object {
         const val TAG = "AutoBackupWorker"
         const val UNIQUE_WORK_NAME = "auto_backup_work"
+        const val WORK_TAG_9PM = "auto_backup_9pm"
+        const val BACKUP_FOLDER_NAME = "SnippetsBackups"
+        const val BACKUP_FILE_NAME = "SnippetsAutoBackup.zip"
+        private const val TEMP_BACKUP_FILE_NAME = "SnippetsAutoBackup.zip.tmp"
         const val SCHEDULE_DISABLED = "Disabled"
         const val SCHEDULE_9PM = "Daily at 9:00 PM"
         const val BACKUP_HOUR = 21
         const val BACKUP_MINUTE = 0
-        private const val BACKUP_FILE_SUFFIX = "daily"
-        private val RESCHEDULE_MIN_LEAD_MS = TimeUnit.MINUTES.toMillis(5)
+        private val RESCHEDULE_MIN_LEAD_MS = TimeUnit.MINUTES.toMillis(15)
 
         fun isScheduleEnabled(schedule: String): Boolean = schedule != SCHEDULE_DISABLED
 
         fun normalizeSchedule(schedule: String): String =
             if (isScheduleEnabled(schedule)) SCHEDULE_9PM else SCHEDULE_DISABLED
+
+        /**
+         * Returns the app-specific directory for automatic backups so writes do not
+         * require shared-storage permissions and Android removes the folder on uninstall.
+         */
+        fun getBackupDirectory(context: Context): File {
+            val externalDir = context.getExternalFilesDir(BACKUP_FOLDER_NAME)
+            if (externalDir != null) {
+                if (!externalDir.exists()) {
+                    externalDir.mkdirs()
+                }
+                return externalDir
+            }
+            return File(context.filesDir, BACKUP_FOLDER_NAME).apply {
+                if (!exists()) mkdirs()
+            }
+        }
 
         /**
          * Computes the delay in milliseconds until the next 9:00 PM occurrence.
@@ -70,13 +88,8 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             return (target.timeInMillis - nowMillis).coerceAtLeast(0L)
         }
 
-        fun isWithinBackupWindow(nowMillis: Long = System.currentTimeMillis()): Boolean {
-            val calendar = Calendar.getInstance().apply { timeInMillis = nowMillis }
-            return calendar.get(Calendar.HOUR_OF_DAY) == BACKUP_HOUR
-        }
-
         fun schedule(context: Context, schedule: String, replaceExisting: Boolean = true) {
-            val workManager = WorkManager.getInstance(context)
+            val workManager = WorkManager.getInstance(context.applicationContext)
             if (!isScheduleEnabled(schedule)) {
                 workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
                 return
@@ -95,10 +108,11 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
 
         suspend fun reconcileSchedule(context: Context) {
-            val repo = UserPreferencesRepository.getInstance(context.applicationContext)
+            val appContext = context.applicationContext
+            val repo = UserPreferencesRepository.getInstance(appContext)
             val storedSchedule = repo.autoBackupScheduleFlow.first()
             if (!isScheduleEnabled(storedSchedule)) {
-                schedule(context, SCHEDULE_DISABLED)
+                schedule(appContext, SCHEDULE_DISABLED)
                 return
             }
 
@@ -106,7 +120,20 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             if (needsMigration) {
                 repo.updateAutoBackupSchedule(SCHEDULE_9PM)
             }
-            schedule(context, SCHEDULE_9PM, replaceExisting = needsMigration)
+
+            val workManager = WorkManager.getInstance(appContext)
+            val existingInfos = withContext(Dispatchers.IO) {
+                runCatching { workManager.getWorkInfosForUniqueWork(UNIQUE_WORK_NAME).get() }.getOrNull()
+            }.orEmpty()
+            val hasActiveSchedule = existingInfos.any { info ->
+                !info.state.isFinished && WORK_TAG_9PM in info.tags
+            }
+
+            schedule(
+                context = appContext,
+                schedule = SCHEDULE_9PM,
+                replaceExisting = needsMigration || !hasActiveSchedule
+            )
         }
 
         private fun enqueueNextBackup(
@@ -122,6 +149,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
                         .setRequiresStorageNotLow(true)
                         .build()
                 )
+                .addTag(WORK_TAG_9PM)
                 .build()
 
             workManager.enqueueUniqueWork(
@@ -135,6 +163,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             prettyPrint = true
             ignoreUnknownKeys = true
             isLenient = true
+            encodeDefaults = true
         }
 
         private val VOLATILE_KEYS = setOf("exportedAt", "surfacedTime", "lastViewedTime", "isViewed")
@@ -190,9 +219,12 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             }
         }
 
-        fun getReferenceBackupFile(backupDir: File, suffix: String): File? {
-            val backupFile = File(backupDir, "snippets_backup_auto_$suffix.zip")
+        fun getReferenceBackupFile(backupDir: File): File? {
+            val backupFile = File(backupDir, BACKUP_FILE_NAME)
             if (backupFile.exists()) return backupFile
+
+            val previousBackupFile = File(backupDir, "SnippetsBackup.zip")
+            if (previousBackupFile.exists()) return previousBackupFile
 
             val otherFiles = backupDir.listFiles { _, name ->
                 name.startsWith("snippets_backup_auto_") && (name.endsWith(".zip") || name.endsWith(".json"))
@@ -209,60 +241,36 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         )
 
         suspend fun buildBackupData(context: Context): BackupData {
-            val db = com.android.snippets.data.SnippetsDatabase.getInstance(context)
+            val appContext = context.applicationContext
+            val db = SnippetsDatabase.getInstance(appContext)
             val roomPhotos = try {
                 db.photoDao().getAllPhotosSync().map { it.toPhoto() }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 emptyList()
             }
             val roomCollections = try {
                 db.collectionDao().getAllCollectionsSync()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 emptyList()
             }
 
             val collectionNames = roomCollections.map { it.name }
             val collectionIcons = roomCollections.mapNotNull { it.icon?.let { icon -> it.name to icon } }.toMap()
 
-            val prefs = UserPreferencesRepository(context).userPreferencesFlow.first()
+            val prefsRepo = UserPreferencesRepository.getInstance(appContext)
+            val prefs = prefsRepo.userPreferencesFlow.first()
             val snippetFirstSeenTimes: Map<String, Long> = try {
                 json.decodeFromString(prefs.snippetFirstSeenJson)
             } catch (_: Exception) {
                 emptyMap()
             }
 
-            val jsonObject = buildJsonObject {
-                put("version", 2)
-                put("photos", json.encodeToJsonElement(roomPhotos))
-                put("collections", json.encodeToJsonElement(collectionNames))
-                put("collectionIcons", json.encodeToJsonElement(collectionIcons))
-                put("snippetFirstSeenTimes", json.encodeToJsonElement(snippetFirstSeenTimes))
-
-                putJsonObject("settings") {
-                    put("theme_preference", prefs.themePreference)
-                    put("use_dynamic_colors", prefs.useDynamicColors)
-                    put("expand_label_icon", prefs.expandLabelIcon)
-                    put("expand_calendar_icon", prefs.expandCalendarIcon)
-                    put("expand_location_icon", prefs.expandLocationIcon)
-                    put("show_snippet_photo_count", prefs.showSnippetPhotoCount)
-                    put("cookie_orientation_tilt", prefs.cookieOrientationTilt)
-                    put("reduce_blur_effects", prefs.reduceBlurEffects)
-                    put("show_add_snippet_button", prefs.showAddSnippetButton)
-                    put("auto_backup_schedule", prefs.autoBackupSchedule)
-                    put("notification_reminder_enabled", prefs.notificationReminderEnabled)
-                    put("notification_reminder_hour", prefs.notificationReminderHour)
-                    put("notification_reminder_minute", prefs.notificationReminderMinute)
-                    put("snippet_sort_type", prefs.snippetSortType)
-                    put("is_sort_ascending", prefs.isSortAscending)
-                    put("selected_filter_snippets", json.encodeToJsonElement(prefs.selectedFilterSnippets.sorted()))
-                    put("display_mode", prefs.displayMode)
-                    put("collection_display_modes_json", prefs.collectionDisplayModesJson)
-                    put("photo_sort_type", prefs.photoSortType)
-                    put("collection_photo_sort_types_json", prefs.collectionPhotoSortTypesJson)
-                    put("last_seen_yearly_recap_year", prefs.lastSeenYearlyRecapYear)
-                    put("last_seen_monthly_recap_period", prefs.lastSeenMonthlyRecapPeriod)
-                }
-            }
+            val jsonObject = SnippetsBackupManager(db, prefsRepo).generateBackupJsonObject(
+                photos = roomPhotos,
+                userCollections = collectionNames,
+                collectionIcons = collectionIcons,
+                snippetFirstSeenTimes = snippetFirstSeenTimes
+            )
 
             return BackupData(
                 jsonObject = jsonObject,
@@ -288,21 +296,16 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             repo.updateAutoBackupSchedule(SCHEDULE_9PM)
         }
 
-        if (!isWithinBackupWindow()) {
-            Log.d(TAG, "Outside 9:00 PM backup window. Rescheduling for next 9:00 PM.")
-            scheduleNextFromWorker(minLeadMillis = 0L, policy = ExistingWorkPolicy.APPEND_OR_REPLACE)
-            return Result.success()
-        }
-
         return try {
             val performed = withTimeoutOrNull(10 * 60 * 1000L) {
-                performBackup(BACKUP_FILE_SUFFIX)
+                performBackup()
             }
             if (performed == null) {
                 Log.w(TAG, "Auto backup timed out.")
                 return if (runAttemptCount >= 3) {
-                    scheduleNextFromWorker(minLeadMillis = RESCHEDULE_MIN_LEAD_MS, policy = ExistingWorkPolicy.REPLACE)
-                    Result.failure()
+                    // Use APPEND_OR_REPLACE + Result.success() so the chained next-day run is not marked FAILED or cancelled.
+                    scheduleNextFromWorker(minLeadMillis = RESCHEDULE_MIN_LEAD_MS, policy = ExistingWorkPolicy.APPEND_OR_REPLACE)
+                    Result.success()
                 } else {
                     Result.retry()
                 }
@@ -319,8 +322,8 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         } catch (e: Exception) {
             Log.e(TAG, "Auto backup failed", e)
             if (runAttemptCount >= 3) {
-                scheduleNextFromWorker(minLeadMillis = RESCHEDULE_MIN_LEAD_MS, policy = ExistingWorkPolicy.REPLACE)
-                Result.failure()
+                scheduleNextFromWorker(minLeadMillis = RESCHEDULE_MIN_LEAD_MS, policy = ExistingWorkPolicy.APPEND_OR_REPLACE)
+                Result.success()
             } else {
                 Result.retry()
             }
@@ -335,14 +338,14 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         )
     }
 
-    private suspend fun performBackup(suffix: String): Boolean {
-        val backupDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SnippetsBackups")
-        if (!backupDir.exists()) backupDir.mkdirs()
+    private suspend fun performBackup(): Boolean {
+        cleanupLegacyDownloadsBackupDir()
+        val backupDir = getBackupDirectory(applicationContext)
 
-        val backupZipFile = File(backupDir, "snippets_backup_auto_$suffix.zip")
+        val backupZipFile = File(backupDir, BACKUP_FILE_NAME)
         val backupData = buildBackupData(applicationContext)
 
-        val referenceFile = getReferenceBackupFile(backupDir, suffix)
+        val referenceFile = getReferenceBackupFile(backupDir)
         if (backupZipFile.exists() && referenceFile != null && referenceFile.exists()) {
             try {
                 val existingJsonString = readBackupJson(referenceFile)
@@ -359,11 +362,11 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
 
         Log.d(TAG, "New changes detected or no existing backup. Creating auto backup file: ${backupZipFile.absolutePath}")
-        val tempFile = File(backupDir, "snippets_backup_auto_$suffix.zip.tmp")
+        val tempFile = File(backupDir, TEMP_BACKUP_FILE_NAME)
 
         return try {
-            val db = com.android.snippets.data.SnippetsDatabase.getInstance(applicationContext)
-            val prefsRepo = UserPreferencesRepository(applicationContext)
+            val db = SnippetsDatabase.getInstance(applicationContext)
+            val prefsRepo = UserPreferencesRepository.getInstance(applicationContext)
             val backupManager = SnippetsBackupManager(db, prefsRepo)
 
             backupManager.exportBackup(
@@ -385,10 +388,13 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 }
             }
 
-            // Clean up obsolete legacy .json auto backup file if present
-            val legacyJsonFile = File(backupDir, "snippets_backup_auto_$suffix.json")
-            if (legacyJsonFile.exists()) {
-                legacyJsonFile.delete()
+            // Clean up obsolete legacy auto backup files in the new directory if present
+            backupDir.listFiles { _, name ->
+                name.startsWith("snippets_backup_auto_") || name == "SnippetsBackup.zip" || name == "SnippetsBackup.zip.tmp"
+            }?.forEach { legacyFile ->
+                if (legacyFile.isFile) {
+                    legacyFile.delete()
+                }
             }
 
             Log.d(TAG, "Auto backup completed successfully.")
@@ -398,6 +404,26 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 tempFile.delete()
             }
             throw e
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun cleanupLegacyDownloadsBackupDir() {
+        try {
+            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val legacyDir = File(downloadsDir, BACKUP_FOLDER_NAME)
+            if (!legacyDir.exists() || !legacyDir.isDirectory) return
+
+            legacyDir.listFiles()?.forEach { file ->
+                if (file.isFile && file.name.startsWith("snippets_backup_auto_")) {
+                    file.delete()
+                }
+            }
+            if (legacyDir.listFiles()?.isEmpty() == true) {
+                legacyDir.delete()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to clean up legacy Downloads backup directory", e)
         }
     }
 }
