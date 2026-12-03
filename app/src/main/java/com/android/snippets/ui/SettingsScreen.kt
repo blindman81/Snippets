@@ -134,9 +134,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 ),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            // --- THEME SECTION ---
+            // --- GENERAL SECTION ---
             SectionHeader(
-                title = "Theme",
+                title = "General",
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
             )
 
@@ -145,15 +145,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 onSelectTheme = onThemeSelect
             )
 
-            // --- GENERAL SECTION ---
-            SectionHeader(
-                title = "General",
-                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-            )
-
             SettingsSwitchItem(
-                index = 0,
-                count = 2,
+                index = 1,
+                count = 3,
                 label = "Add a Snippet button",
                 subtext = "Show a shortcut button in Snippets list",
                 checkedProvider = showAddSnippetButtonCheckedProvider,
@@ -161,8 +155,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 1,
-                count = 2,
+                index = 2,
+                count = 3,
                 label = "Show the photo count in Snippets page",
                 checkedProvider = showSnippetPhotoCountCheckedProvider,
                 onCheckedChange = onShowSnippetPhotoCountToggle,
@@ -266,86 +260,119 @@ private fun ThemeConnectedButtonGroupItem(
         )
     }
 
-    ButtonGroup(
-        overflowIndicator = { menuState ->
-            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-        },
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    ) {
-        options.forEachIndexed { index, (pref, label) ->
-            customItem(
-                buttonGroupContent = {
-                    val interactionSource = remember { MutableInteractionSource() }
-                    val shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    }
-                    val contentPadding = ToggleButtonDefaults.contentPaddingFor(
-                        buttonSize = ToggleButtonDefaults.size,
-                        hasStartIcon = false
-                    )
-                    val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
-                    val isSelected = selectedTheme == pref
+    val topSegmentedShape = remember {
+        RoundedCornerShape(
+            topStart = 16.dp,
+            topEnd = 16.dp,
+            bottomStart = 4.dp,
+            bottomEnd = 4.dp
+        )
+    }
 
-                    ToggleButton(
-                        checked = isSelected,
-                        onCheckedChange = {
-                            if (!isSelected) {
-                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                                onSelectTheme(pref)
-                            }
-                        },
-                        interactionSource = interactionSource,
-                        modifier = Modifier
-                            .weight(1f)
-                            .animateWidth(
-                                interactionSource = interactionSource,
-                                compressionLimit = compressionLimit
-                            )
-                            .semantics { role = Role.RadioButton },
-                        shapes = shapes,
-                        contentPadding = contentPadding,
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceBright,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                            checkedContainerColor = MaterialTheme.colorScheme.primary,
-                            checkedContentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFlexRound,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+    Surface(
+        shape = topSegmentedShape,
+        color = MaterialTheme.colorScheme.surfaceBright,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Theme",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = GoogleSansFlexRound,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+            ButtonGroup(
+                overflowIndicator = { menuState ->
+                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
                 },
-                menuContent = { state ->
-                    val isSelected = selectedTheme == pref
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = label,
-                                fontFamily = GoogleSansFlexRound,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        },
-                        onClick = {
-                            if (!isSelected) {
-                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                                onSelectTheme(pref)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+            ) {
+                options.forEachIndexed { index, (pref, label) ->
+                    customItem(
+                        buttonGroupContent = {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             }
-                            state.dismiss()
+                            val contentPadding = ToggleButtonDefaults.contentPaddingFor(
+                                buttonSize = ToggleButtonDefaults.size,
+                                hasStartIcon = false
+                            )
+                            val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
+                            val isSelected = selectedTheme == pref
+
+                            ToggleButton(
+                                checked = isSelected,
+                                onCheckedChange = {
+                                    if (!isSelected) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                        onSelectTheme(pref)
+                                    }
+                                },
+                                interactionSource = interactionSource,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .animateWidth(
+                                        interactionSource = interactionSource,
+                                        compressionLimit = compressionLimit
+                                    )
+                                    .semantics { role = Role.RadioButton },
+                                shapes = shapes,
+                                contentPadding = contentPadding,
+                                colors = ToggleButtonDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFlexRound,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        },
+                        menuContent = { state ->
+                            val isSelected = selectedTheme == pref
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = label,
+                                        fontFamily = GoogleSansFlexRound,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                onClick = {
+                                    if (!isSelected) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                        onSelectTheme(pref)
+                                    }
+                                    state.dismiss()
+                                }
+                            )
                         }
                     )
                 }
-            )
+            }
         }
     }
 }
