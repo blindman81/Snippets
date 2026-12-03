@@ -71,7 +71,7 @@ class SnippetsBackupManager @Inject constructor(
                 put("expand_location_icon", userPrefs.expandLocationIcon)
                 put("show_snippet_photo_count", userPrefs.showSnippetPhotoCount)
                 put("cookie_orientation_tilt", userPrefs.cookieOrientationTilt)
-                put("reduce_blur_effects", userPrefs.reduceBlurEffects)
+                put("blur_effects", userPrefs.blurEffects)
                 put("show_add_snippet_button", userPrefs.showAddSnippetButton)
                 put("auto_backup_schedule", userPrefs.autoBackupSchedule)
                 put("notification_reminder_enabled", userPrefs.notificationReminderEnabled)
