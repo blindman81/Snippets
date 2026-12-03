@@ -1,23 +1,29 @@
 package com.android.snippets.ui.components
 
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -245,6 +251,153 @@ fun AppBar(
         }
         }
     }
+}
+
+/**
+ * Material 3 Expressive large flexible top app bar styled for Snippets screens,
+ * pairing [LargeFlexibleTopAppBar] with a spinning [Cookiebutton] back navigation button.
+ */
+@Composable
+fun LargeFlexibleAppBar(
+    title: String,
+    onNavigationClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    navigationIcon: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+    navigationContentDescription: String = "Back",
+    isSpinning: Boolean = true,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+    scrollableState: ScrollableState? = null,
+    showDividerOnScroll: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    scrolledContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    dividerColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    titleHorizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    val focusManager = LocalFocusManager.current
+    val isContentScrolled by remember(scrollBehavior, scrollableState) {
+        derivedStateOf {
+            scrollableState?.canScrollBackward
+                ?: ((scrollBehavior?.state?.overlappedFraction ?: 0f) > 0.01f)
+        }
+    }
+    val appBarContainerColor by animateColorAsState(
+        targetValue = if (isContentScrolled) scrolledContainerColor else containerColor,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "large_flexible_app_bar_container_color"
+    )
+    val dividerAlpha by animateFloatAsState(
+        targetValue = if (showDividerOnScroll && isContentScrolled) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "large_flexible_app_bar_divider_alpha"
+    )
+
+    Box(modifier = modifier) {
+        LargeFlexibleTopAppBar(
+            title = {
+                Text(
+                    text = title,
+                    fontFamily = GoogleSansFlexRound,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+            subtitle = subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
+                {
+                    Text(
+                        text = sub,
+                        fontFamily = GoogleSansFlexRound,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            },
+            navigationIcon = {
+                Box(
+                    modifier = Modifier.padding(start = 12.dp, end = 4.dp)
+                ) {
+                    Cookiebutton(
+                        onClick = {
+                            focusManager.clearFocus()
+                            onNavigationClick()
+                        },
+                        icon = navigationIcon,
+                        contentDescription = navigationContentDescription,
+                        isSpinning = isSpinning,
+                        size = 48.dp
+                    )
+                }
+            },
+            actions = actions,
+            titleHorizontalAlignment = titleHorizontalAlignment,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = appBarContainerColor,
+                scrolledContainerColor = appBarContainerColor,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                subtitleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
+            scrollBehavior = scrollBehavior
+        )
+
+        if (dividerAlpha > 0.001f) {
+            HorizontalDivider(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer { alpha = dividerAlpha },
+                thickness = 0.5.dp,
+                color = dividerColor
+            )
+        }
+    }
+}
+
+/**
+ * Remembers a [TopAppBarScrollBehavior] for [LargeFlexibleAppBar] that starts collapsed by default
+ * and expands when the user scrolls down past the top of the content.
+ */
+@Composable
+fun rememberCollapsedLargeFlexibleTopAppBarScrollBehavior(
+    hasSubtitle: Boolean = false
+): TopAppBarScrollBehavior {
+    val expandedHeight = if (hasSubtitle) {
+        TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight
+    } else {
+        TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight
+    }
+    val collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight
+    val initialHeightOffsetPx = with(LocalDensity.current) {
+        -(expandedHeight - collapsedHeight).toPx()
+    }
+    val topAppBarState = rememberTopAppBarState(
+        initialHeightOffsetLimit = initialHeightOffsetPx,
+        initialHeightOffset = initialHeightOffsetPx
+    )
+    var didSnapInitialLimit by rememberSaveable { mutableStateOf(false) }
+
+    // If font scaling expands the bottom row beyond its token height on first layout,
+    // snap heightOffset once to match the measured limit so the bar remains collapsed.
+    LaunchedEffect(topAppBarState.heightOffsetLimit) {
+        if (!didSnapInitialLimit &&
+            topAppBarState.heightOffsetLimit < 0f &&
+            topAppBarState.heightOffsetLimit > -Float.MAX_VALUE / 2f
+        ) {
+            topAppBarState.heightOffset = topAppBarState.heightOffsetLimit
+            didSnapInitialLimit = true
+        }
+    }
+
+    return TopAppBarDefaults.exitUntilCollapsedScrollBehavior(state = topAppBarState)
 }
 
 
