@@ -67,7 +67,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
     val onShowSnippetPhotoCountToggle = remember(viewModel) { viewModel::updateShowSnippetPhotoCount }
     val onCookieOrientationTiltToggle = remember(viewModel) { viewModel::updateCookieOrientationTilt }
-    val onReduceBlurEffectsToggle = remember(viewModel) { viewModel::updateReduceBlurEffects }
+    val onBlurEffectsToggle = remember(viewModel) { viewModel::updateBlurEffects }
     val onShowAddSnippetButtonToggle = remember(viewModel) { viewModel::updateShowAddSnippetButton }
 
     val onAutoBackupToggle = remember(context, viewModel) {
@@ -93,7 +93,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val expandLocationCheckedProvider = remember(viewModel) { { viewModel.expandLocationIcon } }
     val showSnippetPhotoCountCheckedProvider = remember(viewModel) { { viewModel.showSnippetPhotoCount } }
     val cookieOrientationTiltCheckedProvider = remember(viewModel) { { viewModel.cookieOrientationTilt } }
-    val reduceBlurEffectsCheckedProvider = remember(viewModel) { { viewModel.reduceBlurEffects } }
+    val blurEffectsCheckedProvider = remember(viewModel) { { viewModel.blurEffects } }
     val showAddSnippetButtonCheckedProvider = remember(viewModel) { { viewModel.showAddSnippetButton } }
     val autoBackupCheckedProvider = remember(viewModel) {
         { com.android.snippets.logic.AutoBackupWorker.isScheduleEnabled(viewModel.autoBackupSchedule) }
@@ -155,7 +155,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 index = 0,
                 count = 2,
                 label = "Add a Snippet button",
-                subtext = "Show in Snippet container list",
+                subtext = "Show a shortcut button in Snippets list",
                 checkedProvider = showAddSnippetButtonCheckedProvider,
                 onCheckedChange = onShowAddSnippetButtonToggle,
                 labelMaxLines = 2
@@ -212,9 +212,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             SettingsSwitchItem(
                 index = 0,
                 count = 2,
-                label = "Reduce blur effects",
-                checkedProvider = reduceBlurEffectsCheckedProvider,
-                onCheckedChange = onReduceBlurEffectsToggle,
+                label = "Blur effects",
+                checkedProvider = blurEffectsCheckedProvider,
+                onCheckedChange = onBlurEffectsToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
@@ -237,9 +237,10 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 index = 0,
                 count = 2,
                 label = "Auto backup",
-                subtext = viewModel.autoBackupSchedule,
+                subtext = "The backup occurs at 9 PM when you add a new Snippet or photo",
                 checkedProvider = autoBackupCheckedProvider,
-                onCheckedChange = onAutoBackupToggle
+                onCheckedChange = onAutoBackupToggle,
+                subtextMaxLines = 3
             )
 
             BackupActionsConnectedButtonGroup(
@@ -377,81 +378,97 @@ private fun BackupActionsConnectedButtonGroup(
         color = MaterialTheme.colorScheme.surfaceBright,
         modifier = Modifier.fillMaxWidth()
     ) {
-        ButtonGroup(
-            overflowIndicator = { menuState ->
-                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-            },
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            actions.forEachIndexed { index, (label, onClick) ->
-                customItem(
-                    buttonGroupContent = {
-                        val interactionSource = remember { MutableInteractionSource() }
-                        val shapes = if (index == 0) {
-                            ButtonDefaults.shapes(
-                                shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                                pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
-                            )
-                        } else {
-                            ButtonDefaults.shapes(
-                                shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                                pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
-                            )
-                        }
-                        val contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
-                        val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
+            Text(
+                text = "Manual",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = GoogleSansFlexRound,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+            ButtonGroup(
+                overflowIndicator = { menuState ->
+                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+            ) {
+                actions.forEachIndexed { index, (label, onClick) ->
+                    customItem(
+                        buttonGroupContent = {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val shapes = if (index == 0) {
+                                ButtonDefaults.shapes(
+                                    shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                                    pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
+                                )
+                            } else {
+                                ButtonDefaults.shapes(
+                                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                                    pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
+                                )
+                            }
+                            val contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
+                            val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
 
-                        Button(
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                                onClick()
-                            },
-                            shapes = shapes,
-                            interactionSource = interactionSource,
-                            modifier = Modifier
-                                .weight(1f)
-                                .animateWidth(
-                                    interactionSource = interactionSource,
-                                    compressionLimit = compressionLimit
-                                ),
-                            contentPadding = contentPadding,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            )
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFlexRound,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    },
-                    menuContent = { state ->
-                        DropdownMenuItem(
-                            text = {
+                            Button(
+                                onClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                    onClick()
+                                },
+                                shapes = shapes,
+                                interactionSource = interactionSource,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .animateWidth(
+                                        interactionSource = interactionSource,
+                                        compressionLimit = compressionLimit
+                                    ),
+                                contentPadding = contentPadding,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
+                            ) {
                                 Text(
                                     text = label,
-                                    fontFamily = GoogleSansFlexRound,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFlexRound,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            },
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                                onClick()
-                                state.dismiss()
                             }
-                        )
-                    }
-                )
+                        },
+                        menuContent = { state ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = label,
+                                        fontFamily = GoogleSansFlexRound,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                onClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                    onClick()
+                                    state.dismiss()
+                                }
+                            )
+                        }
+                    )
+                }
             }
         }
     }
@@ -465,7 +482,8 @@ private fun SettingsSwitchItem(
     checkedProvider: () -> Boolean,
     onCheckedChange: (Boolean) -> Unit,
     subtext: String? = null,
-    labelMaxLines: Int = 1
+    labelMaxLines: Int = 1,
+    subtextMaxLines: Int = 2
 ) {
     val onRowClick = remember(checkedProvider, onCheckedChange) {
         { onCheckedChange(!checkedProvider()) }
@@ -476,6 +494,7 @@ private fun SettingsSwitchItem(
         label = label,
         subtext = subtext,
         labelMaxLines = labelMaxLines,
+        subtextMaxLines = subtextMaxLines,
         trailingContent = {
             ExpressiveSwitch(
                 checked = checkedProvider(),
