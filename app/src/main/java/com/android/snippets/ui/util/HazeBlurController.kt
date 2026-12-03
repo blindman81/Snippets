@@ -4,18 +4,18 @@ import androidx.compose.runtime.mutableStateOf
 
 /**
  * Global controller that tracks whether Haze backdrop blur effects are enabled.
- * Controlled by the "Reduce blur effects" setting (off by default).
+ * Controlled by the "Blur effects" setting (off by default, falling back to solid surfaces).
  */
 object HazeBlurController {
-    private val _reduceBlurEffects = mutableStateOf(false)
-    var reduceBlurEffects: Boolean
-        get() = _reduceBlurEffects.value
+    private val _blurEffects = mutableStateOf(false)
+    var blurEffects: Boolean
+        get() = _blurEffects.value
         set(value) {
-            if (_reduceBlurEffects.value != value) {
-                _reduceBlurEffects.value = value
+            if (_blurEffects.value != value) {
+                _blurEffects.value = value
             }
         }
 
     val isHazeEnabled: Boolean
-        get() = !_reduceBlurEffects.value
+        get() = _blurEffects.value
 }
