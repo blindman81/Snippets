@@ -9,23 +9,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.BoxManager
-import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
+import com.android.snippets.ui.components.LargeFlexibleAppBar
+import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
 import com.android.snippets.ui.theme.ExpressiveGlyphSeeds
 import com.android.snippets.ui.theme.rememberPastelGlyphColors
 import com.ln.android.snippets.R
@@ -47,7 +46,7 @@ fun MoreScreen(
     val view = LocalView.current
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
+    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
 
     val nextBoxName = remember(userBoxes) {
         BoxManager.generateNextBoxName(userBoxes)
@@ -99,20 +98,19 @@ fun MoreScreen(
     }
 
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            AppBar(
+            LargeFlexibleAppBar(
                 title = "More",
                 onNavigationClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
                     onNavigateBack()
                 },
-                navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                isSpinning = true,
-                isScrolled = isScrolled,
-                leftAlignTitle = true,
-                showDividerOnScroll = false,
-                scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                scrollBehavior = scrollBehavior,
+                scrollableState = scrollState
             )
         }
     ) { innerPadding ->
