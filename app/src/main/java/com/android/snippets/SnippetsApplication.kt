@@ -41,7 +41,7 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
         createNotificationChannel()
         initThemePreference()
         initCookieOrientationTilt()
-        initReduceBlurEffects()
+        initBlurEffects()
         reconcileAutoBackupSchedule()
     }
 
@@ -87,16 +87,16 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
         }
     }
 
-    private fun initReduceBlurEffects() {
-        HazeBlurController.reduceBlurEffects = userPreferencesRepository.getCachedReduceBlurEffectsSync()
+    private fun initBlurEffects() {
+        HazeBlurController.blurEffects = userPreferencesRepository.getCachedBlurEffectsSync()
 
         applicationScope.launch {
-            userPreferencesRepository.reduceBlurEffectsFlow.collect { reduce ->
-                if (userPreferencesRepository.cachedReduceBlurEffects != reduce) {
-                    userPreferencesRepository.cacheReduceBlurEffectsSync(reduce)
+            userPreferencesRepository.blurEffectsFlow.collect { enabled ->
+                if (userPreferencesRepository.cachedBlurEffects != enabled) {
+                    userPreferencesRepository.cacheBlurEffectsSync(enabled)
                 }
                 withContext(Dispatchers.Main.immediate) {
-                    HazeBlurController.reduceBlurEffects = reduce
+                    HazeBlurController.blurEffects = enabled
                 }
             }
         }
