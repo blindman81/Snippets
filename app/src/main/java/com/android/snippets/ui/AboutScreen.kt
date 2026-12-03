@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.ContactMail
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +49,7 @@ fun AboutScreen() {
     val isHazeEnabled = HazeBlurController.isHazeEnabled
     val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
     val scrollState = rememberScrollState()
-    val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
+    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
 
     val onContactMailClick: () -> Unit = {
         val email = "lnsnippets2026@gmail.com"
@@ -132,22 +133,19 @@ fun AboutScreen() {
             Scaffold(
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .then(
                         if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier
                     ),
                 topBar = {
-                    AppBar(
+                    LargeFlexibleAppBar(
                         title = "About",
                         onNavigationClick = { 
                             view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
                             backDispatcher?.onBackPressed() ?: (view.context as? androidx.activity.ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (view.context as? androidx.activity.ComponentActivity)?.finish()
                         },
-                        navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                        isSpinning = true,
-                        isScrolled = isScrolled,
-                        leftAlignTitle = true,
-                        showDividerOnScroll = true,
-                        scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        scrollBehavior = scrollBehavior,
+                        scrollableState = scrollState
                     )
                 },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer
