@@ -59,7 +59,7 @@ private data class SnippetContainerRows(
 )
 
 @Composable
-fun SnippetContainerList(
+fun SnippetsList(
     snippets: List<String>,
     isSelected: Boolean = false,
     showAddSnippetButton: Boolean = false,
