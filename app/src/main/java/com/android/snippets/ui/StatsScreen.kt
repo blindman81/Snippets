@@ -8,20 +8,21 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
+import com.android.snippets.ui.components.LargeFlexibleAppBar
 import com.android.snippets.ui.components.LocalHazeState
+import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
 import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.viewmodel.StatsViewModel
@@ -36,7 +37,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
     val view = LocalView.current
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val scrollState = rememberScrollState()
-    val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
+    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
     val isHazeEnabled = HazeBlurController.isHazeEnabled
     val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -74,22 +75,19 @@ fun StatsScreen(viewModel: StatsViewModel) {
             Scaffold(
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .then(
                         if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier
                     ),
                 topBar = {
-                    AppBar(
+                    LargeFlexibleAppBar(
                         title = "Stats",
                         onNavigationClick = {
                             view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
                             backDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.finish()
                         },
-                        navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                        isSpinning = true,
-                        isScrolled = isScrolled,
-                        leftAlignTitle = true,
-                        showDividerOnScroll = true,
-                        scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        scrollBehavior = scrollBehavior,
+                        scrollableState = scrollState
                     )
                 },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer
