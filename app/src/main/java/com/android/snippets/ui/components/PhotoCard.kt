@@ -46,7 +46,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.components.PhotoButtonGroup
-import com.android.snippets.ui.components.SnippetContainerList
+import com.android.snippets.ui.components.SnippetsList
 import com.android.snippets.ui.theme.rememberSnippetBackgroundColor
 import com.android.snippets.ui.theme.rememberSnippetTextColor
 import com.android.snippets.ui.util.LocationUtils
@@ -385,7 +385,7 @@ fun PhotoCard(
                             if (circleBadgesAlpha > 0f && (photo.rating > 0 || (photo.isFavorite && showFavoriteIcon) || validCollections.isNotEmpty())) {
                                 Column(
                                     modifier = Modifier
-                                        .align(Alignment.TopStart)
+                                        .align(Alignment.TopEnd)
                                         .padding(12.dp)
                                         .graphicsLayer { alpha = circleBadgesAlpha },
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -501,19 +501,22 @@ fun PhotoCard(
                                 rawName?.takeIf { !it.startsWith("http://", ignoreCase = true) && !it.startsWith("https://", ignoreCase = true) }
                             }
 
-                            if (!locationName.isNullOrBlank() && circleBadgesAlpha > 0f) {
+                            if (circleBadgesAlpha > 0f) {
+                                val formattedDate = remember(photo.date) {
+                                    CardDateFormat.get()?.format(Date(photo.date)).orEmpty()
+                                }
                                 ExpandableCardPillIcon(
-                                    icon = ImageVector.vectorResource(R.drawable.ic_location_on_filled),
-                                    text = locationName,
-                                    contentDescription = "Photo location",
+                                    icon = Icons.Rounded.CalendarMonth,
+                                    text = formattedDate,
+                                    contentDescription = "Photo date",
                                     iconColor = iconColor,
                                     containerColor = iconContainerColor,
                                     modifier = Modifier
-                                        .align(Alignment.TopEnd)
+                                        .align(Alignment.TopStart)
                                         .graphicsLayer { alpha = circleBadgesAlpha },
-                                    alignEnd = true,
-                                    defaultExpanded = expandLocationIcon,
-                                    key = "${photo.id}_location"
+                                    alignEnd = false,
+                                    defaultExpanded = expandCalendarIcon,
+                                    key = "${photo.id}_date"
                                 )
                             }
 
@@ -557,22 +560,19 @@ fun PhotoCard(
                                 )
                             }
 
-                            if (circleBadgesAlpha > 0f) {
-                                val formattedDate = remember(photo.date) {
-                                    CardDateFormat.get()?.format(Date(photo.date)).orEmpty()
-                                }
+                            if (!locationName.isNullOrBlank() && circleBadgesAlpha > 0f) {
                                 ExpandableCardPillIcon(
-                                    icon = Icons.Rounded.CalendarMonth,
-                                    text = formattedDate,
-                                    contentDescription = "Photo date",
+                                    icon = ImageVector.vectorResource(R.drawable.ic_location_on_filled),
+                                    text = locationName,
+                                    contentDescription = "Photo location",
                                     iconColor = iconColor,
                                     containerColor = iconContainerColor,
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
                                         .graphicsLayer { alpha = circleBadgesAlpha },
                                     alignEnd = true,
-                                    defaultExpanded = expandCalendarIcon,
-                                    key = "${photo.id}_date"
+                                    defaultExpanded = expandLocationIcon,
+                                    key = "${photo.id}_location"
                                 )
                             }
                     }
@@ -580,7 +580,7 @@ fun PhotoCard(
 
                 Spacer(modifier = Modifier.height(2.dp))
 
-                SnippetContainerList(
+                SnippetsList(
                     snippets = photo.snippets,
                     isSelected = isSelected,
                     showAddSnippetButton = showAddSnippetButton,
