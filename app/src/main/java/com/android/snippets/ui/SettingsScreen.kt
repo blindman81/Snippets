@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
@@ -20,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -30,8 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.snippets.model.ThemePreference
-import com.android.snippets.ui.components.AppBar
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
+import com.android.snippets.ui.components.LargeFlexibleAppBar
+import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
 import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.android.snippets.viewmodel.SettingsViewModel
 
@@ -58,7 +59,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     }
 
     val scrollState = rememberScrollState()
-    val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
+    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
 
     val onThemeSelect = remember(viewModel) { viewModel::updateThemePreference }
     val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
@@ -105,20 +106,18 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            AppBar(
+            LargeFlexibleAppBar(
                 title = "Settings",
                 onNavigationClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
                     backDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.finish()
                 },
-                navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                isSpinning = true,
-                isScrolled = isScrolled,
-                leftAlignTitle = true,
-                showDividerOnScroll = true,
-                scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                scrollBehavior = scrollBehavior,
+                scrollableState = scrollState
             )
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer
