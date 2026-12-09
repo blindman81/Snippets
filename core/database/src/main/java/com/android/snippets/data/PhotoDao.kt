@@ -17,17 +17,11 @@ interface PhotoDao {
     @Query("SELECT * FROM photos ORDER BY dateAdded DESC")
     fun getPagingPhotos(): PagingSource<Int, PhotoEntity>
 
-    @Query("SELECT photos.* FROM photos JOIN photos_fts ON photos.rowid = photos_fts.docid WHERE photos_fts MATCH :searchQuery")
-    fun searchPhotos(searchQuery: String): Flow<List<PhotoEntity>>
-
     @Query("SELECT * FROM photos ORDER BY date DESC")
     suspend fun getAllPhotosSync(): List<PhotoEntity>
 
     @Query("SELECT * FROM photos WHERE id = :id LIMIT 1")
     suspend fun getPhotoById(id: String): PhotoEntity?
-
-    @Query("SELECT * FROM photos WHERE isFavorite = 1 ORDER BY date DESC")
-    fun getFavoritePhotos(): Flow<List<PhotoEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPhoto(photo: PhotoEntity)
