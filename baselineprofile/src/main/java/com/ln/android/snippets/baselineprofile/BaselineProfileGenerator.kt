@@ -45,12 +45,12 @@ class BaselineProfileGenerator {
             device.waitForIdle()
         }
 
-        // Tap Box 1 (Favorites) tab and return to Box (Library) tab using content descriptions
+        // Tap Box 1 (Favorites) tab and return to Box (Home) tab using content descriptions
         val box1Tab = device.findObject(By.desc("Box 1")) ?: device.findObject(By.text("Favorites"))
         box1Tab?.click()
         device.waitForIdle()
 
-        val boxTab = device.findObject(By.desc("Box")) ?: device.findObject(By.text("Library"))
+        val boxTab = device.findObject(By.desc("Box")) ?: device.findObject(By.text("Home"))
         boxTab?.click()
         device.waitForIdle()
     }
