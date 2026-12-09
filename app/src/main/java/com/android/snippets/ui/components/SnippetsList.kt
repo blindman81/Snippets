@@ -1,12 +1,9 @@
 package com.android.snippets.ui.components
 
-import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,36 +25,36 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.SnippetManager
-import com.android.snippets.ui.theme.GoogleSansFlexRound
+import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.theme.getSnippetTextStyle
-import com.android.snippets.ui.theme.rememberSnippetBackgroundColor
-import com.android.snippets.ui.theme.rememberSnippetTextColor
+import com.android.snippets.ui.util.hapticCombinedClickable
 import com.ln.android.snippets.R
 
-private data class SnippetContainerRows(
-    val firstRow: List<String>,
-    val secondRow: List<String>,
-    val addInFirstRow: Boolean,
-    val addInSecondRow: Boolean
+private val SnippetsContainerShape = RoundedCornerShape(
+    topStart = 4.dp,
+    topEnd = 4.dp,
+    bottomEnd = 16.dp,
+    bottomStart = 16.dp
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SnippetsList(
     snippets: List<String>,
@@ -68,175 +65,23 @@ fun SnippetsList(
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
-    val containerWidthPx = LocalWindowInfo.current.containerSize.width
-    val textMeasurer = rememberTextMeasurer(cacheSize = 64)
-    val textStyle = getSnippetTextStyle(
-        MaterialTheme.typography.labelLarge.copy(
-            fontFamily = GoogleSansFlexRound,
-            fontWeight = FontWeight.SemiBold
-        )
-    )
-    val buttonTextStyle = MaterialTheme.typography.labelLarge.copy(
-        fontFamily = GoogleSansFlexRound,
-        fontWeight = FontWeight.SemiBold
-    )
-
-    val cardMaxWidth = if (containerWidthPx > 0) {
-        with(density) { containerWidthPx.toDp() }
-    } else {
-        400.dp
-    }
-    // Card padding is 16.dp start + 16.dp end = 32.dp
-    // Container inner padding is 10.dp start + 10.dp end = 20.dp
-    val maxInnerWidth = (cardMaxWidth - 32.dp - 20.dp).coerceAtLeast(0.dp)
-    val chipSpacing = 6.dp
     val shouldShowAddButton = showAddSnippetButton && snippets.size < SnippetManager.MAX_SNIPPETS_PER_PHOTO
-
-    val rows = remember(snippets, shouldShowAddButton, maxInnerWidth, textStyle, buttonTextStyle, density) {
-        val row1 = mutableListOf<String>()
-        val row2 = mutableListOf<String>()
-        var currentWidth = 0.dp
-
-        for (i in snippets.indices) {
-            val snippet = snippets[i]
-            val textWidthPx = textMeasurer.measure(snippet, textStyle).size.width
-            val textWidthDp = with(density) { textWidthPx.toDp() }
-            // Snippet pill has 8.dp horizontal padding on start and end = 16.dp
-            val chipWidth = textWidthDp + 16.dp
-
-            val neededWidth = if (row1.isEmpty()) chipWidth else chipSpacing + chipWidth
-
-            if (row2.isEmpty() && (row1.isEmpty() || currentWidth + neededWidth <= maxInnerWidth)) {
-                row1.add(snippet)
-                currentWidth += neededWidth
-            } else {
-                row2.add(snippet)
-            }
-        }
-
-        var addInFirstRow = false
-        var addInSecondRow = false
-        if (shouldShowAddButton) {
-            if (row1.isEmpty()) {
-                addInFirstRow = true
-            } else if (row2.isEmpty()) {
-                val buttonTextWidthDp = with(density) {
-                    textMeasurer.measure("Snippet", buttonTextStyle).size.width.toDp()
-                }
-                val addButtonWidth = (
-                    buttonTextWidthDp + 18.dp + ButtonDefaults.ExtraSmallIconSpacing + 22.dp
-                ).coerceAtLeast(ButtonDefaults.MinWidth)
-                if (currentWidth + chipSpacing + addButtonWidth <= maxInnerWidth) {
-                    addInFirstRow = true
-                } else {
-                    addInSecondRow = true
-                }
-            } else {
-                addInSecondRow = true
-            }
-        }
-
-        SnippetContainerRows(
-            firstRow = row1,
-            secondRow = row2,
-            addInFirstRow = addInFirstRow,
-            addInSecondRow = addInSecondRow
-        )
-    }
-
-    val hasSecondContainer = rows.secondRow.isNotEmpty() || rows.addInSecondRow
-    val firstContainerShape = if (hasSecondContainer) {
-        RoundedCornerShape(4.dp)
+    val widthModifier = if (snippets.isNotEmpty()) {
+        Modifier.fillMaxWidth()
     } else {
-        RoundedCornerShape(
-            topStart = 4.dp,
-            topEnd = 4.dp,
-            bottomEnd = 16.dp,
-            bottomStart = 16.dp
-        )
+        Modifier.wrapContentWidth(Alignment.Start)
     }
-    val secondContainerShape = RoundedCornerShape(
-        topStart = 4.dp,
-        topEnd = 4.dp,
-        bottomEnd = 16.dp,
-        bottomStart = 16.dp
-    )
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        SegmentedSnippetContainer(
-            snippets = rows.firstRow,
-            shape = firstContainerShape,
-            isSelected = isSelected,
-            showAddSnippetButton = rows.addInFirstRow,
-            onAddSnippet = onAddSnippet,
-            onClick = onClick,
-            onLongClick = onLongClick,
-            fillFullWidth = rows.firstRow.isNotEmpty()
-        )
-
-        if (hasSecondContainer) {
-            SegmentedSnippetContainer(
-                snippets = rows.secondRow,
-                shape = secondContainerShape,
-                isSelected = isSelected,
-                showAddSnippetButton = rows.addInSecondRow,
-                onAddSnippet = onAddSnippet,
-                onClick = onClick,
-                onLongClick = onLongClick,
-                fillFullWidth = true
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
-@Composable
-fun SegmentedSnippetContainer(
-    snippets: List<String>,
-    shape: Shape,
-    isSelected: Boolean = false,
-    showAddSnippetButton: Boolean = false,
-    onAddSnippet: () -> Unit = {},
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-    fillFullWidth: Boolean = false
-) {
-    val view = LocalView.current
-    val containerInteractionSource = remember { MutableInteractionSource() }
 
     Surface(
         modifier = modifier
-            .padding(start = 16.dp, end = 16.dp)
-            .then(
-                if (fillFullWidth) {
-                    Modifier.fillMaxWidth()
-                } else {
-                    Modifier.wrapContentWidth(Alignment.Start)
-                }
-            )
-            .combinedClickable(
-                interactionSource = containerInteractionSource,
-                indication = ripple(color = MaterialTheme.colorScheme.primary),
-                onClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                    onClick()
-                },
-                onLongClick = {
-                    onLongClick?.let {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        it.invoke()
-                    }
-                }
-            ),
-        shape = shape,
+            .padding(horizontal = 16.dp)
+            .then(widthModifier)
+            .clip(SnippetsContainerShape)
+            .hapticCombinedClickable(onClick = onClick, onLongClick = onLongClick),
+        shape = SnippetsContainerShape,
         color = MaterialTheme.colorScheme.surfaceBright
     ) {
-        if (snippets.isEmpty() && !showAddSnippetButton) {
+        if (snippets.isEmpty() && !shouldShowAddButton) {
             Box(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.CenterStart
@@ -263,7 +108,7 @@ fun SegmentedSnippetContainer(
                         onLongClick = onLongClick
                     )
                 }
-                if (showAddSnippetButton) {
+                if (shouldShowAddButton) {
                     AddSnippetOutlinedButton(
                         enabled = !isSelected,
                         onClick = onAddSnippet
@@ -279,11 +124,11 @@ private fun AddSnippetOutlinedButton(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer(cacheSize = 4)
     val buttonTextStyle = MaterialTheme.typography.labelLarge.copy(
-        fontFamily = GoogleSansFlexRound,
+        fontFamily = LocalAppFontFamily.current,
         fontWeight = FontWeight.SemiBold
     )
     // Match SnippetPill height (text height + 4.dp top/bottom padding) so the container never grows taller.
@@ -294,7 +139,7 @@ private fun AddSnippetOutlinedButton(
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         OutlinedButton(
             onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 onClick()
             },
             enabled = enabled,
@@ -320,53 +165,46 @@ private fun AddSnippetOutlinedButton(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SnippetPill(
     snippet: String,
     isSelected: Boolean = false,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    defaultTextColor: Color = MaterialTheme.colorScheme.onSurface,
+    textStyle: TextStyle = MaterialTheme.typography.labelLarge,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
 ) {
-    val view = LocalView.current
-    val snippetColor = rememberSnippetBackgroundColor()
-    val snippetInteractionSource = remember { MutableInteractionSource() }
+    val textColor by animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else defaultTextColor,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "snippetPillTextColor"
+    )
 
     Surface(
         shape = CircleShape,
-        color = if (isSelected) MaterialTheme.colorScheme.surfaceContainer else snippetColor,
+        color = containerColor,
         border = null,
-        modifier = Modifier
+        modifier = modifier
             .wrapContentWidth()
             .clip(CircleShape)
-            .combinedClickable(
-                interactionSource = snippetInteractionSource,
-                indication = ripple(color = MaterialTheme.colorScheme.primary),
-                onClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                    onClick()
-                },
-                onLongClick = {
-                    onLongClick?.let {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        it.invoke()
-                    }
-                }
-            )
+            .hapticCombinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(contentPadding),
             contentAlignment = Alignment.CenterStart
         ) {
             Text(
                 text = snippet,
                 style = getSnippetTextStyle(
-                    MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFlexRound,
+                    textStyle.copy(
+                        fontFamily = LocalAppFontFamily.current,
                         fontWeight = FontWeight.SemiBold
                     )
                 ),
-                color = if (isSelected) MaterialTheme.colorScheme.primary else rememberSnippetTextColor(),
+                color = textColor,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip
