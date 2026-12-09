@@ -9,14 +9,11 @@ import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.logic.AutoBackupWorker
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.theme.applyApplicationNightMode
-import com.android.snippets.ui.util.CookieTiltController
-import com.android.snippets.ui.util.HazeBlurController
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 import coil3.ImageLoader
@@ -40,8 +37,6 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         createNotificationChannel()
         initThemePreference()
-        initCookieOrientationTilt()
-        initBlurEffects()
         reconcileAutoBackupSchedule()
     }
 
@@ -67,36 +62,6 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
                 }
                 if (userPreferencesRepository.cachedThemePreference != resolved) {
                     userPreferencesRepository.cacheThemePreferenceSync(resolved)
-                }
-            }
-        }
-    }
-
-    private fun initCookieOrientationTilt() {
-        CookieTiltController.isGloballyEnabled = userPreferencesRepository.getCachedCookieOrientationTiltSync()
-
-        applicationScope.launch {
-            userPreferencesRepository.cookieOrientationTiltFlow.collect { enabled ->
-                if (userPreferencesRepository.cachedCookieOrientationTilt != enabled) {
-                    userPreferencesRepository.cacheCookieOrientationTiltSync(enabled)
-                }
-                withContext(Dispatchers.Main.immediate) {
-                    CookieTiltController.isGloballyEnabled = enabled
-                }
-            }
-        }
-    }
-
-    private fun initBlurEffects() {
-        HazeBlurController.blurEffects = userPreferencesRepository.getCachedBlurEffectsSync()
-
-        applicationScope.launch {
-            userPreferencesRepository.blurEffectsFlow.collect { enabled ->
-                if (userPreferencesRepository.cachedBlurEffects != enabled) {
-                    userPreferencesRepository.cacheBlurEffectsSync(enabled)
-                }
-                withContext(Dispatchers.Main.immediate) {
-                    HazeBlurController.blurEffects = enabled
                 }
             }
         }
