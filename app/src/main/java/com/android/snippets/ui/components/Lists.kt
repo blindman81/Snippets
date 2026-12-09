@@ -1,6 +1,6 @@
 package com.android.snippets.ui.components
 
-import android.view.HapticFeedbackConstants
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -8,13 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -31,19 +30,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.android.snippets.ui.shapes.CookieShape
-import com.android.snippets.ui.theme.GoogleSansFlexRound
+import com.android.snippets.ui.theme.LocalAppFontFamily
 
 /**
  * Material 3 Expressive Segmented List Item.
- * Features a 9-sided cookie surface container for leading icons and smoothly morphs all corners to 16dp when tapped or held.
+ * Features a circular surface container for leading icons and smoothly morphs all corners to 16dp when tapped or held.
  * Default containerColor is surfaceBright.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -69,9 +67,10 @@ fun ExpressiveSegmentedListItem(
     labelMaxLines: Int = 1,
     subtextMaxLines: Int = 2,
     labelFontWeight: FontWeight = FontWeight.SemiBold,
-    subtextFontWeight: FontWeight? = null
+    subtextFontWeight: FontWeight? = null,
+    labelContent: (@Composable () -> Unit)? = null
 ) {
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
 
     // Segmented list corner shapes: 16dp rounded corners for lists with stable state across recompositions
@@ -115,10 +114,12 @@ fun ExpressiveSegmentedListItem(
         {
             val animatedIconContainerColor by animateColorAsState(
                 targetValue = iconContainerColor,
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "segmented_list_icon_container_color"
             )
             val animatedIconColor by animateColorAsState(
                 targetValue = iconColor,
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "segmented_list_icon_color"
             )
             val iconClickModifier = if (consumeIconClick || onIconClick != null) {
@@ -132,7 +133,7 @@ fun ExpressiveSegmentedListItem(
             }
 
             Surface(
-                shape = CookieShape,
+                shape = CircleShape,
                 color = animatedIconContainerColor,
                 modifier = Modifier
                     .size(44.dp)
@@ -161,7 +162,7 @@ fun ExpressiveSegmentedListItem(
                             text = icon,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
-                                fontFamily = GoogleSansFlexRound,
+                                fontFamily = LocalAppFontFamily.current,
                                 fontSize = if (icon.length > 3) 12.sp else 15.sp
                             ),
                             color = animatedIconColor,
@@ -172,7 +173,7 @@ fun ExpressiveSegmentedListItem(
                             text = icon.toString(),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
-                                fontFamily = GoogleSansFlexRound,
+                                fontFamily = LocalAppFontFamily.current,
                                 fontSize = if (icon.toString().length > 3) 12.sp else 15.sp
                             ),
                             color = animatedIconColor,
@@ -187,25 +188,30 @@ fun ExpressiveSegmentedListItem(
 
     val textContentComposable: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = labelFontWeight,
-                    fontFamily = GoogleSansFlexRound
-                ),
-                maxLines = labelMaxLines,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (labelContent != null) {
+                labelContent()
+            } else {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = labelFontWeight,
+                        fontFamily = LocalAppFontFamily.current
+                    ),
+                    maxLines = labelMaxLines,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             if (hasSubtext) {
                 val subtextColor by animateColorAsState(
                     targetValue = if (selected) selectedContentColor.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                     label = "segmented_list_subtext_color"
                 )
                 val baseSubtextStyle = MaterialTheme.typography.bodyMedium
                 Text(
                     text = subtext.orEmpty(),
                     style = baseSubtextStyle.copy(
-                        fontFamily = GoogleSansFlexRound,
+                        fontFamily = LocalAppFontFamily.current,
                         fontWeight = subtextFontWeight ?: baseSubtextStyle.fontWeight
                     ),
                     color = subtextColor,
@@ -216,9 +222,9 @@ fun ExpressiveSegmentedListItem(
         }
     }
 
-    val onItemClick: () -> Unit = remember(view, onClick) {
+    val onItemClick: () -> Unit = remember(haptic, onClick) {
         {
-            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             onClick?.invoke()
             Unit
         }
@@ -244,5 +250,25 @@ fun ExpressiveSegmentedListItem(
             selectedContentColor = selectedContentColor,
             selectedSupportingContentColor = selectedContentColor
         )
+    )
+}
+
+/**
+ * Left-aligned section header styled for grouped settings, stats, and segmented lists.
+ */
+@Composable
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall.copy(
+            fontFamily = LocalAppFontFamily.current,
+            fontWeight = FontWeight.SemiBold
+        ),
+        color = color,
+        modifier = modifier.fillMaxWidth()
     )
 }
