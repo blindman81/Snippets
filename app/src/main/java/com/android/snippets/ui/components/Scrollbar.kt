@@ -1,10 +1,10 @@
 package com.android.snippets.ui.components
 
 import android.os.SystemClock
-import android.view.HapticFeedbackConstants
+import androidx.core.view.HapticFeedbackConstantsCompat
+import androidx.core.view.ViewCompat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.snippets.ui.theme.LocalHapticFeedbackEnabled
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -60,6 +61,7 @@ fun Scrollbar(
 
     val coroutineScope = rememberCoroutineScope()
     val view = LocalView.current
+    val currentHapticEnabled by rememberUpdatedState(LocalHapticFeedbackEnabled.current)
     var isDragging by remember { mutableStateOf(false) }
     var dragThumbOffsetY by remember { mutableFloatStateOf(0f) }
     var activeThumbHeightPx by remember { mutableFloatStateOf(0f) }
@@ -77,13 +79,13 @@ fun Scrollbar(
 
     val alpha by animateFloatAsState(
         targetValue = if (isVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "scrollbarAlpha"
     )
 
     val thumbColor by animateColorAsState(
         targetValue = if (isDragging) thumbColorActive else thumbColorIdle,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "scrollbarThumbColor"
     )
 
@@ -241,7 +243,9 @@ fun Scrollbar(
                     detectVerticalDragGestures(
                         onDragStart = { offset ->
                             isDragging = true
-                            view.performHapticFeedback(HapticFeedbackConstants.DRAG_START)
+                            if (currentHapticEnabled) {
+                                ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.DRAG_START)
+                            }
                             activeThumbHeightPx = currentUniformThumbHeightPx
                             val maxOffset = (currentTrackHeightPx - activeThumbHeightPx).coerceAtLeast(0f)
                             val currentTop = currentComputedThumbOffsetY
