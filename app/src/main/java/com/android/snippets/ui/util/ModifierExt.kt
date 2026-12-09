@@ -1,15 +1,46 @@
 package com.android.snippets.ui.util
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalHapticFeedback
+
+/**
+ * Combines click and optional long-click handling with standard confirm / long-press haptics.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Modifier.hapticCombinedClickable(
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    indication: Indication? = ripple(color = MaterialTheme.colorScheme.primary)
+): Modifier {
+    val haptic = LocalHapticFeedback.current
+    return combinedClickable(
+        interactionSource = interactionSource,
+        indication = indication,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+            onClick()
+        },
+        onLongClick = onLongClick?.let { longClick ->
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                longClick()
+            }
+        }
+    )
+}
 
 /**
  * A modifier that reports the true bounding box of a rotated element to its parent layout (like FlowRow),
@@ -33,45 +64,5 @@ fun Modifier.rotateWithBounds(degrees: Float): Modifier {
             placeable.placeRelative(x, y)
         }
     }.graphicsLayer { rotationZ = degrees }
-}
-
-/**
- * Applies a smooth vertical fading edge gradient to the content, preventing harsh clipping
- * on scrollable containers and letting content peek through naturally.
- */
-fun Modifier.fadingEdge(
-    top: Dp = 0.dp,
-    bottom: Dp = 0.dp
-): Modifier {
-    if (top <= 0.dp && bottom <= 0.dp) return this
-    return this
-        .graphicsLayer {
-            compositingStrategy = CompositingStrategy.Offscreen
-        }
-        .drawWithContent {
-            drawContent()
-            val topPx = top.toPx()
-            val bottomPx = bottom.toPx()
-            if (topPx > 0f) {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black),
-                        startY = 0f,
-                        endY = topPx
-                    ),
-                    blendMode = BlendMode.DstIn
-                )
-            }
-            if (bottomPx > 0f) {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color.Black, Color.Transparent),
-                        startY = size.height - bottomPx,
-                        endY = size.height
-                    ),
-                    blendMode = BlendMode.DstIn
-                )
-            }
-        }
 }
 
