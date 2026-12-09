@@ -41,6 +41,7 @@ class ReorderBoxesActivity : ComponentActivity() {
                         orderedBoxes = viewModel.orderedBoxes,
                         userBoxes = viewModel.userBoxes,
                         boxIcons = viewModel.boxIcons,
+                        boxNames = viewModel.boxNames,
                         isLoaded = viewModel.isLoaded,
                         onReorderFinished = { newOrder ->
                             viewModel.saveBoxOrder(newOrder)
