@@ -25,9 +25,24 @@ data class DeleteBoxResult(
 
 object BoxManager {
 
-    fun getBoxDisplayName(box: String, userBoxes: List<String>): String {
-        if (box == "Box" || box == "Library") return "Box"
-        if (box == "Box 1" || box == "Favorites") return "Box 1"
+    fun getBoxDisplayName(
+        box: String,
+        userBoxes: List<String>,
+        boxNames: Map<String, String> = emptyMap()
+    ): String {
+        if (box == "Box" || box == "Home") {
+            val customName = boxNames["Box"]?.trim()?.takeIf { it.isNotBlank() }
+                ?: boxNames["Home"]?.trim()?.takeIf { it.isNotBlank() }
+            return customName ?: "Box"
+        }
+        if (box == "Box 1" || box == "Favorites") {
+            val customName = boxNames["Box 1"]?.trim()?.takeIf { it.isNotBlank() }
+                ?: boxNames["Favorites"]?.trim()?.takeIf { it.isNotBlank() }
+            return customName ?: "Box 1"
+        }
+
+        val customName = boxNames[box]?.trim()?.takeIf { it.isNotBlank() }
+        if (customName != null) return customName
 
         val match = Regex("^Box (\\d+)$", RegexOption.IGNORE_CASE).find(box.trim())
         if (match != null) {
@@ -58,10 +73,6 @@ object BoxManager {
         return "Box $index"
     }
 
-    fun generateNewPlaceholderName(userBoxes: List<String>): String {
-        return generateNextBoxName(userBoxes)
-    }
-
     /**
      * Resolves the ordered list of user-reorderable boxes ("Box 1" and all created boxes)
      * by applying the persisted [boxOrder] while keeping newly created boxes appended and
@@ -69,7 +80,7 @@ object BoxManager {
      */
     fun computeOrderedBoxes(boxOrder: List<String>, userBoxes: List<String>): List<String> {
         val validUserBoxes = userBoxes
-            .filter { it != "Box" && it != "Library" && it != "Box 1" && it != "Favorites" }
+            .filter { it != "Box" && it != "Home" && it != "Box 1" && it != "Favorites" }
             .distinct()
         val validUserBoxSet = validUserBoxes.toSet()
 
@@ -106,6 +117,17 @@ object BoxManager {
     ): FinalizeBoxEmojiResult? {
         val cleanEmoji = emoji.trim()
         if (cleanEmoji.isBlank()) return null
+
+        if (box == "Box" || box == "Home") {
+            return FinalizeBoxEmojiResult(
+                finalName = "Box",
+                updatedBoxes = userBoxes.filter { it != "Box" && it != "Home" && it != "Box 1" && it != "Favorites" },
+                updatedIcons = (boxIcons - "Home") + ("Box" to cleanEmoji),
+                updatedPhotos = photos,
+                photosChanged = false,
+                oldIndex = -1
+            )
+        }
 
         if (box == "Box 1" || box == "Favorites") {
             return FinalizeBoxEmojiResult(
@@ -236,7 +258,11 @@ object BoxManager {
 
     fun hasBoxEmoji(box: String, boxIcons: Map<String, String>): Boolean {
         if (box == "Box 1" || box == "Favorites") return true
-        val iconName = boxIcons[box] ?: return false
+        val iconName = if (box == "Box" || box == "Home") {
+            boxIcons["Box"] ?: boxIcons["Home"] ?: return false
+        } else {
+            boxIcons[box] ?: return false
+        }
         return iconName.isNotBlank() && iconName.none { it in 'a'..'z' || it in 'A'..'Z' }
     }
 
@@ -256,8 +282,11 @@ object BoxManager {
             return if (custom != null && custom.isNotBlank() && custom != "Box 1" && custom != "Favorites" && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else "❤️"
         }
 
-        val iconName = if (box == editingBoxEmoji && editingEmojiPreview != null) {
+        val normalizedBox = if (box == "Home") "Box" else box
+        val iconName = if ((normalizedBox == editingBoxEmoji || (normalizedBox == "Box" && editingBoxEmoji == "Home")) && editingEmojiPreview != null) {
             editingEmojiPreview
+        } else if (normalizedBox == "Box") {
+            boxIcons["Box"] ?: boxIcons["Home"] ?: ""
         } else {
             boxIcons[box] ?: ""
         }
