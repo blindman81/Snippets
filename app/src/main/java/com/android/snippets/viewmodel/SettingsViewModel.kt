@@ -17,8 +17,6 @@ import androidx.lifecycle.viewModelScope
 import com.android.snippets.SnippetsApplication
 import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.ui.theme.applyApplicationNightMode
-import com.android.snippets.ui.util.CookieTiltController
-import com.android.snippets.ui.util.HazeBlurController
 import com.android.snippets.logic.AutoBackupWorker
 import com.android.snippets.logic.ExportBackupWorker
 import com.android.snippets.logic.RestoreBackupWorker
@@ -39,19 +37,19 @@ class SettingsViewModel @Inject constructor(
         private set
     var useDynamicColors by mutableStateOf(true)
         private set
+    var useSystemFont by mutableStateOf(userPreferencesRepository.getCachedUseSystemFontSync())
+        private set
+    var hapticFeedbackEnabled by mutableStateOf(true)
+        private set
     var expandLabelIcon by mutableStateOf(false)
         private set
     var expandCalendarIcon by mutableStateOf(false)
         private set
     var expandLocationIcon by mutableStateOf(false)
         private set
-    var showSnippetPhotoCount by mutableStateOf(false)
-        private set
-    var cookieOrientationTilt by mutableStateOf(userPreferencesRepository.cachedCookieOrientationTilt ?: true)
-        private set
-    var blurEffects by mutableStateOf(userPreferencesRepository.cachedBlurEffects ?: false)
-        private set
     var showAddSnippetButton by mutableStateOf(false)
+        private set
+    var hideNavigationBarOnScroll by mutableStateOf(false)
         private set
     var autoBackupSchedule by mutableStateOf(AutoBackupWorker.SCHEDULE_DISABLED)
         private set
@@ -75,6 +73,12 @@ class SettingsViewModel @Inject constructor(
                     if (useDynamicColors != prefs.useDynamicColors) {
                         useDynamicColors = prefs.useDynamicColors
                     }
+                    if (useSystemFont != prefs.useSystemFont) {
+                        useSystemFont = prefs.useSystemFont
+                    }
+                    if (hapticFeedbackEnabled != prefs.hapticFeedbackEnabled) {
+                        hapticFeedbackEnabled = prefs.hapticFeedbackEnabled
+                    }
                     if (expandLabelIcon != prefs.expandLabelIcon) {
                         expandLabelIcon = prefs.expandLabelIcon
                     }
@@ -84,17 +88,11 @@ class SettingsViewModel @Inject constructor(
                     if (expandLocationIcon != prefs.expandLocationIcon) {
                         expandLocationIcon = prefs.expandLocationIcon
                     }
-                    if (showSnippetPhotoCount != prefs.showSnippetPhotoCount) {
-                        showSnippetPhotoCount = prefs.showSnippetPhotoCount
-                    }
-                    if (cookieOrientationTilt != prefs.cookieOrientationTilt) {
-                        cookieOrientationTilt = prefs.cookieOrientationTilt
-                    }
-                    if (blurEffects != prefs.blurEffects) {
-                        blurEffects = prefs.blurEffects
-                    }
                     if (showAddSnippetButton != prefs.showAddSnippetButton) {
                         showAddSnippetButton = prefs.showAddSnippetButton
+                    }
+                    if (hideNavigationBarOnScroll != prefs.hideNavigationBarOnScroll) {
+                        hideNavigationBarOnScroll = prefs.hideNavigationBarOnScroll
                     }
                     val normalizedSchedule = AutoBackupWorker.normalizeSchedule(prefs.autoBackupSchedule)
                     if (autoBackupSchedule != normalizedSchedule) {
@@ -111,6 +109,23 @@ class SettingsViewModel @Inject constructor(
         applyApplicationNightMode(getApplication(), pref)
         persistenceScope.launch(Dispatchers.IO) {
             userPreferencesRepository.updateThemePreference(pref.name)
+        }
+    }
+
+    fun updateUseSystemFont(useSystem: Boolean) {
+        if (useSystemFont == useSystem) return
+        useSystemFont = useSystem
+        userPreferencesRepository.cacheUseSystemFontSync(useSystem)
+        persistenceScope.launch(Dispatchers.IO) {
+            userPreferencesRepository.updateUseSystemFont(useSystem)
+        }
+    }
+
+    fun updateHapticFeedbackEnabled(enabled: Boolean) {
+        if (hapticFeedbackEnabled == enabled) return
+        hapticFeedbackEnabled = enabled
+        persistenceScope.launch(Dispatchers.IO) {
+            userPreferencesRepository.updateHapticFeedbackEnabled(enabled)
         }
     }
 
@@ -138,39 +153,19 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun updateShowSnippetPhotoCount(show: Boolean) {
-        if (showSnippetPhotoCount == show) return
-        showSnippetPhotoCount = show
-        persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateShowSnippetPhotoCount(show)
-        }
-    }
-
-    fun updateCookieOrientationTilt(enabled: Boolean) {
-        if (cookieOrientationTilt == enabled) return
-        cookieOrientationTilt = enabled
-        userPreferencesRepository.cacheCookieOrientationTiltSync(enabled)
-        CookieTiltController.isGloballyEnabled = enabled
-        persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateCookieOrientationTilt(enabled)
-        }
-    }
-
-    fun updateBlurEffects(enabled: Boolean) {
-        if (blurEffects == enabled) return
-        blurEffects = enabled
-        userPreferencesRepository.cacheBlurEffectsSync(enabled)
-        HazeBlurController.blurEffects = enabled
-        persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateBlurEffects(enabled)
-        }
-    }
-
     fun updateShowAddSnippetButton(show: Boolean) {
         if (showAddSnippetButton == show) return
         showAddSnippetButton = show
         persistenceScope.launch(Dispatchers.IO) {
             userPreferencesRepository.updateShowAddSnippetButton(show)
+        }
+    }
+
+    fun updateHideNavigationBarOnScroll(hide: Boolean) {
+        if (hideNavigationBarOnScroll == hide) return
+        hideNavigationBarOnScroll = hide
+        persistenceScope.launch(Dispatchers.IO) {
+            userPreferencesRepository.updateHideNavigationBarOnScroll(hide)
         }
     }
 
@@ -219,6 +214,4 @@ class SettingsViewModel @Inject constructor(
             request
         )
     }
-
-    fun importBackupFromFile(context: Context, uri: Uri) = restoreBackupFromFile(context, uri)
 }
