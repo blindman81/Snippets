@@ -1,35 +1,20 @@
 package com.android.snippets.ui.components
 
-import android.view.View
-import android.view.HapticFeedbackConstants
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import com.android.snippets.ui.EmptyFilterState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +27,7 @@ import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.android.snippets.viewmodel.SnippetSortType
 import com.android.snippets.ui.theme.getSnippetTextStyle
+import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 
 private sealed interface SnippetListEntry {
     val key: String
@@ -69,15 +55,28 @@ fun FilterSnippetContent(
     showSort: Boolean = true,
     lazyListState: LazyListState? = null,
     selectedTabIndex: Int = 0,
+    topPadding: Dp = 0.dp,
+    bottomPadding: Dp = 0.dp,
+    topHeader: (@Composable () -> Unit)? = null,
+    onSnippetClick: ((String) -> Unit)? = null,
     uiState: SnippetsUiState = viewModel.uiState.collectAsStateWithLifecycle().value
 ) {
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val internalListState = rememberLazyListState()
     val effectiveListState = lazyListState ?: internalListState
+    val overscrollEffect = rememberSpringVerticalOverscrollEffect(effectiveListState)
+    var previousSortType by remember { mutableStateOf(uiState.snippetSortType) }
 
-    val photosInTab = remember(uiState.photos, uiState.filteringCategory) {
-        val cat = uiState.filteringCategory ?: "Library"
-        PhotoSearchHelper.filterPhotosByTab(uiState.photos, cat)
+    LaunchedEffect(uiState.snippetSortType) {
+        if (previousSortType != uiState.snippetSortType) {
+            previousSortType = uiState.snippetSortType
+            effectiveListState.scrollToItem(0)
+        }
+    }
+
+    val photosInTab = remember(uiState.photos, uiState.filteringCategory, uiState.boxIcons) {
+        val cat = uiState.filteringCategory ?: "Box"
+        PhotoSearchHelper.filterPhotosByTab(uiState.photos, cat, uiState.boxIcons)
     }
 
     val allSnippets = remember(photosInTab) {
@@ -86,24 +85,6 @@ fun FilterSnippetContent(
             set.addAll(photo.snippets)
         }
         set.toList()
-    }
-
-    val snippetPhotoCounts = remember(photosInTab, allSnippets) {
-        val counts = HashMap<String, Int>(allSnippets.size)
-        for (s in allSnippets) {
-            counts[s] = 0
-        }
-        val canonicalMap = allSnippets.associateBy { it.lowercase() }
-        for (photo in photosInTab) {
-            val seenInPhoto = HashSet<String>()
-            for (s in photo.snippets) {
-                val canon = canonicalMap[s.lowercase()] ?: s
-                if (seenInPhoto.add(canon)) {
-                    counts[canon] = (counts[canon] ?: 0) + 1
-                }
-            }
-        }
-        counts
     }
 
     val snippetCreationDates = remember(uiState.photos, uiState.snippetFirstSeenTimes, allSnippets) {
@@ -190,7 +171,8 @@ fun FilterSnippetContent(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .heightIn(min = 180.dp),
+                .heightIn(min = 180.dp)
+                .padding(top = topPadding, bottom = bottomPadding),
             contentAlignment = Alignment.Center
         ) {
             CircularProgressIndicator(
@@ -200,54 +182,51 @@ fun FilterSnippetContent(
             )
         }
     } else if (isListEmpty) {
-        EmptyFilterState(modifier = modifier)
+        if (topHeader != null) {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(top = topPadding)
+            ) {
+                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    topHeader()
+                }
+                EmptyFilterState(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(bottom = bottomPadding)
+                )
+            }
+        } else {
+            EmptyFilterState(modifier = modifier.padding(top = topPadding, bottom = bottomPadding))
+        }
     } else {
         val density = LocalDensity.current
         val containerWidthPx = LocalWindowInfo.current.containerSize.width
         val maxContentWidth = if (containerWidthPx > 0) {
-            (with(density) { containerWidthPx.toDp() } - 48.dp).coerceAtLeast(180.dp)
+            (with(density) { containerWidthPx.toDp() } - 32.dp).coerceAtLeast(180.dp)
         } else {
             360.dp
         }
         val textMeasurer = rememberTextMeasurer(cacheSize = 256)
         val chipTextStyle = getSnippetTextStyle(
             MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = com.android.snippets.ui.theme.GoogleSansFlexRound,
+                fontFamily = com.android.snippets.ui.theme.LocalAppFontFamily.current,
                 fontWeight = FontWeight.SemiBold
             )
-        )
-        val badgeTextStyle = MaterialTheme.typography.labelSmall.copy(
-            fontFamily = com.android.snippets.ui.theme.GoogleSansFlexRound,
-            fontWeight = FontWeight.Bold
-        )
-        val alwaysShowPhotoCount = uiState.showSnippetPhotoCount
-        val chipColors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
-        )
-        val unselectedBorder = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = false,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
-            selectedBorderColor = Color.Transparent
-        )
-        val selectedBorder = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = true,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
-            selectedBorderColor = Color.Transparent
         )
         val selectedFilterSet = remember(uiState.selectedFilterSnippets) {
             uiState.selectedFilterSnippets.mapTo(HashSet(uiState.selectedFilterSnippets.size)) { it.lowercase() }
         }
-        val onToggleSnippet = remember(viewModel, view) {
+        val onToggleSnippet = remember(viewModel, haptic, onSnippetClick) {
             { snippet: String ->
-                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                viewModel.toggleFilterSnippet(snippet)
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                if (onSnippetClick != null) {
+                    onSnippetClick(snippet)
+                } else {
+                    viewModel.toggleFilterSnippet(snippet)
+                }
             }
         }
 
@@ -258,9 +237,6 @@ fun FilterSnippetContent(
             sortedGroupedSnippets,
             maxContentWidth,
             chipTextStyle,
-            badgeTextStyle,
-            alwaysShowPhotoCount,
-            if (alwaysShowPhotoCount) snippetPhotoCounts else null,
             density
         ) {
             val sections: List<Pair<String, List<String>>> = if (uiState.snippetSortType == SnippetSortType.AZ) {
@@ -282,9 +258,9 @@ fun FilterSnippetContent(
             }
 
             val chipGap = 12.dp
-            val chipExtraWidth = 28.dp
+            val chipExtraWidth = 34.dp
             val list = ArrayList<SnippetListEntry>(sections.size * 3)
-            val prefix = if (uiState.snippetSortType == SnippetSortType.AZ) "az" else "grp"
+            val prefix = uiState.snippetSortType.name.lowercase()
 
             sections.forEachIndexed { sectionIndex, (title, snippetsInGroup) ->
                 if (snippetsInGroup.isEmpty()) return@forEachIndexed
@@ -304,19 +280,12 @@ fun FilterSnippetContent(
                     val textWidthDp = with(density) {
                         textMeasurer.measure(snippet, chipTextStyle).size.width.toDp()
                     }
-                    val count = snippetPhotoCounts[snippet] ?: 0
-                    val badgeExtraWidth = if (alwaysShowPhotoCount && count > 0) {
-                        val badgeTextWidthDp = with(density) {
-                            textMeasurer.measure(count.toString(), badgeTextStyle).size.width.toDp()
-                        }
-                        6.dp + 12.dp + badgeTextWidthDp
-                    } else {
-                        0.dp
-                    }
-                    val chipWidth = textWidthDp + chipExtraWidth + badgeExtraWidth
+                    val chipWidth = textWidthDp + chipExtraWidth
                     val neededWidth = if (currentRow.isEmpty()) chipWidth else chipGap + chipWidth
 
-                    if (currentRow.isNotEmpty() && (currentRow.size >= 4 || currentWidth + neededWidth > maxContentWidth)) {
+                    if (currentRow.isNotEmpty() &&
+                        (currentRow.size >= 4 || currentWidth + neededWidth > maxContentWidth)
+                    ) {
                         rows.add(currentRow)
                         currentRow = mutableListOf(snippet)
                         currentWidth = chipWidth
@@ -344,10 +313,16 @@ fun FilterSnippetContent(
 
         LazyColumn(
             state = effectiveListState,
+            overscrollEffect = overscrollEffect,
             cacheWindow = LazyLayoutCacheWindow(ahead = 320.dp, behind = 160.dp, isNonScrollCachingEnabled = true),
             modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 8.dp)
         ) {
+            if (topHeader != null) {
+                item(key = "top_header", contentType = "top_header") {
+                    topHeader()
+                }
+            }
             itemsIndexed(
                 items = entries,
                 key = { _, entry -> entry.key },
@@ -360,13 +335,8 @@ fun FilterSnippetContent(
             ) { _, entry ->
                 when (entry) {
                     is SnippetListEntry.Header -> {
-                        Text(
-                            text = entry.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = com.android.snippets.ui.theme.GoogleSansFlexRound,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = MaterialTheme.colorScheme.primary,
+                        SectionHeader(
+                            title = entry.title,
                             modifier = Modifier.padding(top = if (entry.isFirst) 4.dp else 16.dp, bottom = 8.dp)
                         )
                     }
@@ -380,19 +350,15 @@ fun FilterSnippetContent(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             entry.snippets.forEach { snippet ->
-                                val isSelected = selectedFilterSet.contains(snippet.lowercase())
-                                val count = snippetPhotoCounts[snippet] ?: 0
-                                SnippetFilterChip(
-                                    snippet = snippet,
-                                    isSelected = isSelected,
-                                    count = count,
-                                    alwaysShowPhotoCount = alwaysShowPhotoCount,
-                                    textStyle = chipTextStyle,
-                                    badgeTextStyle = badgeTextStyle,
-                                    colors = chipColors,
-                                    border = if (isSelected) selectedBorder else unselectedBorder,
-                                    onToggle = onToggleSnippet
-                                )
+                                key(snippet) {
+                                    val isSelected = selectedFilterSet.contains(snippet.lowercase())
+                                    SnippetFilterChip(
+                                        snippet = snippet,
+                                        isSelected = isSelected,
+                                        textStyle = chipTextStyle,
+                                        onToggle = onToggleSnippet
+                                    )
+                                }
                             }
                         }
                     }
@@ -400,143 +366,31 @@ fun FilterSnippetContent(
             }
             item(key = "bottom_spacer", contentType = "spacer") {
                 Spacer(modifier = Modifier.navigationBarsPadding())
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp + bottomPadding))
             }
         }
     }
 }
 
-private val ChipExpandEnterTransition = expandHorizontally(
-    animationSpec = spring(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
-    ),
-    expandFrom = Alignment.Start
-) + fadeIn(
-    animationSpec = spring(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
-    )
-)
-
 @Composable
 private fun SnippetFilterChip(
     snippet: String,
     isSelected: Boolean,
-    count: Int,
-    alwaysShowPhotoCount: Boolean,
     textStyle: TextStyle,
-    badgeTextStyle: TextStyle,
-    colors: SelectableChipColors,
-    border: BorderStroke?,
     onToggle: (String) -> Unit
 ) {
-    val initialCheckVisible = remember { isSelected }
-    val initialBadgeVisible = remember { isSelected && count > 0 }
-    var hasEverBeenSelected by remember { mutableStateOf(isSelected) }
-    if (isSelected && !hasEverBeenSelected) {
-        hasEverBeenSelected = true
-    }
-
     FilterChip(
         selected = isSelected,
         onClick = { onToggle(snippet) },
         label = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (hasEverBeenSelected) {
-                    val checkVisibleState = remember {
-                        MutableTransitionState(initialCheckVisible)
-                    }
-                    checkVisibleState.targetState = isSelected
-                    AnimatedVisibility(
-                        visibleState = checkVisibleState,
-                        enter = ChipExpandEnterTransition,
-                        exit = ExitTransition.None
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = "Selected",
-                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                tint = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
-                    }
-                }
-                Text(
-                    text = snippet,
-                    style = textStyle,
-                    maxLines = 1
-                )
-                if (alwaysShowPhotoCount) {
-                    if (count > 0) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        SnippetCountBadge(
-                            count = count,
-                            isSelected = isSelected,
-                            textStyle = badgeTextStyle
-                        )
-                    }
-                } else if (hasEverBeenSelected) {
-                    val badgeVisible = isSelected && count > 0
-                    val badgeVisibleState = remember {
-                        MutableTransitionState(initialBadgeVisible)
-                    }
-                    badgeVisibleState.targetState = badgeVisible
-                    AnimatedVisibility(
-                        visibleState = badgeVisibleState,
-                        enter = ChipExpandEnterTransition,
-                        exit = ExitTransition.None
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            SnippetCountBadge(
-                                count = count,
-                                isSelected = true,
-                                textStyle = badgeTextStyle
-                            )
-                        }
-                    }
-                }
-            }
+            Text(
+                text = snippet,
+                style = textStyle,
+                maxLines = 1,
+                softWrap = false
+            )
         },
         leadingIcon = null,
-        shape = RoundedCornerShape(8.dp),
-        colors = colors,
-        border = border
+        shape = RoundedCornerShape(8.dp)
     )
-}
-
-@Composable
-private fun SnippetCountBadge(
-    count: Int,
-    isSelected: Boolean,
-    textStyle: TextStyle
-) {
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
-    }
-    val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Box(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(containerColor)
-            .padding(horizontal = 6.dp, vertical = 1.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = count.toString(),
-            style = textStyle,
-            color = contentColor
-        )
-    }
 }
