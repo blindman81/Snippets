@@ -9,7 +9,7 @@ import java.util.Calendar
 
 /**
  * Immutable UI State for Snippets following Google's Unidirectional Data Flow (UDF) pattern.
- * Encapsulates the entire presentation state of the library and main screens.
+ * Encapsulates the entire presentation state of the home and main screens.
  */
 data class SnippetsUiState(
     val photos: List<Photo> = emptyList(),
@@ -17,11 +17,14 @@ data class SnippetsUiState(
     val userBoxes: List<String> = emptyList(),
     val boxOrder: List<String> = emptyList(),
     val boxIcons: Map<String, String> = emptyMap(),
-    val libraryCurrentTab: String = "Box",
+    val boxNames: Map<String, String> = emptyMap(),
+    val homeCurrentTab: String = "Box",
     val activePhotoId: String? = null,
+    val activePhotoTab: String? = null,
     val searchQuery: String = "",
     val selectedFilterSnippets: List<String> = emptyList(),
     val selectedPhotoIds: Set<String> = emptySet(),
+    val selectionTab: String? = null,
     val forceSelectionMode: Boolean = false,
     val isBusy: Boolean = false,
     val isAddingPhotos: Boolean = false,
@@ -59,10 +62,10 @@ data class SnippetsUiState(
     val requestNotificationPermission: Boolean = false,
     val pendingFavoriteIntent: Boolean = false,
     val pendingAddPhotoIntentToken: Long = 0L,
+    val pendingSearchIntentToken: Long = 0L,
     val locationNameMap: Map<String, String> = emptyMap(),
     val allUniqueLocations: List<String> = emptyList(),
-    val allUniqueSnippets: List<String> = emptyList(),
-    val showSnippetPhotoCount: Boolean = false
+    val allUniqueSnippets: List<String> = emptyList()
 ) {
 
     val isSelectionMode: Boolean
@@ -78,12 +81,6 @@ data class SnippetsUiState(
     val isFiltering: Boolean
         get() = selectedFilterSnippets.isNotEmpty()
 
-    val activePhoto: Photo?
-        get() = photos.find { it.id == activePhotoId }
-
-    val isAllSelectedFavorited: Boolean
-        get() = selectedPhotoIds.isNotEmpty() && selectedPhotoIds.all { id -> photos.find { it.id == id }?.isFavorite == true }
-
     val parsedSearchQuery: ParsedSearchQuery by lazy(LazyThreadSafetyMode.PUBLICATION) {
         SearchQueryParser.parseSearchQuery(searchQuery)
     }
@@ -91,15 +88,12 @@ data class SnippetsUiState(
     val currentSearchSortType: PhotoSortType?
         get() = parsedSearchQuery.directives.lastOrNull()?.sortType
 
-    val effectivePhotoSortType: PhotoSortType
-        get() = currentSearchSortType ?: photoSortType
-
     fun getEffectivePhotoSortTypeFor(tab: String): PhotoSortType {
-        return currentSearchSortType ?: if (tab == "Box" || tab == "Library") photoSortType else boxPhotoSortTypes[tab] ?: PhotoSortType.DateNewest
+        return currentSearchSortType ?: if (tab == "Box" || tab == "Home") photoSortType else boxPhotoSortTypes[tab] ?: PhotoSortType.DateNewest
     }
 
-    fun getFilteredPhotosForTab(tab: String): List<Photo> {
-        val parsed = parsedSearchQuery
+    fun getFilteredPhotosForTab(tab: String, includeSearchQuery: Boolean = true): List<Photo> {
+        val parsed = if (includeSearchQuery) parsedSearchQuery else ParsedSearchQuery(emptyList(), emptyList())
         val hasSearchCriteria = parsed.textTokens.isNotEmpty() || parsed.directives.isNotEmpty()
         val baseList = com.android.snippets.logic.PhotoSearchHelper.filterPhotos(
             photos = photos,
@@ -107,7 +101,9 @@ data class SnippetsUiState(
             selectedFilterSnippets = selectedFilterSnippets,
             locationNameMap = locationNameMap,
             tab = tab,
-            boxIcons = boxIcons
+            boxIcons = boxIcons,
+            boxNames = boxNames,
+            userBoxes = userBoxes
         )
         val effectiveSort = getEffectivePhotoSortTypeFor(tab)
         return if (!hasSearchCriteria && selectedFilterSnippets.isEmpty() && effectiveSort == PhotoSortType.DateNewest) {
@@ -117,7 +113,7 @@ data class SnippetsUiState(
         }
     }
 
-    val filteredPhotos: List<Photo> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        getFilteredPhotosForTab("Box")
+    val homePhotos: List<Photo> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        getFilteredPhotosForTab("Box", includeSearchQuery = false)
     }
 }
