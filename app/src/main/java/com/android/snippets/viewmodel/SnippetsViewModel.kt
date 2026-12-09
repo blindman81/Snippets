@@ -11,7 +11,6 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import com.android.snippets.service.AddPhotoTileService
 import com.ln.android.snippets.R
-import android.provider.MediaStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,7 +21,6 @@ import com.android.snippets.ui.util.PhotoCardExporter
 import com.android.snippets.model.Photo
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.io.File
 import java.util.Calendar
 import java.util.Locale
 import java.text.SimpleDateFormat
@@ -54,9 +52,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.ui.graphics.vector.ImageVector
 
 typealias SnippetSortType = com.android.snippets.model.SnippetSortType
 typealias PhotoSortType = com.android.snippets.model.PhotoSortType
@@ -140,10 +135,6 @@ class SnippetsViewModel @Inject constructor(
         }
     )
     val uiState: StateFlow<SnippetsUiState> = _uiState.asStateFlow()
-
-    fun updateUiState(transform: (SnippetsUiState) -> SnippetsUiState) {
-        _uiState.update(transform)
-    }
 
     var photos: List<Photo>
         get() = _uiState.value.photos
@@ -255,13 +246,20 @@ class SnippetsViewModel @Inject constructor(
         get() = _uiState.value.userBoxes
         private set(value) { _uiState.update { it.copy(userBoxes = value) } }
 
-    var libraryCurrentTab: String
-        get() = _uiState.value.libraryCurrentTab
-        set(value) { _uiState.update { it.copy(libraryCurrentTab = value) } }
+    var homeCurrentTab: String
+        get() = _uiState.value.homeCurrentTab
+        set(value) { _uiState.update { it.copy(homeCurrentTab = value) } }
 
     var activePhotoId: String?
         get() = _uiState.value.activePhotoId
-        set(value) { _uiState.update { it.copy(activePhotoId = value) } }
+        set(value) {
+            _uiState.update {
+                it.copy(
+                    activePhotoId = value,
+                    activePhotoTab = if (value == null) null else it.activePhotoTab
+                )
+            }
+        }
 
     var searchQuery: String
         get() = _uiState.value.searchQuery
@@ -321,17 +319,6 @@ class SnippetsViewModel @Inject constructor(
         saveFilterState()
     }
 
-    fun clearFilterSnippets() {
-        val hadFilters = _uiState.value.selectedFilterSnippets.isNotEmpty()
-        _uiState.update {
-            it.copy(
-                selectedFilterSnippets = emptyList(),
-                scrollToTopTrigger = if (hadFilters) System.currentTimeMillis() else it.scrollToTopTrigger
-            )
-        }
-        saveFilterState()
-    }
-
     fun getMatchingSnippetsCount(photo: Photo): Int =
         com.android.snippets.logic.SnippetManager.getMatchingSnippetsCount(photo, _uiState.value.selectedFilterSnippets)
 
@@ -350,6 +337,10 @@ class SnippetsViewModel @Inject constructor(
     var boxIcons: Map<String, String>
         get() = _uiState.value.boxIcons
         set(value) { _uiState.update { it.copy(boxIcons = value) } }
+
+    var boxNames: Map<String, String>
+        get() = _uiState.value.boxNames
+        private set(value) { _uiState.update { it.copy(boxNames = value) } }
 
     var snippetFirstSeenTimes: Map<String, Long>
         get() = _uiState.value.snippetFirstSeenTimes
@@ -444,8 +435,8 @@ class SnippetsViewModel @Inject constructor(
             saveBoxOrder(updatedOrder)
         }
         saveCollections()
-        libraryCurrentTab = newName
-        navigateLibrary()
+        homeCurrentTab = newName
+        navigateHome()
         return newName
     }
 
@@ -459,11 +450,60 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
+    @Volatile
+    private var pendingBoxNameSaves = 0
+
+    @Volatile
+    private var pendingHomeBoxIconSaves = 0
+
+    fun renameBox(box: String, newName: String?) {
+        val normalizedBox = when (box) {
+            "Home" -> "Box"
+            "Favorites" -> "Box 1"
+            else -> box
+        }
+        if (normalizedBox != "Box" && normalizedBox != "Box 1" && !userBoxes.contains(normalizedBox)) return
+
+        val trimmed = newName?.trim()?.take(15)?.takeIf { it.isNotBlank() }
+        val updatedNames = _uiState.value.boxNames.toMutableMap()
+        if (normalizedBox == "Box") {
+            updatedNames.remove("Home")
+        } else if (normalizedBox == "Box 1") {
+            updatedNames.remove("Favorites")
+        }
+        if (trimmed != null) {
+            updatedNames[normalizedBox] = trimmed
+        } else {
+            updatedNames.remove(normalizedBox)
+        }
+        boxNames = updatedNames
+        saveBoxNames(updatedNames)
+    }
+
+    private fun saveBoxNames(names: Map<String, String>) {
+        pendingBoxNameSaves++
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                userPreferencesRepository.updateBoxNamesJson(json.encodeToString(names))
+                BackupManager(getApplication()).dataChanged()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    pendingBoxNameSaves = (pendingBoxNameSaves - 1).coerceAtLeast(0)
+                }
+            }
+        }
+    }
+
     fun startEditingBoxEmoji(box: String) {
         editingBoxEmoji = box
         editingEmojiPreview = if (box == "Box 1" || box == "Favorites") {
             val custom = boxIcons["Box 1"] ?: boxIcons["Favorites"]
             if (custom != null && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else "❤️"
+        } else if (box == "Box" || box == "Home") {
+            val custom = boxIcons["Box"] ?: boxIcons["Home"]
+            if (custom != null && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else ""
         } else {
             val custom = boxIcons[box]
             if (custom != null && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else ""
@@ -501,8 +541,15 @@ class SnippetsViewModel @Inject constructor(
         boxIcons = result.updatedIcons
         val finalName = result.finalName
         val oldIndex = result.oldIndex
+        if (box != finalName && boxNames.containsKey(box)) {
+            val updatedNames = boxNames - box
+            boxNames = updatedNames
+            saveBoxNames(updatedNames)
+        }
 
-        if (finalName != "Box 1" && finalName != "Favorites") {
+        if (finalName == "Box") {
+            saveHomeBoxIcon(result.updatedIcons["Box"] ?: emoji.trim())
+        } else if (finalName != "Box 1" && finalName != "Favorites") {
             viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 storageMutex.withLock {
                     try {
@@ -529,13 +576,31 @@ class SnippetsViewModel @Inject constructor(
             savePhotos()
         }
 
-        if (libraryCurrentTab == box) {
-            libraryCurrentTab = finalName
+        if (homeCurrentTab == box) {
+            homeCurrentTab = finalName
         }
 
-        saveCollections()
+        if (finalName != "Box") {
+            saveCollections()
+        }
         editingBoxEmoji = null
         editingEmojiPreview = null
+    }
+
+    private fun saveHomeBoxIcon(icon: String) {
+        pendingHomeBoxIconSaves++
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                userPreferencesRepository.updateHomeBoxIcon(icon)
+                BackupManager(getApplication()).dataChanged()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    pendingHomeBoxIconSaves = (pendingHomeBoxIconSaves - 1).coerceAtLeast(0)
+                }
+            }
+        }
     }
 
     fun cancelEditingBoxEmoji() {
@@ -580,14 +645,15 @@ class SnippetsViewModel @Inject constructor(
             it.copy(
                 pendingBoxAssignment = box,
                 selectedPhotoIds = emptySet(),
-                libraryCurrentTab = "Box"
+                selectionTab = null,
+                homeCurrentTab = "Box"
             )
         }
     }
 
     fun startBoxRemoval(box: String) {
         _uiState.update {
-            it.copy(pendingBoxRemoval = box, selectedPhotoIds = emptySet())
+            it.copy(pendingBoxRemoval = box, selectedPhotoIds = emptySet(), selectionTab = null)
         }
     }
 
@@ -597,24 +663,25 @@ class SnippetsViewModel @Inject constructor(
             photos = com.android.snippets.logic.BoxManager.assignPhotosToBox(photos, selectedPhotoIds, box)
             savePhotos()
             
-            val boxDisplayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(box, userBoxes)
-            val message = if (box == "Box 1" || box == "Favorites") "Added to Box 1" else if (box == "Box" || box == "Library") "Added to Box" else "Added to $boxDisplayName"
+            val boxDisplayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(box, userBoxes, boxNames)
+            val message = "Added to $boxDisplayName"
             showSnackbar(
                 message = message,
                 actionLabel = "View",
                 onAction = {
-                    libraryCurrentTab = box
-                    navigateLibrary()
+                    homeCurrentTab = box
+                    navigateHome()
                 }
             )
         }
         _uiState.update {
             it.copy(
                 pendingBoxAssignment = null,
-                selectedPhotoIds = emptySet()
+                selectedPhotoIds = emptySet(),
+                selectionTab = null
             )
         }
-        navigateLibrary()
+        navigateHome()
     }
 
     fun confirmBoxRemoval() {
@@ -623,18 +690,19 @@ class SnippetsViewModel @Inject constructor(
             photos = com.android.snippets.logic.BoxManager.removePhotosFromBox(photos, selectedPhotoIds, box)
             savePhotos()
             
-            val boxDisplayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(box, userBoxes)
-            val message = if (box == "Box 1" || box == "Favorites") "Removed from Box 1" else if (box == "Box" || box == "Library") "Removed from Box" else "Removed from $boxDisplayName"
+            val boxDisplayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(box, userBoxes, boxNames)
+            val message = "Removed from $boxDisplayName"
             showSnackbar(message = message)
         }
         _uiState.update {
             it.copy(
                 pendingBoxRemoval = null,
                 selectedPhotoIds = emptySet(),
-                libraryCurrentTab = box
+                selectionTab = null,
+                homeCurrentTab = box
             )
         }
-        navigateLibrary()
+        navigateHome()
     }
 
     var showBulkAddToBoxDialog: Boolean
@@ -680,26 +748,6 @@ class SnippetsViewModel @Inject constructor(
             saveFilterState()
         }
 
-    fun getPhotoSortTypeFor(tabName: String): PhotoSortType {
-        currentSearchSortType?.let { return it }
-        if (tabName == "Box" || tabName == "Library") return _uiState.value.photoSortType
-        return _uiState.value.boxPhotoSortTypes[tabName] ?: PhotoSortType.DateNewest
-    }
-
-    fun setPhotoSortTypeFor(tabName: String, sortType: PhotoSortType) {
-        if (tabName == "Box" || tabName == "Library") {
-            _uiState.update { it.copy(photoSortType = sortType, scrollToTopTrigger = System.currentTimeMillis()) }
-        } else {
-            _uiState.update {
-                it.copy(
-                    boxPhotoSortTypes = it.boxPhotoSortTypes + (tabName to sortType),
-                    scrollToTopTrigger = System.currentTimeMillis()
-                )
-            }
-        }
-        saveFilterState()
-    }
-
     fun sortPhotos(baseList: List<Photo>, sort: PhotoSortType): List<Photo> =
         com.android.snippets.logic.PhotoSearchHelper.sortPhotos(baseList, sort)
 
@@ -711,11 +759,17 @@ class SnippetsViewModel @Inject constructor(
         get() = _uiState.value.pendingAddPhotoIntentToken
         set(value) { _uiState.update { it.copy(pendingAddPhotoIntentToken = value) } }
 
+    var pendingSearchIntentToken: Long
+        get() = _uiState.value.pendingSearchIntentToken
+        set(value) { _uiState.update { it.copy(pendingSearchIntentToken = value) } }
+
     private val storageMutex = Mutex()
 
     private data class UiPrefsSlice(
         val collectionPhotoSortTypesJson: String,
         val boxOrderJson: String,
+        val boxNamesJson: String,
+        val homeBoxIcon: String,
         val snippetSortType: String,
         val hasPromptedNotificationPermission: Boolean,
         val hasRequestedTileService: Boolean,
@@ -723,8 +777,14 @@ class SnippetsViewModel @Inject constructor(
         val lastSeenMonthlyRecapPeriod: String,
         val isSortAscending: Boolean,
         val selectedFilterSnippets: Set<String>,
-        val photoSortType: String,
-        val showSnippetPhotoCount: Boolean
+        val photoSortType: String
+    )
+
+    private data class DecodedUiPrefsSlice(
+        val slice: UiPrefsSlice,
+        val sortMap: Map<String, PhotoSortType>,
+        val boxOrder: List<String>,
+        val boxNames: Map<String, String>
     )
 
     init {
@@ -733,12 +793,16 @@ class SnippetsViewModel @Inject constructor(
             var lastSortMap: Map<String, PhotoSortType> = emptyMap()
             var lastBoxOrderJson: String? = null
             var lastBoxOrder: List<String> = emptyList()
+            var lastBoxNamesJson: String? = null
+            var lastBoxNames: Map<String, String> = emptyMap()
 
             userPreferencesRepository.userPreferencesFlow
                 .map { userPrefs ->
                     UiPrefsSlice(
                         collectionPhotoSortTypesJson = userPrefs.collectionPhotoSortTypesJson,
                         boxOrderJson = userPrefs.boxOrderJson,
+                        boxNamesJson = userPrefs.boxNamesJson,
+                        homeBoxIcon = userPrefs.homeBoxIcon,
                         snippetSortType = userPrefs.snippetSortType,
                         hasPromptedNotificationPermission = userPrefs.hasPromptedNotificationPermission,
                         hasRequestedTileService = userPrefs.hasRequestedTileService,
@@ -746,8 +810,7 @@ class SnippetsViewModel @Inject constructor(
                         lastSeenMonthlyRecapPeriod = userPrefs.lastSeenMonthlyRecapPeriod,
                         isSortAscending = userPrefs.isSortAscending,
                         selectedFilterSnippets = userPrefs.selectedFilterSnippets,
-                        photoSortType = userPrefs.photoSortType,
-                        showSnippetPhotoCount = userPrefs.showSnippetPhotoCount
+                        photoSortType = userPrefs.photoSortType
                     )
                 }
                 .distinctUntilChanged()
@@ -772,10 +835,20 @@ class SnippetsViewModel @Inject constructor(
                             emptyList()
                         }.also { lastBoxOrder = it }
                     }
-                    Triple(slice, sortMap, decodedBoxOrder)
+                    val decodedBoxNames = if (slice.boxNamesJson == lastBoxNamesJson) {
+                        lastBoxNames
+                    } else {
+                        lastBoxNamesJson = slice.boxNamesJson
+                        if (slice.boxNamesJson.isNotBlank() && slice.boxNamesJson != "{}") {
+                            try { json.decodeFromString<Map<String, String>>(slice.boxNamesJson) } catch (e: Exception) { emptyMap() }
+                        } else {
+                            emptyMap()
+                        }.also { lastBoxNames = it }
+                    }
+                    DecodedUiPrefsSlice(slice, sortMap, decodedBoxOrder, decodedBoxNames)
                 }
                 .flowOn(kotlinx.coroutines.Dispatchers.Default)
-                .collect { (slice, sortMap, decodedBoxOrder) ->
+                .collect { (slice, sortMap, decodedBoxOrder, decodedBoxNames) ->
                     _uiState.update { current ->
                         val resolvedSnippetSort = try { SnippetSortType.valueOf(slice.snippetSortType) } catch (e: Exception) { SnippetSortType.New }
                         val allSnippets = if (resolvedSnippetSort != current.snippetSortType && current.photos.isNotEmpty()) {
@@ -786,6 +859,22 @@ class SnippetsViewModel @Inject constructor(
                             )
                         } else {
                             current.allUniqueSnippets
+                        }
+                        val updatedBoxIcons = if (
+                            pendingHomeBoxIconSaves == 0 &&
+                            current.editingBoxEmoji != "Box" &&
+                            current.editingBoxEmoji != "Home"
+                        ) {
+                            val cleanHomeIcon = slice.homeBoxIcon.trim().takeIf {
+                                it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' }
+                            }
+                            if (cleanHomeIcon != null) {
+                                (current.boxIcons - "Home") + ("Box" to cleanHomeIcon)
+                            } else {
+                                current.boxIcons - "Box" - "Home"
+                            }
+                        } else {
+                            current.boxIcons
                         }
                         current.copy(
                             hasPromptedNotificationPermission = slice.hasPromptedNotificationPermission,
@@ -798,8 +887,9 @@ class SnippetsViewModel @Inject constructor(
                             photoSortType = try { PhotoSortType.valueOf(slice.photoSortType) } catch (e: Exception) { PhotoSortType.DateNewest },
                             boxPhotoSortTypes = sortMap,
                             boxOrder = decodedBoxOrder,
-                            allUniqueSnippets = allSnippets,
-                            showSnippetPhotoCount = slice.showSnippetPhotoCount
+                            boxNames = if (pendingBoxNameSaves == 0) decodedBoxNames else current.boxNames,
+                            boxIcons = updatedBoxIcons,
+                            allUniqueSnippets = allSnippets
                         )
                     }
                 }
@@ -860,8 +950,10 @@ class SnippetsViewModel @Inject constructor(
                     if (userBoxes != mappedNames) {
                         userBoxes = mappedNames
                     }
-                    if (boxIcons != mappedIcons) {
-                        boxIcons = mappedIcons
+                    val preservedHomeIcon = boxIcons["Box"]?.takeIf { it.isNotBlank() }
+                    val mergedIcons = if (preservedHomeIcon != null) mappedIcons + ("Box" to preservedHomeIcon) else mappedIcons
+                    if (boxIcons != mergedIcons) {
+                        boxIcons = mergedIcons
                     }
                 }
             }
@@ -1029,7 +1121,7 @@ class SnippetsViewModel @Inject constructor(
             }
 
             val roomCollections = (if (needsMigration) migratedNames else collectionEntities.map { it.name })
-                .filter { it != "Box" && it != "Library" && it != "Box 1" && it != "Favorites" }
+                .filter { it != "Box" && it != "Home" && it != "Box 1" && it != "Favorites" }
             val loadedIcons = (if (needsMigration) migratedIcons else collectionEntities.mapNotNull { it.icon?.let { icon -> it.name to icon } }.toMap()).toMutableMap()
             loadedIcons.remove("Box 1")
             loadedIcons.remove("Favorites")
@@ -1038,6 +1130,10 @@ class SnippetsViewModel @Inject constructor(
                 if (v.any { it in 'a'..'z' || it in 'A'..'Z' }) {
                     loadedIcons[k] = ""
                 }
+            }
+            val currentHomeIcon = _uiState.value.boxIcons["Box"]?.takeIf { it.isNotBlank() }
+            if (currentHomeIcon != null) {
+                loadedIcons["Box"] = currentHomeIcon
             }
 
             val targetFirstBox = roomCollections.firstOrNull() ?: "Box 2"
@@ -1359,16 +1455,6 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
-
-
-    private fun isSameDay(time1: Long, time2: Long): Boolean {
-        if (time1 == 0L || time2 == 0L) return false
-        val cal1 = Calendar.getInstance().apply { timeInMillis = time1 }
-        val cal2 = Calendar.getInstance().apply { timeInMillis = time2 }
-        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
-               cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR)
-    }
-
     private fun reconcileSurfacedMemories(now: Long = System.currentTimeMillis()) {
         val result = MemoryManager.reconcileSurfacedMemories(photos, now)
         if (result != null) {
@@ -1383,7 +1469,7 @@ class SnippetsViewModel @Inject constructor(
             storageMutex.withLock {
                 try {
                     val currentCols = collectionRepository.getAllCollections()
-                    val validBoxes = userBoxes.filter { it != "Box" && it != "Library" && it != "Box 1" && it != "Favorites" }
+                    val validBoxes = userBoxes.filter { it != "Box" && it != "Home" && it != "Box 1" && it != "Favorites" }
                     val userColSet = validBoxes.toSet()
                     val deletedCols = currentCols.filter { it.name !in userColSet }
                     if (deletedCols.isNotEmpty()) {
@@ -1568,7 +1654,7 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
-    fun addPhotosToLibrary(uris: List<Uri>, locationLink: String? = null, locationName: String? = null) {
+    fun addPhotosToHome(uris: List<Uri>, locationLink: String? = null, locationName: String? = null) {
         addPhotos(uris = uris, locationLink = locationLink, locationName = locationName)
     }
 
@@ -1576,20 +1662,8 @@ class SnippetsViewModel @Inject constructor(
         addPhotos(uris = uris, collection = box, locationLink = locationLink, locationName = locationName)
     }
 
-    fun createBox(box: String, openAfterCreate: Boolean = true) {
-        val emoji = box.trim()
-        if (emoji.isNotBlank() && userBoxes.none { it.equals(emoji, ignoreCase = true) }) {
-            userBoxes = userBoxes + emoji
-            saveCollections()
-            if (openAfterCreate) {
-                libraryCurrentTab = emoji
-                navigateLibrary()
-            }
-        }
-    }
-
     fun deleteBox(box: String) {
-        if (box == "Box" || box == "Library" || box == "Box 1" || box == "Favorites" || !userBoxes.contains(box)) return
+        if (box == "Box" || box == "Home" || box == "Box 1" || box == "Favorites" || !userBoxes.contains(box)) return
 
         val result = com.android.snippets.logic.BoxManager.deleteBox(
             userBoxes = userBoxes,
@@ -1601,6 +1675,11 @@ class SnippetsViewModel @Inject constructor(
 
         userBoxes = result.updatedBoxes
         boxIcons = result.updatedIcons
+        if (boxNames.containsKey(box)) {
+            val updatedNames = boxNames - box
+            boxNames = updatedNames
+            saveBoxNames(updatedNames)
+        }
         val currentOrder = _uiState.value.boxOrder
         if (currentOrder.isNotEmpty()) {
             val updatedOrder = currentOrder.filter { it != box }
@@ -1629,8 +1708,8 @@ class SnippetsViewModel @Inject constructor(
         if (editingBoxEmoji == box) {
             cancelEditingBoxEmoji()
         }
-        if (libraryCurrentTab == box) {
-            libraryCurrentTab = "Box"
+        if (homeCurrentTab == box) {
+            homeCurrentTab = "Box"
         }
     }
 
@@ -1802,10 +1881,6 @@ class SnippetsViewModel @Inject constructor(
         updateSinglePhoto(photoId) { it.copy(rating = rating) }
     }
 
-    fun togglePublicStatus(photoId: String) {
-        updateSinglePhoto(photoId) { it.copy(isPublic = !it.isPublic) }
-    }
-
     fun updateLocationLink(photoId: String, link: String?, name: String? = null) {
         val trimmedLink = link?.trim()?.takeIf { it.isNotBlank() }
         val immediateName = name?.trim()?.takeIf { it.isNotBlank() }
@@ -1861,23 +1936,34 @@ class SnippetsViewModel @Inject constructor(
 
     // --- Bulk Actions ---
     
-    fun toggleSelection(photoId: String) {
-        selectedPhotoIds = if (selectedPhotoIds.contains(photoId)) {
-            selectedPhotoIds - photoId
-        } else {
-            selectedPhotoIds + photoId
+    fun toggleSelection(photoId: String, tab: String? = null) {
+        _uiState.update { state ->
+            val isSameTab = tab == null || state.selectionTab == null || state.selectionTab == tab
+            val baseSelection = if (isSameTab) state.selectedPhotoIds else emptySet()
+            val newSelection = if (baseSelection.contains(photoId)) {
+                baseSelection - photoId
+            } else {
+                baseSelection + photoId
+            }
+            state.copy(
+                selectedPhotoIds = newSelection,
+                selectionTab = if (newSelection.isEmpty()) null else (tab ?: state.selectionTab)
+            )
         }
     }
 
     fun clearSelection() {
         val returnCollection = pendingBoxAssignment
-        selectedPhotoIds = emptySet()
-        pendingBoxAssignment = null
-        pendingBoxRemoval = null
-        forceSelectionMode = false
-        searchQuery = ""
-        if (returnCollection != null) {
-            libraryCurrentTab = returnCollection
+        _uiState.update {
+            it.copy(
+                selectedPhotoIds = emptySet(),
+                selectionTab = null,
+                pendingBoxAssignment = null,
+                pendingBoxRemoval = null,
+                forceSelectionMode = false,
+                searchQuery = "",
+                homeCurrentTab = returnCollection ?: it.homeCurrentTab
+            )
         }
     }
 
@@ -1889,48 +1975,6 @@ class SnippetsViewModel @Inject constructor(
         photos = photos.filter { !selectedPhotoIds.contains(it.id) }
         savePhotos()
         selectedPhotoIds.forEach { cancelMemoryNotification(it) }
-        clearSelection()
-        isBusy = false
-    }
-
-    fun toggleSelectedInBox(box: String) {
-        isBusy = true
-        val now = System.currentTimeMillis()
-        photos = photos.map { photo ->
-            if (selectedPhotoIds.contains(photo.id)) {
-                val updatedCollections = if (photo.collections.contains(box)) {
-                    photo.collections - box
-                } else {
-                    photo.collections + box
-                }
-                photo.copy(
-                    collections = updatedCollections,
-                    snippetsAddedTime = if (photo.snippetsAddedTime == 0L) now else photo.snippetsAddedTime
-                )
-            } else photo
-        }
-        savePhotos()
-        clearSelection()
-        isBusy = false
-    }
-    
-    val isAllSelectedFavorited: Boolean
-        get() = _uiState.value.isAllSelectedFavorited
-
-    fun bulkFavoriteSelection() {
-        isBusy = true
-        val targetState = !isAllSelectedFavorited
-        val count = selectedPhotoIds.size
-        photos = photos.map { photo ->
-            if (selectedPhotoIds.contains(photo.id)) {
-                photo.copy(isFavorite = targetState)
-            } else photo
-        }
-        savePhotos()
-        
-        if (targetState) {
-            showSnackbar(message = if (count == 1) "Added to Box 1" else "$count added to Box 1")
-        }
         clearSelection()
         isBusy = false
     }
@@ -2046,12 +2090,17 @@ class SnippetsViewModel @Inject constructor(
         }
     }
     fun openDetail(id: String, tab: String? = null) {
-        activePhotoId = id
-        tab?.let { libraryCurrentTab = it }
+        _uiState.update {
+            it.copy(
+                activePhotoId = id,
+                activePhotoTab = tab,
+                homeCurrentTab = tab ?: it.homeCurrentTab
+            )
+        }
     }
 
     fun closeDetail() {
-        activePhotoId = null
+        _uiState.update { it.copy(activePhotoId = null, activePhotoTab = null) }
     }
 
     fun getPhotosForPeriod(month: Int?, year: Int): List<Photo> =
@@ -2150,7 +2199,7 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
-    fun navigateLibrary() {
+    fun navigateHome() {
         searchQuery = ""
         val hadFilters = selectedFilterSnippets.isNotEmpty()
         selectedFilterSnippets = emptyList()
@@ -2187,10 +2236,6 @@ class SnippetsViewModel @Inject constructor(
             editingEmojiPreview = editingEmojiPreview,
             boxIcons = boxIcons
         )
-
-    fun getSnippetFirstSeenTime(name: String): Long? {
-        return snippetFirstSeenTimes[name.trim()]
-    }
 
     private fun saveSnippetFirstSeenTimes() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
