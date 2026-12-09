@@ -12,26 +12,18 @@ import java.util.concurrent.TimeUnit
 object MemoryManager {
     const val MEMORY_REMINDER_PREFIX = "memory_reminder_"
     const val MEMORIES_PER_CYCLE = 5
-    const val HISTORY_MEMORIES_LIMIT = 10
+    const val HISTORY_MEMORIES_LIMIT = 15
     const val CYCLE_MORNING_HOUR = 9
+    const val CYCLE_AFTERNOON_HOUR = 15
     const val CYCLE_EVENING_HOUR = 21
-    const val CYCLE_WINDOW_HOURS = 12L
-    const val NEW_MEMORY_NOTIFICATION_DELAY_HOURS = 12L
-    const val VIEWED_MEMORY_VISIBLE_HOURS = 12L
-    const val RECENTLY_VIEWED_MEMORY_HOURS = 12L
-    const val VIEWED_MEMORY_RESET_DAYS = 1L
+    const val CYCLE_WINDOW_HOURS = 6L
     const val VIEWED_MEMORY_RESET_HOURS = 24L
-    const val SURFACED_MEMORY_SPACING_HOURS = 3L
     const val TEST_NOTIFICATION_DELAY_SECONDS = 5L
     const val TEST_NOTIFICATION_PHOTO_ID = "test_notification"
     const val CYCLE_WORK_NAME = "memory_cycle_work"
 
     val CYCLE_WINDOW_MS: Long = TimeUnit.HOURS.toMillis(CYCLE_WINDOW_HOURS)
-    val NEW_MEMORY_WAIT_MS: Long = TimeUnit.HOURS.toMillis(NEW_MEMORY_NOTIFICATION_DELAY_HOURS)
-    val VIEWED_MEMORY_VISIBLE_MS: Long = TimeUnit.HOURS.toMillis(VIEWED_MEMORY_VISIBLE_HOURS)
-    val RECENTLY_VIEWED_MEMORY_MS: Long = TimeUnit.HOURS.toMillis(RECENTLY_VIEWED_MEMORY_HOURS)
     val VIEWED_MEMORY_RESET_MS: Long = TimeUnit.HOURS.toMillis(VIEWED_MEMORY_RESET_HOURS)
-    val SURFACED_MEMORY_SPACING_MS: Long = TimeUnit.HOURS.toMillis(SURFACED_MEMORY_SPACING_HOURS)
 
     fun getCurrentCycleStart(now: Long = System.currentTimeMillis()): Long {
         // Protect against background work triggering slightly early (within 2 minutes)
@@ -47,8 +39,12 @@ object MemoryManager {
                 cal.set(Calendar.HOUR_OF_DAY, CYCLE_EVENING_HOUR)
                 cal.timeInMillis
             }
-            hour < CYCLE_EVENING_HOUR -> {
+            hour < CYCLE_AFTERNOON_HOUR -> {
                 cal.set(Calendar.HOUR_OF_DAY, CYCLE_MORNING_HOUR)
+                cal.timeInMillis
+            }
+            hour < CYCLE_EVENING_HOUR -> {
+                cal.set(Calendar.HOUR_OF_DAY, CYCLE_AFTERNOON_HOUR)
                 cal.timeInMillis
             }
             else -> {
@@ -67,6 +63,12 @@ object MemoryManager {
         cal.set(Calendar.MILLISECOND, 0)
         return if (hour < CYCLE_MORNING_HOUR || (hour == CYCLE_MORNING_HOUR && minute == 0)) {
             cal.set(Calendar.HOUR_OF_DAY, CYCLE_MORNING_HOUR)
+            if (cal.timeInMillis <= time) {
+                cal.set(Calendar.HOUR_OF_DAY, CYCLE_AFTERNOON_HOUR)
+            }
+            cal.timeInMillis
+        } else if (hour < CYCLE_AFTERNOON_HOUR || (hour == CYCLE_AFTERNOON_HOUR && minute == 0)) {
+            cal.set(Calendar.HOUR_OF_DAY, CYCLE_AFTERNOON_HOUR)
             if (cal.timeInMillis <= time) {
                 cal.set(Calendar.HOUR_OF_DAY, CYCLE_EVENING_HOUR)
             }
@@ -89,13 +91,20 @@ object MemoryManager {
         val current = getCurrentCycleStart(now)
         val cal = Calendar.getInstance().apply { timeInMillis = current }
         val hour = cal.get(Calendar.HOUR_OF_DAY)
-        return if (hour == CYCLE_MORNING_HOUR) {
-            cal.add(Calendar.DAY_OF_YEAR, -1)
-            cal.set(Calendar.HOUR_OF_DAY, CYCLE_EVENING_HOUR)
-            cal.timeInMillis
-        } else {
-            cal.set(Calendar.HOUR_OF_DAY, CYCLE_MORNING_HOUR)
-            cal.timeInMillis
+        return when (hour) {
+            CYCLE_MORNING_HOUR -> {
+                cal.add(Calendar.DAY_OF_YEAR, -1)
+                cal.set(Calendar.HOUR_OF_DAY, CYCLE_EVENING_HOUR)
+                cal.timeInMillis
+            }
+            CYCLE_AFTERNOON_HOUR -> {
+                cal.set(Calendar.HOUR_OF_DAY, CYCLE_MORNING_HOUR)
+                cal.timeInMillis
+            }
+            else -> {
+                cal.set(Calendar.HOUR_OF_DAY, CYCLE_AFTERNOON_HOUR)
+                cal.timeInMillis
+            }
         }
     }
 
@@ -106,12 +115,12 @@ object MemoryManager {
         if (photo.surfacedTime != 0L && photo.surfacedTime > now) {
             return false
         }
-        if (photo.isViewed && photo.lastViewedTime > 0L) {
-            return now - photo.lastViewedTime >= VIEWED_MEMORY_RESET_MS
-        }
-        if (!photo.isViewed && photo.surfacedTime != 0L) {
+        if (photo.surfacedTime != 0L) {
             val effectiveNow = maxOf(now, getCurrentCycleStart(now))
             return effectiveNow - photo.surfacedTime >= VIEWED_MEMORY_RESET_MS
+        }
+        if (photo.isViewed && photo.lastViewedTime > 0L) {
+            return now - photo.lastViewedTime >= VIEWED_MEMORY_RESET_MS
         }
         return false
     }
@@ -150,27 +159,41 @@ object MemoryManager {
                 .thenByDescending { it.date }
         )
 
-        // 1. Current cycle allocation: ensure up to MEMORIES_PER_CYCLE (5) memories are active
-        val currentCycleCount = updatedPhotos.count { photo ->
-            photo.isLibraryUpload &&
-                    photo.snippets.isNotEmpty() &&
-                    photo.surfacedTime == currentCycleStart
-        }
-        val neededCurrent = (MEMORIES_PER_CYCLE - currentCycleCount).coerceAtLeast(0)
-        val toAssignCurrent = queueCandidates.take(neededCurrent)
-        for (candidate in toAssignCurrent) {
-            val index = updatedPhotos.indexOfFirst { it.id == candidate.id }
-            if (index != -1 && updatedPhotos[index].surfacedTime != currentCycleStart) {
-                updatedPhotos[index] = updatedPhotos[index].copy(surfacedTime = currentCycleStart)
-                if (currentCycleStart > now) {
-                    scheduledNotifications.add(candidate.id to currentCycleStart)
+        // 1. Active 24h cycle allocation: ensure current cycle and previous 2 cycles (9 AM, 3 PM, 9 PM)
+        // each have up to MEMORIES_PER_CYCLE (5) memories so no carousel disappears before its next cycle.
+        val prevCycle1 = getPreviousCycleStart(currentCycleStart)
+        val prevCycle2 = getPreviousCycleStart(prevCycle1)
+        val activeCycles = listOf(currentCycleStart, prevCycle1, prevCycle2)
+        var candidateOffset = 0
+
+        for (cycleStart in activeCycles) {
+            val cycleCount = updatedPhotos.count { photo ->
+                photo.isLibraryUpload &&
+                        photo.snippets.isNotEmpty() &&
+                        photo.surfacedTime == cycleStart
+            }
+            val needed = (MEMORIES_PER_CYCLE - cycleCount).coerceAtLeast(0)
+            if (needed > 0 && candidateOffset < queueCandidates.size) {
+                val toAssign = queueCandidates.subList(
+                    candidateOffset,
+                    minOf(candidateOffset + needed, queueCandidates.size)
+                )
+                candidateOffset += toAssign.size
+                for (candidate in toAssign) {
+                    val index = updatedPhotos.indexOfFirst { it.id == candidate.id }
+                    if (index != -1 && updatedPhotos[index].surfacedTime != cycleStart) {
+                        updatedPhotos[index] = updatedPhotos[index].copy(surfacedTime = cycleStart)
+                        if (cycleStart > now) {
+                            scheduledNotifications.add(candidate.id to cycleStart)
+                        }
+                        changed = true
+                    }
                 }
-                changed = true
             }
         }
 
         // 2. Future cycle queue allocation for remaining candidates
-        val remainingQueue = queueCandidates.drop(neededCurrent)
+        val remainingQueue = queueCandidates.drop(candidateOffset)
         if (remainingQueue.isNotEmpty()) {
             var targetCycle = getNextCycleStart(maxOf(now, currentCycleStart))
             // Assign candidates in batches of MEMORIES_PER_CYCLE (5) to upcoming cycles.
@@ -219,17 +242,13 @@ object MemoryManager {
                     photo.surfacedTime != 0L &&
                     photo.surfacedTime <= now
         }.sortedWith(
-            // Keep all unviewed memories first, and retain the most recently viewed/surfaced viewed ones within the limit.
-            compareBy<Photo> { it.isViewed }
-                .thenByDescending { if (it.isViewed) maxOf(it.lastViewedTime, it.surfacedTime) else it.surfacedTime }
+            compareByDescending<Photo> { it.surfacedTime }
                 .thenByDescending { it.date }
         ).take(limit)
 
         return eligible.sortedWith(
-            // Place available (unviewed) memories at the front and push viewed memories to the end.
-            compareBy<Photo> { it.isViewed }
-                .thenBy { if (it.isViewed) it.lastViewedTime else 0L }
-                .thenByDescending { it.surfacedTime }
+            compareByDescending<Photo> { it.surfacedTime }
+                .thenBy { it.isViewed }
                 .thenByDescending { it.date }
         )
     }
@@ -239,45 +258,6 @@ object MemoryManager {
     }
 
     fun memoryReminderName(photoId: String) = "$MEMORY_REMINDER_PREFIX$photoId"
-
-    fun scheduleMemoryNotification(
-        context: Context,
-        photoId: String,
-        delay: Long,
-        delayUnit: TimeUnit = TimeUnit.HOURS,
-        notificationType: String = MemoryWorker.TYPE_NEW,
-        policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
-        resetPostedState: Boolean = true
-    ) {
-        if (photoId.isBlank()) return
-
-        if (resetPostedState) {
-            MemoryWorker.clearPostedNotificationState(context, photoId)
-        }
-        val reminderName = memoryReminderName(photoId)
-        val workRequestBuilder = OneTimeWorkRequestBuilder<MemoryWorker>()
-            .setInitialDelay(delay, delayUnit)
-            .setBackoffCriteria(
-                androidx.work.BackoffPolicy.LINEAR,
-                30,
-                TimeUnit.MINUTES
-            )
-            .setInputData(
-                workDataOf(
-                    MemoryWorker.INPUT_PHOTO_ID to photoId,
-                    MemoryWorker.INPUT_NOTIFICATION_TYPE to notificationType
-                )
-            )
-            .addTag(reminderName)
-
-        val workRequest = workRequestBuilder.build()
-
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            reminderName,
-            policy,
-            workRequest
-        )
-    }
 
     fun cancelMemoryNotification(context: Context, photoId: String) {
         if (photoId.isBlank()) return
