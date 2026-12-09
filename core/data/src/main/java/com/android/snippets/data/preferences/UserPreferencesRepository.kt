@@ -36,13 +36,13 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 data class UserPreferences(
     val themePreference: String = "SYSTEM",
     val useDynamicColors: Boolean = true,
+    val useSystemFont: Boolean = false,
+    val hapticFeedbackEnabled: Boolean = true,
     val expandLabelIcon: Boolean = false,
     val expandCalendarIcon: Boolean = false,
     val expandLocationIcon: Boolean = false,
-    val showSnippetPhotoCount: Boolean = false,
-    val cookieOrientationTilt: Boolean = true,
-    val blurEffects: Boolean = false,
     val showAddSnippetButton: Boolean = false,
+    val hideNavigationBarOnScroll: Boolean = false,
     val autoBackupSchedule: String = "Disabled",
     val notificationReminderEnabled: Boolean = false,
     val notificationReminderHour: Int = 9,
@@ -63,7 +63,9 @@ data class UserPreferences(
     val hasPromptedNotificationPermission: Boolean = false,
     val hasRequestedTileService: Boolean = false,
     val lastSeenAppVersionCode: Int = 0,
-    val boxOrderJson: String = "[]"
+    val boxOrderJson: String = "[]",
+    val boxNamesJson: String = "{}",
+    val homeBoxIcon: String = ""
 )
 
 /**
@@ -76,10 +78,7 @@ class UserPreferencesRepository(private val context: Context) {
     var cachedThemePreference: ThemePreference? = null
 
     @Volatile
-    var cachedCookieOrientationTilt: Boolean? = null
-
-    @Volatile
-    var cachedBlurEffects: Boolean? = null
+    var cachedUseSystemFont: Boolean? = null
 
     @Volatile
     var cachedSnippetFirstSeenJson: String? = null
@@ -108,28 +107,25 @@ class UserPreferencesRepository(private val context: Context) {
         themeSyncPrefs.edit().putString(KEY_THEME_CACHE, pref.name).apply()
     }
 
-    fun getCachedCookieOrientationTiltSync(): Boolean {
-        cachedCookieOrientationTilt?.let { return it }
-        val stored = themeSyncPrefs.getBoolean(KEY_COOKIE_TILT_CACHE, true)
-        cachedCookieOrientationTilt = stored
+    /**
+     * Reads the cached system font preference synchronously without blocking on DataStore I/O.
+     */
+    fun getCachedUseSystemFontSync(): Boolean {
+        cachedUseSystemFont?.let { return it }
+        val stored = if (themeSyncPrefs.contains(KEY_USE_SYSTEM_FONT_CACHE)) {
+            themeSyncPrefs.getBoolean(KEY_USE_SYSTEM_FONT_CACHE, false)
+        } else {
+            context.applicationContext
+                .getSharedPreferences(USER_PREFERENCES_NAME, Context.MODE_PRIVATE)
+                .getBoolean("use_system_font", false)
+        }
+        cachedUseSystemFont = stored
         return stored
     }
 
-    fun cacheCookieOrientationTiltSync(enabled: Boolean) {
-        cachedCookieOrientationTilt = enabled
-        themeSyncPrefs.edit().putBoolean(KEY_COOKIE_TILT_CACHE, enabled).apply()
-    }
-
-    fun getCachedBlurEffectsSync(): Boolean {
-        cachedBlurEffects?.let { return it }
-        val stored = themeSyncPrefs.getBoolean(KEY_BLUR_EFFECTS_CACHE, false)
-        cachedBlurEffects = stored
-        return stored
-    }
-
-    fun cacheBlurEffectsSync(enabled: Boolean) {
-        cachedBlurEffects = enabled
-        themeSyncPrefs.edit().putBoolean(KEY_BLUR_EFFECTS_CACHE, enabled).apply()
+    fun cacheUseSystemFontSync(useSystemFont: Boolean) {
+        cachedUseSystemFont = useSystemFont
+        themeSyncPrefs.edit().putBoolean(KEY_USE_SYSTEM_FONT_CACHE, useSystemFont).apply()
     }
 
     private fun parseThemePreference(raw: String?): ThemePreference {
@@ -145,15 +141,15 @@ class UserPreferencesRepository(private val context: Context) {
     object PreferencesKeys {
         val THEME_PREFERENCE = stringPreferencesKey("theme_preference")
         val USE_DYNAMIC_COLORS = booleanPreferencesKey("use_dynamic_colors")
+        val USE_SYSTEM_FONT = booleanPreferencesKey("use_system_font")
+        val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
         val EXPAND_LABEL_ICON = booleanPreferencesKey("expand_label_icon")
         val EXPAND_PHOTO_NAME_ICON = booleanPreferencesKey("expand_photo_name_icon")
         val EXPAND_CALENDAR_ICON = booleanPreferencesKey("expand_calendar_icon")
         val EXPAND_DAY_AND_DATE_ICON = booleanPreferencesKey("expand_day_and_date_icon")
         val EXPAND_LOCATION_ICON = booleanPreferencesKey("expand_location_icon")
-        val SHOW_SNIPPET_PHOTO_COUNT = booleanPreferencesKey("show_snippet_photo_count")
-        val COOKIE_ORIENTATION_TILT = booleanPreferencesKey("cookie_orientation_tilt")
-        val BLUR_EFFECTS = booleanPreferencesKey("blur_effects")
         val SHOW_ADD_SNIPPET_BUTTON = booleanPreferencesKey("show_add_snippet_button")
+        val HIDE_NAVIGATION_BAR_ON_SCROLL = booleanPreferencesKey("hide_navigation_bar_on_scroll")
         val AUTO_BACKUP_SCHEDULE = stringPreferencesKey("auto_backup_schedule")
         val NOTIFICATION_REMINDER_ENABLED = booleanPreferencesKey("notification_reminder_enabled")
         val NOTIFICATION_REMINDER_HOUR = intPreferencesKey("notification_reminder_hour")
@@ -175,6 +171,8 @@ class UserPreferencesRepository(private val context: Context) {
         val HAS_REQUESTED_TILE_SERVICE = booleanPreferencesKey("has_requested_tile_service")
         val LAST_SEEN_APP_VERSION_CODE = intPreferencesKey("last_seen_app_version_code")
         val BOX_ORDER_JSON = stringPreferencesKey("box_order_json")
+        val BOX_NAMES_JSON = stringPreferencesKey("box_names_json")
+        val HOME_BOX_ICON = stringPreferencesKey("home_box_icon")
     }
 
     /**
@@ -196,25 +194,21 @@ class UserPreferencesRepository(private val context: Context) {
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[PreferencesKeys.THEME_PREFERENCE] ?: "SYSTEM" }
 
-    val useDynamicColorsFlow: Flow<Boolean> = dataStore.data
+    val useSystemFontFlow: Flow<Boolean> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map { it[PreferencesKeys.USE_DYNAMIC_COLORS] ?: true }
+        .map {
+            val value = it[PreferencesKeys.USE_SYSTEM_FONT] ?: false
+            cachedUseSystemFont = value
+            value
+        }
 
-    val cookieOrientationTiltFlow: Flow<Boolean> = dataStore.data
+    val hapticFeedbackEnabledFlow: Flow<Boolean> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map { it[PreferencesKeys.COOKIE_ORIENTATION_TILT] ?: true }
-
-    val blurEffectsFlow: Flow<Boolean> = dataStore.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map { it[PreferencesKeys.BLUR_EFFECTS] ?: false }
+        .map { it[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] ?: true }
 
     val autoBackupScheduleFlow: Flow<String> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled" }
-
-    val memoryPostedNotificationIdsFlow: Flow<Set<String>> = dataStore.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map { it[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet() }
 
     suspend fun getMemoryPostedIds(): Set<String> {
         return dataStore.data
@@ -253,13 +247,13 @@ class UserPreferencesRepository(private val context: Context) {
         return UserPreferences(
             themePreference = preferences[PreferencesKeys.THEME_PREFERENCE] ?: "SYSTEM",
             useDynamicColors = preferences[PreferencesKeys.USE_DYNAMIC_COLORS] ?: true,
+            useSystemFont = preferences[PreferencesKeys.USE_SYSTEM_FONT] ?: false,
+            hapticFeedbackEnabled = preferences[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] ?: true,
             expandLabelIcon = expandLabel,
             expandCalendarIcon = expandCalendar,
             expandLocationIcon = preferences[PreferencesKeys.EXPAND_LOCATION_ICON] ?: false,
-            showSnippetPhotoCount = preferences[PreferencesKeys.SHOW_SNIPPET_PHOTO_COUNT] ?: false,
-            cookieOrientationTilt = preferences[PreferencesKeys.COOKIE_ORIENTATION_TILT] ?: true,
-            blurEffects = preferences[PreferencesKeys.BLUR_EFFECTS] ?: false,
             showAddSnippetButton = preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] ?: false,
+            hideNavigationBarOnScroll = preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] ?: false,
             autoBackupSchedule = preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled",
             notificationReminderEnabled = preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] ?: false,
             notificationReminderHour = preferences[PreferencesKeys.NOTIFICATION_REMINDER_HOUR] ?: 9,
@@ -280,20 +274,29 @@ class UserPreferencesRepository(private val context: Context) {
             hasPromptedNotificationPermission = preferences[PreferencesKeys.HAS_PROMPTED_NOTIFICATION_PERMISSION] ?: false,
             hasRequestedTileService = preferences[PreferencesKeys.HAS_REQUESTED_TILE_SERVICE] ?: false,
             lastSeenAppVersionCode = preferences[PreferencesKeys.LAST_SEEN_APP_VERSION_CODE] ?: 0,
-            boxOrderJson = preferences[PreferencesKeys.BOX_ORDER_JSON] ?: "[]"
+            boxOrderJson = preferences[PreferencesKeys.BOX_ORDER_JSON] ?: "[]",
+            boxNamesJson = preferences[PreferencesKeys.BOX_NAMES_JSON] ?: "{}",
+            homeBoxIcon = preferences[PreferencesKeys.HOME_BOX_ICON] ?: ""
         )
-    }
-
-    suspend fun updateLastSeenAppVersionCode(versionCode: Int) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LAST_SEEN_APP_VERSION_CODE] = versionCode
-        }
     }
 
     suspend fun updateThemePreference(theme: String) {
         cacheThemePreferenceSync(parseThemePreference(theme))
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.THEME_PREFERENCE] = theme
+        }
+    }
+
+    suspend fun updateUseSystemFont(useSystemFont: Boolean) {
+        cacheUseSystemFontSync(useSystemFont)
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.USE_SYSTEM_FONT] = useSystemFont
+        }
+    }
+
+    suspend fun updateHapticFeedbackEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] = enabled
         }
     }
 
@@ -317,43 +320,21 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun updateShowSnippetPhotoCount(show: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.SHOW_SNIPPET_PHOTO_COUNT] = show
-        }
-    }
-
-    suspend fun updateCookieOrientationTilt(enabled: Boolean) {
-        cacheCookieOrientationTiltSync(enabled)
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.COOKIE_ORIENTATION_TILT] = enabled
-        }
-    }
-
-    suspend fun updateBlurEffects(enabled: Boolean) {
-        cacheBlurEffectsSync(enabled)
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.BLUR_EFFECTS] = enabled
-        }
-    }
-
     suspend fun updateShowAddSnippetButton(show: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = show
         }
     }
 
-    suspend fun updateAutoBackupSchedule(schedule: String) {
+    suspend fun updateHideNavigationBarOnScroll(hide: Boolean) {
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = schedule
+            preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = hide
         }
     }
 
-    suspend fun updateNotificationReminder(enabled: Boolean, hour: Int, minute: Int) {
+    suspend fun updateAutoBackupSchedule(schedule: String) {
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] = enabled
-            preferences[PreferencesKeys.NOTIFICATION_REMINDER_HOUR] = hour
-            preferences[PreferencesKeys.NOTIFICATION_REMINDER_MINUTE] = minute
+            preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = schedule
         }
     }
 
@@ -412,17 +393,14 @@ class UserPreferencesRepository(private val context: Context) {
         (settings["theme_preference"] as? String)?.let {
             cacheThemePreferenceSync(parseThemePreference(it))
         }
-        (settings["cookie_orientation_tilt"] as? Boolean)?.let {
-            cacheCookieOrientationTiltSync(it)
-        }
-        val restoredBlurEffects = (settings["blur_effects"] as? Boolean)
-            ?: (settings["reduce_blur_effects"] as? Boolean)?.let { !it }
-        restoredBlurEffects?.let {
-            cacheBlurEffectsSync(it)
+        (settings["use_system_font"] as? Boolean)?.let {
+            cacheUseSystemFontSync(it)
         }
         dataStore.edit { preferences ->
             (settings["theme_preference"] as? String)?.let { preferences[PreferencesKeys.THEME_PREFERENCE] = it }
             (settings["use_dynamic_colors"] as? Boolean)?.let { preferences[PreferencesKeys.USE_DYNAMIC_COLORS] = it }
+            (settings["use_system_font"] as? Boolean)?.let { preferences[PreferencesKeys.USE_SYSTEM_FONT] = it }
+            (settings["haptic_feedback_enabled"] as? Boolean)?.let { preferences[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] = it }
             ((settings["expand_label_icon"] ?: settings["expand_photo_name_icon"]) as? Boolean)?.let {
                 preferences[PreferencesKeys.EXPAND_LABEL_ICON] = it
                 preferences[PreferencesKeys.EXPAND_PHOTO_NAME_ICON] = it
@@ -432,10 +410,8 @@ class UserPreferencesRepository(private val context: Context) {
                 preferences[PreferencesKeys.EXPAND_DAY_AND_DATE_ICON] = it
             }
             (settings["expand_location_icon"] as? Boolean)?.let { preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = it }
-            (settings["show_snippet_photo_count"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_SNIPPET_PHOTO_COUNT] = it }
-            (settings["cookie_orientation_tilt"] as? Boolean)?.let { preferences[PreferencesKeys.COOKIE_ORIENTATION_TILT] = it }
-            restoredBlurEffects?.let { preferences[PreferencesKeys.BLUR_EFFECTS] = it }
             (settings["show_add_snippet_button"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = it }
+            (settings["hide_navigation_bar_on_scroll"] as? Boolean)?.let { preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = it }
             (settings["auto_backup_schedule"] as? String)?.let { preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = it }
             (settings["notification_reminder_enabled"] as? Boolean)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] = it }
             (settings["notification_reminder_hour"] as? Number)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_HOUR] = it.toInt() }
@@ -453,12 +429,26 @@ class UserPreferencesRepository(private val context: Context) {
             (settings["last_seen_yearly_recap_year"] as? Number)?.let { preferences[PreferencesKeys.LAST_SEEN_YEARLY_RECAP_YEAR] = it.toInt() }
             (settings["last_seen_monthly_recap_period"] as? String)?.let { preferences[PreferencesKeys.LAST_SEEN_MONTHLY_RECAP_PERIOD] = it }
             (settings["box_order_json"] as? String)?.let { preferences[PreferencesKeys.BOX_ORDER_JSON] = it }
+            (settings["box_names_json"] as? String)?.let { preferences[PreferencesKeys.BOX_NAMES_JSON] = it }
+            (settings["home_box_icon"] as? String)?.let { preferences[PreferencesKeys.HOME_BOX_ICON] = it }
         }
     }
 
     suspend fun updateBoxOrderJson(json: String) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.BOX_ORDER_JSON] = json
+        }
+    }
+
+    suspend fun updateBoxNamesJson(json: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BOX_NAMES_JSON] = json
+        }
+    }
+
+    suspend fun updateHomeBoxIcon(icon: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_BOX_ICON] = icon
         }
     }
 
@@ -477,8 +467,7 @@ class UserPreferencesRepository(private val context: Context) {
     companion object {
         private const val THEME_CACHE_PREFS = "snippets_theme_cache"
         private const val KEY_THEME_CACHE = "cached_theme"
-        private const val KEY_COOKIE_TILT_CACHE = "cached_cookie_orientation_tilt"
-        private const val KEY_BLUR_EFFECTS_CACHE = "cached_blur_effects"
+        private const val KEY_USE_SYSTEM_FONT_CACHE = "cached_use_system_font"
 
         @Volatile
         private var INSTANCE: UserPreferencesRepository? = null
