@@ -6,19 +6,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.android.snippets.ui.util.HazeBlurController
-import dev.chrisbanes.haze.HazeDefaults
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 
 /**
  * Larger version of the official Material 3 Expressive loading indicator, without a container.
@@ -39,34 +32,16 @@ fun LoadingIndicator(
 
 /**
  * Global Busy Overlay used for bulk operations and imports.
- * Uses Haze backdrop blur for background blur behind the loading indicator.
  */
 @Composable
 fun BusyOverlay(
-    modifier: Modifier = Modifier,
-    hazeState: HazeState? = LocalHazeState.current
+    modifier: Modifier = Modifier
 ) {
-    val isHazeActive = hazeState != null && HazeBlurController.isHazeEnabled
-    val hazeStyle = remember {
-        HazeStyle(
-            tint = HazeTint(Color.Black.copy(alpha = 0.20f)),
-            blurRadius = 24.dp,
-            noiseFactor = HazeDefaults.noiseFactor
-        )
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
             .zIndex(9999f)
-            .background(Color.Black.copy(alpha = if (isHazeActive) 0.16f else 0.32f))
-            .then(
-                if (isHazeActive && hazeState != null) {
-                    Modifier.hazeEffect(state = hazeState, style = hazeStyle)
-                } else {
-                    Modifier
-                }
-            ),
+            .background(Color.Black.copy(alpha = 0.32f)),
         contentAlignment = Alignment.Center
     ) {
         LoadingIndicator()
