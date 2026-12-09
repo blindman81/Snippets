@@ -36,7 +36,7 @@ object PhotoSearchHelper {
     )
 
     fun matchesTab(photo: Photo, tab: String, boxIcons: Map<String, String> = emptyMap()): Boolean = when (tab) {
-        "Box", "Library" -> true
+        "Box", "Home" -> true
         "Box 1", "Favorites" -> photo.isFavorite || (photo.collections.contains("Box 1") && photo.isFavorite) || photo.collections.contains("Favorites")
         else -> {
             val emoji = boxIcons[tab]?.takeIf { it.isNotBlank() }
@@ -47,7 +47,7 @@ object PhotoSearchHelper {
     }
 
     fun filterPhotosByTab(photos: List<Photo>, tab: String, boxIcons: Map<String, String> = emptyMap()): List<Photo> {
-        if (tab == "Box" || tab == "Library") return photos
+        if (tab == "Box" || tab == "Home") return photos
         return photos.filter { matchesTab(it, tab, boxIcons) }
     }
 
@@ -57,9 +57,11 @@ object PhotoSearchHelper {
         selectedFilterSnippets: List<String>,
         locationNameMap: Map<String, String> = emptyMap(),
         tab: String? = null,
-        boxIcons: Map<String, String> = emptyMap()
+        boxIcons: Map<String, String> = emptyMap(),
+        boxNames: Map<String, String> = emptyMap(),
+        userBoxes: List<String> = emptyList()
     ): List<Photo> {
-        val baseList = if (tab != null && tab != "Box" && tab != "Library") {
+        val baseList = if (tab != null && tab != "Box" && tab != "Home") {
             photos.filter { matchesTab(it, tab, boxIcons) }
         } else {
             photos
@@ -112,6 +114,17 @@ object PhotoSearchHelper {
                     matchesLocation
                 } else {
                     val isNegationQuery = part.startsWith("not ", ignoreCase = true) || part.equals("not", ignoreCase = true)
+                    val activeCollections = if (userBoxes.isEmpty()) {
+                        photo.collections
+                    } else {
+                        photo.collections.filter { it in userBoxes }
+                    }
+                    val customMainBoxName = boxNames["Box"]?.trim()?.takeIf { it.isNotBlank() }
+                        ?: boxNames["Home"]?.trim()?.takeIf { it.isNotBlank() }
+                    val matchesBoxName = activeCollections.any { col ->
+                        BoxManager.getBoxDisplayName(col, userBoxes, boxNames).contains(part, ignoreCase = true)
+                    } || (photo.isFavorite && BoxManager.getBoxDisplayName("Box 1", userBoxes, boxNames).contains(part, ignoreCase = true)) ||
+                        (customMainBoxName?.contains(part, ignoreCase = true) == true)
 
                     photo.snippets.any { s ->
                         val index = s.indexOf(part, ignoreCase = true)
@@ -120,7 +133,7 @@ object PhotoSearchHelper {
                         val isPrecededByNot = s.startsWith("not ", ignoreCase = true) && !isNegationQuery
                         !isPrecededByNot
                     } ||
-                    photo.collections.any { it.contains(part, ignoreCase = true) } ||
+                    matchesBoxName ||
                     (photo.name?.contains(part, ignoreCase = true) == true) ||
                     matchesLocation ||
                     run {
