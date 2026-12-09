@@ -117,6 +117,22 @@ class MemoryViewModel @Inject constructor(
         markAsViewed(photoId)
     }
 
+    suspend fun reconcileAtCycle(now: Long = System.currentTimeMillis()) {
+        val current = photos
+        val result = withContext(kotlinx.coroutines.Dispatchers.Default) {
+            MemoryManager.reconcileSurfacedMemories(current, now)
+        } ?: return
+        val (updatedPhotos, _) = result
+        val oldById = current.associateBy { it.id }
+        val changedPhotos = updatedPhotos.filter { oldById[it.id] != it }
+        photos = updatedPhotos
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            for (changed in changedPhotos) {
+                photoRepository.updatePhoto(changed)
+            }
+        }
+    }
+
     private fun markAsViewed(id: String) {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.NonCancellable).launch {
             val now = System.currentTimeMillis()
