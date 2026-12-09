@@ -1,35 +1,47 @@
 package com.android.snippets.ui
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.AddAPhoto
+import androidx.compose.material.icons.rounded.AddReaction
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
-import com.android.snippets.ui.components.LargeFlexibleAppBar
-import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
+import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.theme.ExpressiveGlyphSeeds
 import com.android.snippets.ui.theme.rememberPastelGlyphColors
-import com.ln.android.snippets.R
+import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
+
+enum class EditBoxAction {
+    ADD_PHOTOS,
+    REMOVE_PHOTOS,
+    EDIT_NAME,
+    EDIT_EMOJI,
+    DELETE_BOX
+}
 
 private data class EditBoxActionData(
-    val id: String,
+    val id: EditBoxAction,
     val label: String,
     val subtext: String? = null,
     val icon: Any,
@@ -41,109 +53,112 @@ private data class EditBoxActionData(
 fun EditBoxScreen(
     box: String,
     userBoxes: List<String> = emptyList(),
+    boxNames: Map<String, String> = emptyMap(),
     hasEmoji: Boolean = true,
-    onNavigateBack: () -> Unit,
-    onAction: (String) -> Unit
+    bottomPadding: Dp = 0.dp,
+    onAction: (EditBoxAction) -> Unit
 ) {
-    val view = LocalView.current
     val scrollState = rememberScrollState()
-    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
+    val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
 
-    val isLibrary = box == "Box" || box == "Library"
+    val isHome = box == "Box" || box == "Home"
     val isBox1 = box == "Box 1" || box == "Favorites"
 
-    val boxDisplayName = remember(box, userBoxes) {
-        BoxManager.getBoxDisplayName(box, userBoxes)
+    val boxDisplayName = remember(box, userBoxes, boxNames) {
+        BoxManager.getBoxDisplayName(box, userBoxes, boxNames)
+    }
+    val homeDisplayName = remember(userBoxes, boxNames) {
+        BoxManager.getBoxDisplayName("Box", userBoxes, boxNames)
     }
 
-    val actions = remember(box, boxDisplayName, isLibrary, isBox1, hasEmoji) {
-        val addSubtext = when {
-            isLibrary -> "To Box"
-            isBox1 -> "To Box 1"
-            else -> "To $boxDisplayName"
-        }
-        val removeSubtext = when {
-            isBox1 -> "From Box 1"
-            else -> "From $boxDisplayName"
-        }
+    val actions = remember(box, boxDisplayName, homeDisplayName, isHome, isBox1, hasEmoji) {
+        val addSubtext = if (isHome) "To $boxDisplayName" else "From $homeDisplayName"
+        val removeSubtext = "From $boxDisplayName"
 
         listOfNotNull(
             EditBoxActionData(
-                id = EditBoxActivity.ACTION_ADD_PHOTOS,
+                id = EditBoxAction.ADD_PHOTOS,
                 label = "Add photos",
                 subtext = addSubtext,
-                icon = R.drawable.ic_qs_add_photo,
+                icon = Icons.Rounded.AddAPhoto,
                 seedColor = ExpressiveGlyphSeeds.SkyBlue,
-                onClick = { onAction(EditBoxActivity.ACTION_ADD_PHOTOS) }
+                onClick = { onAction(EditBoxAction.ADD_PHOTOS) }
             ),
-            if (!isLibrary) EditBoxActionData(
-                id = EditBoxActivity.ACTION_REMOVE_PHOTOS,
-                label = "Remove photos",
-                subtext = removeSubtext,
-                icon = Icons.Outlined.Remove,
-                seedColor = ExpressiveGlyphSeeds.Red,
-                onClick = { onAction(EditBoxActivity.ACTION_REMOVE_PHOTOS) }
-            ) else null,
-            if (!isLibrary && !isBox1) EditBoxActionData(
-                id = EditBoxActivity.ACTION_EDIT_EMOJI,
+            EditBoxActionData(
+                id = EditBoxAction.EDIT_NAME,
+                label = "Edit name",
+                subtext = "Of $boxDisplayName",
+                icon = Icons.AutoMirrored.Rounded.Label,
+                seedColor = ExpressiveGlyphSeeds.SkyBlue,
+                onClick = { onAction(EditBoxAction.EDIT_NAME) }
+            ),
+            if (!isBox1) EditBoxActionData(
+                id = EditBoxAction.EDIT_EMOJI,
                 label = if (hasEmoji) "Edit emoji" else "Add emoji",
                 subtext = if (hasEmoji) "Of $boxDisplayName" else "To $boxDisplayName",
-                icon = if (hasEmoji) Icons.Outlined.Edit else R.drawable.ic_add_reaction,
+                icon = if (hasEmoji) Icons.Rounded.Edit else Icons.Rounded.AddReaction,
                 seedColor = ExpressiveGlyphSeeds.Yellow,
-                onClick = { onAction(EditBoxActivity.ACTION_EDIT_EMOJI) }
+                onClick = { onAction(EditBoxAction.EDIT_EMOJI) }
             ) else null,
-            if (!isLibrary && !isBox1) EditBoxActionData(
-                id = EditBoxActivity.ACTION_DELETE_BOX,
+            if (!isHome) EditBoxActionData(
+                id = EditBoxAction.REMOVE_PHOTOS,
+                label = "Remove photos",
+                subtext = removeSubtext,
+                icon = Icons.Rounded.Remove,
+                seedColor = ExpressiveGlyphSeeds.Red,
+                onClick = { onAction(EditBoxAction.REMOVE_PHOTOS) }
+            ) else null,
+            if (!isHome && !isBox1) EditBoxActionData(
+                id = EditBoxAction.DELETE_BOX,
                 label = "Delete $boxDisplayName",
-                subtext = "Your photos will still be in Box",
-                icon = Icons.Outlined.Delete,
+                subtext = "Your photos will still be in $homeDisplayName",
+                icon = Icons.Rounded.Delete,
                 seedColor = ExpressiveGlyphSeeds.Gray,
-                onClick = { onAction(EditBoxActivity.ACTION_DELETE_BOX) }
+                onClick = { onAction(EditBoxAction.DELETE_BOX) }
             ) else null
         )
     }
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeFlexibleAppBar(
-                title = "Edit Box",
-                onNavigationClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
-                    onNavigateBack()
-                },
-                scrollBehavior = scrollBehavior,
-                scrollableState = scrollState
+            SmallFlexibleAppBar(
+                title = "Edit box",
+                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(
-                    top = innerPadding.calculateTopPadding() + 8.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                    start = 16.dp,
-                    end = 16.dp
-                ),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize()
         ) {
-            actions.forEachIndexed { index, action ->
-                val glyphColors = rememberPastelGlyphColors(seedColor = action.seedColor)
-                ExpressiveSegmentedListItem(
-                    index = index,
-                    count = actions.size,
-                    label = action.label,
-                    subtext = action.subtext,
-                    icon = action.icon,
-                    iconContainerColor = glyphColors.container,
-                    iconColor = glyphColors.glyph,
-                    onClick = action.onClick
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
+                    .heightIn(min = maxHeight + 1.dp)
+                    .padding(
+                        top = innerPadding.calculateTopPadding(),
+                        bottom = innerPadding.calculateBottomPadding() + bottomPadding + 24.dp,
+                        start = 16.dp,
+                        end = 16.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                actions.forEachIndexed { index, action ->
+                    val glyphColors = rememberPastelGlyphColors(seedColor = action.seedColor)
+                    ExpressiveSegmentedListItem(
+                        index = index,
+                        count = actions.size,
+                        label = action.label,
+                        subtext = action.subtext,
+                        icon = action.icon,
+                        iconContainerColor = glyphColors.container,
+                        iconColor = glyphColors.glyph,
+                        onClick = action.onClick
+                    )
+                }
             }
         }
     }
