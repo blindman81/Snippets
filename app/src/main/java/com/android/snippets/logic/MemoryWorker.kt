@@ -1,7 +1,6 @@
 package com.android.snippets.logic
 
 import android.Manifest
-import com.android.snippets.model.ThemePreference
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -102,15 +101,6 @@ class MemoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             cancelSummaryNotification(context)
         }
 
-        fun updateSummaryNotification(context: Context, currentPostedIds: Set<String> = postedIds(context)) {
-            cancelSummaryNotification(context)
-        }
-
-        fun wasNotificationPosted(context: Context, photoId: String): Boolean {
-            val repo = UserPreferencesRepository.getInstance(context)
-            return kotlinx.coroutines.runBlocking { repo.getMemoryPostedIds().contains(photoId) }
-        }
-
         @Synchronized
         fun clearPostedNotificationState(context: Context, photoId: String): Set<String> {
             if (photoId.isBlank()) return postedIds(context)
@@ -206,58 +196,6 @@ class MemoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 return photoName to null
             }
             return notificationFallbackText(notificationType)
-        }
-
-        fun buildSummaryNotification(
-            context: Context,
-            postedPhotoIds: Set<String>
-        ): Notification {
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, com.android.snippets.MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    putExtra("open_memory", true)
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            val count = postedPhotoIds.size.coerceAtLeast(1)
-            val title = if (count == 1) "1 memory waiting" else "$count memories waiting"
-            val text = if (count == 1) {
-                "You have a memory waiting to be viewed"
-            } else {
-                "You have $count memories waiting to be viewed"
-            }
-
-            val inboxStyle = NotificationCompat.InboxStyle()
-                .setBigContentTitle(title)
-                .setSummaryText("Memories")
-
-            val allPhotos = loadAllPhotos(context)
-            val postedPhotos = allPhotos.filter { postedPhotoIds.contains(it.id) }
-            val displayedPhotos = if (postedPhotos.isNotEmpty()) postedPhotos else allPhotos.take(count)
-
-            for (photo in displayedPhotos.take(5)) {
-                val (itemTitle, _) = buildNotificationMetadata(context, photo, TYPE_NEW)
-                inboxStyle.addLine(itemTitle)
-            }
-
-            return NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setStyle(inboxStyle)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                .setAutoCancel(true)
-                .setGroup(GROUP_KEY)
-                .setGroupSummary(true)
-                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
-                .setContentIntent(pendingIntent)
-                .build()
         }
 
         fun notificationFallbackText(notificationType: String): Pair<String, String> {
