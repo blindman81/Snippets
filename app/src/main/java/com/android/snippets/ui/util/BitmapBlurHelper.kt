@@ -94,10 +94,6 @@ object BitmapBlurHelper {
         return dest
     }
 
-    fun boxBlur(src: Bitmap, range: Int): Bitmap {
-        return gaussianBlur(src, range, passes = 1)
-    }
-
     private fun boxBlurPass(
         pixels: IntArray,
         temp: IntArray,
