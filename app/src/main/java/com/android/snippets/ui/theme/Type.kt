@@ -7,7 +7,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.unit.sp
 import com.ln.android.snippets.R
 
 /**
@@ -24,7 +23,7 @@ val baseVariation = FontVariation.Settings(roundness(100f))
 val GoogleSans = FontFamily(
     Font(R.font.google_sans_flex, weight = FontWeight.Thin, variationSettings = baseVariation.merge(FontVariation.weight(100))),
     Font(R.font.google_sans_flex, weight = FontWeight.Light, variationSettings = baseVariation.merge(FontVariation.weight(300))),
-    Font(R.font.google_sans_flex, weight = FontWeight.Normal, variationSettings = baseVariation.merge(FontVariation.weight(400))),
+    Font(R.font.google_sans_flex, weight = FontWeight.Normal, variationSettings = baseVariation.merge(FontVariation.weight(500))),
     Font(R.font.google_sans_flex, weight = FontWeight.Medium, variationSettings = baseVariation.merge(FontVariation.weight(500))),
     Font(R.font.google_sans_flex, weight = FontWeight.SemiBold, variationSettings = baseVariation.merge(FontVariation.weight(600))),
     Font(R.font.google_sans_flex, weight = FontWeight.Bold, variationSettings = baseVariation.merge(FontVariation.weight(700))),
@@ -34,21 +33,74 @@ val GoogleSans = FontFamily(
 
 val GoogleSansFlexRound = GoogleSans
 
-private val BaseTypography = Typography(fontFamily = GoogleSans)
-
-val Typography = Typography(
-    fontFamily = GoogleSans,
-    titleLarge = BaseTypography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-    titleMedium = BaseTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-    titleSmall = BaseTypography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-    labelLarge = BaseTypography.labelLarge.copy(fontWeight = FontWeight.Bold),
-    labelMedium = BaseTypography.labelMedium.copy(fontWeight = FontWeight.Bold),
-    labelSmall = BaseTypography.labelSmall.copy(fontWeight = FontWeight.Bold)
+val GoogleSansAppBar = FontFamily(
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(
+            roundness(0f),
+            FontVariation.weight(900),
+            FontVariation.width(150f)
+        )
+    )
 )
 
-val titleEmphasized = Typography.titleLarge.copy(
-    fontFamily = GoogleSans,
-    fontSize = 32.sp,
-    lineHeight = 40.sp,
-    fontWeight = FontWeight.SemiBold
+val GoogleSansExtraExpanded = FontFamily(
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            roundness(0f),
+            FontVariation.weight(600),
+            FontVariation.width(150f)
+        )
+    )
 )
+
+val GoogleSansExtraExpandedSlanted = FontFamily(
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            roundness(0f),
+            FontVariation.weight(600),
+            FontVariation.width(150f),
+            FontVariation.slant(-10f)
+        )
+    ),
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(
+            roundness(0f),
+            FontVariation.weight(900),
+            FontVariation.width(150f),
+            FontVariation.slant(-10f)
+        )
+    )
+)
+
+private fun buildTypography(fontFamily: FontFamily): Typography {
+    val base = Typography(fontFamily = fontFamily)
+    return Typography(
+        fontFamily = fontFamily,
+        displayLarge = base.displayLarge.copy(fontWeight = FontWeight.Medium),
+        displayMedium = base.displayMedium.copy(fontWeight = FontWeight.Medium),
+        displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Medium),
+        headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Medium),
+        headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Medium),
+        headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Medium),
+        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        titleSmall = base.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        bodyLarge = base.bodyLarge.copy(fontWeight = FontWeight.Medium),
+        bodyMedium = base.bodyMedium.copy(fontWeight = FontWeight.Medium),
+        bodySmall = base.bodySmall.copy(fontWeight = FontWeight.Medium),
+        labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Bold),
+        labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Bold),
+        labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Bold)
+    )
+}
+
+val Typography = buildTypography(GoogleSans)
+val SystemTypography = buildTypography(FontFamily.Default)
