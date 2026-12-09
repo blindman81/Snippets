@@ -1,7 +1,7 @@
 package com.android.snippets.ui
 
-import android.os.Build
-import android.view.HapticFeedbackConstants
+import androidx.core.view.HapticFeedbackConstantsCompat
+import androidx.core.view.ViewCompat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -9,18 +9,17 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,38 +33,40 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.android.snippets.logic.BoxManager
+import com.android.snippets.ui.theme.LocalHapticFeedbackEnabled
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
-import com.android.snippets.ui.components.LargeFlexibleAppBar
-import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
-import com.android.snippets.ui.shapes.CookieShape
-import com.android.snippets.ui.theme.GoogleSansFlexRound
+import com.android.snippets.ui.components.SmallFlexibleAppBar
+import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ReorderBoxesScreen(
     orderedBoxes: List<String>,
     userBoxes: List<String>,
     boxIcons: Map<String, String>,
+    boxNames: Map<String, String> = emptyMap(),
     isLoaded: Boolean = true,
     onReorderFinished: (List<String>) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val currentHapticEnabled by rememberUpdatedState(LocalHapticFeedbackEnabled.current)
     val scope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
-    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
+    val overscrollEffect = rememberSpringVerticalOverscrollEffect(lazyListState)
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var localBoxes by remember { mutableStateOf(orderedBoxes) }
     var draggingBox by remember { mutableStateOf<String?>(null) }
@@ -107,6 +108,7 @@ fun ReorderBoxesScreen(
 
     val currentBoxes by rememberUpdatedState(localBoxes)
     val currentUserBoxes by rememberUpdatedState(userBoxes)
+    val currentBoxNames by rememberUpdatedState(boxNames)
     val currentOnReorderFinished by rememberUpdatedState(onReorderFinished)
     val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
@@ -118,7 +120,7 @@ fun ReorderBoxesScreen(
             currentOnReorderFinished(currentBoxes)
         }
         if (performEndHaptic) {
-            view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
+            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
         }
         if (releaseOffset != 0f) {
             settlingBox = box
@@ -138,10 +140,10 @@ fun ReorderBoxesScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            LargeFlexibleAppBar(
+            SmallFlexibleAppBar(
                 title = "Reorder",
                 onNavigationClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onNavigateBack()
                 },
                 scrollBehavior = scrollBehavior,
@@ -156,6 +158,7 @@ fun ReorderBoxesScreen(
         } else if (isLoaded) {
             LazyColumn(
                 state = lazyListState,
+                overscrollEffect = overscrollEffect,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + 8.dp,
@@ -165,38 +168,35 @@ fun ReorderBoxesScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-            itemsIndexed(
-                items = localBoxes,
-                key = { _, box -> box }
-            ) { index, box ->
-                val isDragging = draggingBox == box
-                val isSettling = settlingBox == box
-                val displayName = remember(box, currentUserBoxes) {
-                    BoxManager.getBoxDisplayName(box, currentUserBoxes)
-                }
-                val boxIcon = remember(box, boxIcons) {
-                    BoxManager.getBoxIcon(
-                        box = box,
-                        editingBoxEmoji = null,
-                        editingEmojiPreview = null,
-                        boxIcons = boxIcons
+                itemsIndexed(
+                    items = localBoxes,
+                    key = { _, box -> box }
+                ) { index, box ->
+                    val isDragging = draggingBox == box
+                    val isSettling = settlingBox == box
+                    val displayName = remember(box, currentUserBoxes, currentBoxNames) {
+                        BoxManager.getBoxDisplayName(box, currentUserBoxes, currentBoxNames)
+                    }
+                    val boxIcon = remember(box, boxIcons) {
+                        BoxManager.getBoxIcon(
+                            box = box,
+                            editingBoxEmoji = null,
+                            editingEmojiPreview = null,
+                            boxIcons = boxIcons
+                        )
+                    }
+                    val dragScale by animateFloatAsState(
+                        targetValue = if (isDragging) 1.02f else 1f,
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        label = "reorder_box_scale"
                     )
-                }
-                val dragScale by animateFloatAsState(
-                    targetValue = if (isDragging) 1.02f else 1f,
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                    label = "reorder_box_scale"
-                )
 
-                ExpressiveSegmentedListItem(
-                    index = index,
-                    count = localBoxes.size,
-                    label = displayName,
-                    leadingContent = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                    ExpressiveSegmentedListItem(
+                        index = index,
+                        count = localBoxes.size,
+                        label = displayName,
+                        icon = boxIcon,
+                        trailingContent = {
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
@@ -208,12 +208,9 @@ fun ReorderBoxesScreen(
                                                 settlingBox = null
                                                 draggingBox = box
                                                 dragOffsetY = 0f
-                                                val startHaptic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                                    HapticFeedbackConstants.DRAG_START
-                                                } else {
-                                                    HapticFeedbackConstants.LONG_PRESS
+                                                if (currentHapticEnabled) {
+                                                    ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.DRAG_START)
                                                 }
-                                                view.performHapticFeedback(startHaptic)
                                             },
                                             onDrag = { change, dragAmount ->
                                                 change.consume()
@@ -246,12 +243,7 @@ fun ReorderBoxesScreen(
                                                     localBoxes = mutable
                                                     dragOffsetY += (currentItem.offset - targetItem.offset)
                                                     didSwap = true
-                                                    val tickHaptic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                                        HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
-                                                    } else {
-                                                        HapticFeedbackConstants.CLOCK_TICK
-                                                    }
-                                                    view.performHapticFeedback(tickHaptic)
+                                                    haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                                                 }
                                             },
                                             onDragEnd = {
@@ -271,65 +263,25 @@ fun ReorderBoxesScreen(
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
-
-                            Surface(
-                                shape = CookieShape,
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    when (boxIcon) {
-                                        is ImageVector -> Icon(
-                                            imageVector = boxIcon,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                            tint = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        is Int -> Icon(
-                                            painter = painterResource(id = boxIcon),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                            tint = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        is String -> Text(
-                                            text = boxIcon,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = GoogleSansFlexRound,
-                                                fontSize = if (boxIcon.length > 3) 12.sp else 16.sp
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1
-                                        )
-                                    }
+                        },
+                        selected = isDragging,
+                        selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        onClick = {},
+                        modifier = (if (isDragging) Modifier else Modifier.animateItem())
+                            .zIndex(if (isDragging || isSettling) 1f else 0f)
+                            .graphicsLayer {
+                                translationY = when {
+                                    isDragging -> dragOffsetY
+                                    isSettling -> settlingOffset.value
+                                    else -> 0f
                                 }
+                                scaleX = dragScale
+                                scaleY = dragScale
                             }
-                        }
-                    },
-                    selected = isDragging,
-                    selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    selectedContentColor = MaterialTheme.colorScheme.onSurface,
-                    onClick = {},
-                    modifier = (if (isDragging) Modifier else Modifier.animateItem())
-                        .zIndex(if (isDragging || isSettling) 1f else 0f)
-                        .graphicsLayer {
-                            translationY = when {
-                                isDragging -> dragOffsetY
-                                isSettling -> settlingOffset.value
-                                else -> 0f
-                            }
-                            scaleX = dragScale
-                            scaleY = dragScale
-                        }
-                )
+                    )
+                }
             }
-        }
         }
     }
 }
