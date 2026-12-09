@@ -46,6 +46,9 @@ class ReorderBoxesViewModel @Inject constructor(
     var boxOrder by mutableStateOf<List<String>>(emptyList())
         private set
 
+    var boxNames by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
     var isLoaded by mutableStateOf(false)
         private set
 
@@ -69,6 +72,15 @@ class ReorderBoxesViewModel @Inject constructor(
                         }
                     } else {
                         emptyList()
+                    }
+                    boxNames = if (prefs.boxNamesJson.isNotBlank() && prefs.boxNamesJson != "{}") {
+                        try {
+                            json.decodeFromString<Map<String, String>>(prefs.boxNamesJson)
+                        } catch (_: Exception) {
+                            emptyMap()
+                        }
+                    } else {
+                        emptyMap()
                     }
                 }
             }
@@ -112,7 +124,7 @@ class ReorderBoxesViewModel @Inject constructor(
     fun saveBoxOrder(newOrder: List<String>) {
         val cleanedOrder = newOrder.distinct()
         val updatedUserBoxes = cleanedOrder.filter {
-            it != "Box" && it != "Library" && it != "Box 1" && it != "Favorites"
+            it != "Box" && it != "Library" && it != "Home" && it != "Box 1" && it != "Favorites"
         }
         boxOrder = cleanedOrder
         userBoxes = updatedUserBoxes
