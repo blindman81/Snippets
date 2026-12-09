@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.view.View
 import android.view.animation.AnticipateInterpolator
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -34,9 +35,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.layout.Box
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.first
-import androidx.core.content.pm.PackageInfoCompat
-import com.android.snippets.ui.OnboardingActivity
 
 
 
@@ -164,7 +162,8 @@ class MainActivity : ComponentActivity() {
             ?: intent?.getStringExtra(android.app.SearchManager.QUERY)
         if (!query.isNullOrBlank()) {
             viewModel.searchQuery = query
-            viewModel.libraryCurrentTab = "Box"
+            viewModel.homeCurrentTab = "Box"
+            viewModel.pendingSearchIntentToken = System.currentTimeMillis()
             intent?.removeExtra("search_query")
             intent?.removeExtra(android.app.SearchManager.QUERY)
         }
@@ -184,7 +183,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
+        )
         super.onCreate(savedInstanceState)
         configurePredictiveBackTransition()
         
@@ -296,8 +304,8 @@ class MainActivity : ComponentActivity() {
                                         else -> emptyList()
                                     }
                                     if (urisToProcess.isNotEmpty()) {
-                                        viewModel.addPhotosToLibrary(urisToProcess, locationLink = sharedLink, locationName = sharedName)
-                                        viewModel.libraryCurrentTab = "Box"
+                                        viewModel.addPhotosToHome(urisToProcess, locationLink = sharedLink, locationName = sharedName)
+                                        viewModel.homeCurrentTab = "Box"
                                     }
                                     
                                     pendingShareToken = 0L
@@ -311,29 +319,12 @@ class MainActivity : ComponentActivity() {
                             val historyToken = pendingHistoryIntentToken
                             androidx.compose.runtime.LaunchedEffect(historyToken, uiState.isInitialLoading) {
                                 if (!uiState.isInitialLoading && historyToken != 0L) {
-                                    viewModel.libraryCurrentTab = "Box"
+                                    viewModel.homeCurrentTab = "Box"
                                     pendingHistoryIntentToken = 0L
                                 }
                             }
 
                             val hasPromptedPermission = uiState.hasPromptedNotificationPermission
-                            androidx.compose.runtime.LaunchedEffect(uiState.isInitialLoading) {
-                                if (!uiState.isInitialLoading) {
-                                    val prefs = viewModel.userPreferencesRepository.userPreferencesFlow.first()
-                                    if (prefs.lastSeenAppVersionCode == 0) {
-                                        val currentVersionCode = try {
-                                            PackageInfoCompat.getLongVersionCode(
-                                                packageManager.getPackageInfo(packageName, 0)
-                                            ).toInt().coerceAtLeast(1)
-                                        } catch (e: Exception) {
-                                            1
-                                        }
-                                        viewModel.userPreferencesRepository.updateLastSeenAppVersionCode(currentVersionCode)
-                                        startActivity(android.content.Intent(this@MainActivity, OnboardingActivity::class.java))
-                                    }
-                                }
-                            }
-
                             androidx.compose.runtime.LaunchedEffect(uiState.isInitialLoading, hasPromptedPermission) {
                                 if (!uiState.isInitialLoading) {
                                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
