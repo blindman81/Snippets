@@ -10,7 +10,11 @@ plugins {
 
 android {
     namespace = "com.ln.android.snippets"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.ln.android.snippets"
@@ -81,7 +85,6 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.ui.text.google.fonts)
     implementation(libs.androidx.core.splashscreen)
-    implementation(libs.haze)
 
     // Navigation Compose & Serialization
     implementation(libs.androidx.navigation.compose)

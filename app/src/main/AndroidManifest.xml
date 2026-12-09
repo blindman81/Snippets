@@ -5,11 +5,18 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <queries>
         <intent>
             <action android:name="android.provider.action.PICK_IMAGES" />
             <data android:mimeType="image/*" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>
 
@@ -89,31 +96,7 @@
             android:theme="@style/Theme.Snippets" />
 
         <activity
-            android:name="com.android.snippets.ui.MoreActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
             android:name="com.android.snippets.ui.ReorderBoxesActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.EditBoxActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.FilterActivity"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
@@ -129,23 +112,7 @@
             android:theme="@style/Theme.Snippets" />
 
         <activity
-            android:name="com.android.snippets.ui.LicenseAgreementActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
             android:name="com.android.snippets.ui.StatsActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.OnboardingActivity"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"

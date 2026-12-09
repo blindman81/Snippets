@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.ln.android.snippets.baselineprofile"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
