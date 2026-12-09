@@ -2,7 +2,7 @@ package com.android.snippets.ui
 
 import android.content.Intent
 import android.net.Uri
-import android.view.HapticFeedbackConstants
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,23 +10,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContactMail
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.snippets.ui.components.*
 import com.android.snippets.ui.theme.GoogleSansFlexRound
-import com.android.snippets.ui.util.HazeBlurController
+import com.android.snippets.ui.theme.LocalAppFontFamily
+import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 
 private data class AboutItemData(
     val label: String,
@@ -37,19 +35,19 @@ private data class AboutItemData(
 
 private data class LicenseData(
     val name: String,
-    val license: String
+    val license: String,
+    val year: String
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AboutScreen() {
     val context = LocalContext.current
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val isHazeEnabled = HazeBlurController.isHazeEnabled
-    val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
     val scrollState = rememberScrollState()
-    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
+    val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val onContactMailClick: () -> Unit = {
         val email = "lnsnippets2026@gmail.com"
@@ -76,13 +74,11 @@ fun AboutScreen() {
                 label = "Lakshmi Narayana",
                 subtext = "UI and UX design ideas",
                 trailingContent = {
-                    Cookiebutton(
+                    M3IconButton(
                         onClick = onContactMailClick,
                         icon = Icons.Rounded.ContactMail,
                         contentDescription = "Contact Mail",
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        size = 44.dp
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     )
                 },
                 onClick = onContactMailClick
@@ -101,68 +97,66 @@ fun AboutScreen() {
 
     val licenseItems = remember {
         listOf(
-            LicenseData("Android Jetpack & Jetpack Compose", "Apache License 2.0"),
-            LicenseData("Material Components & Material 3", "Apache License 2.0"),
-            LicenseData("Google Material Symbols", "Apache License 2.0"),
-            LicenseData("Kotlin & Kotlinx Coroutines", "Apache License 2.0"),
-            LicenseData("Kotlinx Serialization", "Apache License 2.0"),
-            LicenseData("Dagger Hilt", "Apache License 2.0"),
-            LicenseData("Coil", "Apache License 2.0"),
-            LicenseData("OkHttp", "Apache License 2.0"),
-            LicenseData("Okio", "Apache License 2.0"),
-            LicenseData("Haze", "Apache License 2.0"),
-            LicenseData("AndroidX Graphics Shapes", "Apache License 2.0"),
-            LicenseData("AndroidX Room", "Apache License 2.0"),
-            LicenseData("AndroidX DataStore", "Apache License 2.0"),
-            LicenseData("AndroidX WorkManager", "Apache License 2.0"),
-            LicenseData("AndroidX Paging", "Apache License 2.0"),
-            LicenseData("AndroidX Navigation Compose", "Apache License 2.0"),
-            LicenseData("AndroidX ExifInterface", "Apache License 2.0"),
-            LicenseData("AndroidX Core SplashScreen", "Apache License 2.0"),
-            LicenseData("AndroidX Profile Installer", "Apache License 2.0"),
-            LicenseData("Google Sans Flex", "SIL Open Font License 1.1")
+            LicenseData("Android Jetpack & Jetpack Compose", "Apache License 2.0", "2018–2026"),
+            LicenseData("Material Components & Material 3", "Apache License 2.0", "2015–2026"),
+            LicenseData("Google Material Symbols", "Apache License 2.0", "2020–2026"),
+            LicenseData("Kotlin & Kotlinx Coroutines", "Apache License 2.0", "2010–2026"),
+            LicenseData("Kotlinx Serialization", "Apache License 2.0", "2017–2026"),
+            LicenseData("Dagger Hilt", "Apache License 2.0", "2012–2026"),
+            LicenseData("Coil", "Apache License 2.0", "2026"),
+            LicenseData("OkHttp", "Apache License 2.0", "2013–2026"),
+            LicenseData("Okio", "Apache License 2.0", "2013–2026"),
+            LicenseData("AndroidX Graphics Shapes", "Apache License 2.0", "2022–2026"),
+            LicenseData("AndroidX Room", "Apache License 2.0", "2017–2026"),
+            LicenseData("AndroidX DataStore", "Apache License 2.0", "2020–2026"),
+            LicenseData("AndroidX WorkManager", "Apache License 2.0", "2018–2026"),
+            LicenseData("AndroidX Paging", "Apache License 2.0", "2017–2026"),
+            LicenseData("AndroidX Navigation Compose", "Apache License 2.0", "2020–2026"),
+            LicenseData("AndroidX ExifInterface", "Apache License 2.0", "2016–2026"),
+            LicenseData("AndroidX Core SplashScreen", "Apache License 2.0", "2021–2026"),
+            LicenseData("AndroidX Profile Installer", "Apache License 2.0", "2021–2026"),
+            LicenseData("Google Sans Flex", "SIL Open Font License 1.1", "2025")
         )
     }
 
-    CompositionLocalProvider(
-        LocalHazeState provides hazeState
+    var selectedLicense by remember { mutableStateOf<LicenseData?>(null) }
+
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
-        Box(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Scaffold(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .then(
-                        if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier
-                    ),
-                topBar = {
-                    LargeFlexibleAppBar(
-                        title = "About",
-                        onNavigationClick = { 
-                            view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
-                            backDispatcher?.onBackPressed() ?: (view.context as? androidx.activity.ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (view.context as? androidx.activity.ComponentActivity)?.finish()
-                        },
-                        scrollBehavior = scrollBehavior,
-                        scrollableState = scrollState
-                    )
-                },
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ) { innerPadding ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(
-                            top = innerPadding.calculateTopPadding() + 8.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                            start = 16.dp,
-                            end = 16.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    AboutSectionHeader(
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = {
+                SmallFlexibleAppBar(
+                    title = "About",
+                    onNavigationClick = { 
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        backDispatcher?.onBackPressed() ?: (context as? androidx.activity.ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (context as? androidx.activity.ComponentActivity)?.finish()
+                    },
+                    scrollBehavior = scrollBehavior,
+                    scrollableState = scrollState
+                )
+            },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
+                            .padding(
+                                top = innerPadding.calculateTopPadding(),
+                                bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                                start = 16.dp,
+                                end = 16.dp
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                    SectionHeader(
                         title = "Development",
                         modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
                     )
@@ -179,7 +173,7 @@ fun AboutScreen() {
                         )
                     }
 
-                    AboutSectionHeader(
+                    SectionHeader(
                         title = "Licenses",
                         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
                     )
@@ -192,136 +186,106 @@ fun AboutScreen() {
                             subtext = item.license,
                             icon = null,
                             onClick = {
-                                val intent = Intent(context, LicenseAgreementActivity::class.java).apply {
-                                    putExtra(LicenseAgreementActivity.EXTRA_LIBRARY_NAME, item.name)
-                                    putExtra(LicenseAgreementActivity.EXTRA_LICENSE_NAME, item.license)
-                                }
-                                context.startActivity(intent)
+                                selectedLicense = item
                             }
                         )
                     }
                 }
             }
         }
+
+        selectedLicense?.let { license ->
+            LicenseAgreementBottomSheet(
+                license = license,
+                onDismiss = { selectedLicense = null }
+            )
+        }
     }
 }
 
-@Composable
-private fun AboutSectionHeader(
-    title: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall.copy(
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = GoogleSansFlexRound
-        ),
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 8.dp)
-    )
-}
-
 /**
- * Displays the full license agreement text for a library selected from the About screen.
+ * Displays the full license agreement text in a Material 3 modal bottom sheet
+ * for a library selected from the About screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LicenseAgreementScreen(
-    libraryName: String,
-    licenseName: String
+private fun LicenseAgreementBottomSheet(
+    license: LicenseData,
+    onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
-    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val isHazeEnabled = HazeBlurController.isHazeEnabled
-    val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val scrollState = rememberScrollState()
-    val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
+    val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
 
-    val agreementText = remember(licenseName, context) {
+    val agreementText = remember(license.license, context) {
         val rawResId = when {
-            licenseName.contains("SIL", ignoreCase = true) || licenseName.contains("OFL", ignoreCase = true) ->
+            license.license.contains("SIL", ignoreCase = true) ||
+                license.license.contains("OFL", ignoreCase = true) ->
                 R.raw.license_sil_ofl_1_1
             else -> R.raw.license_apache_2_0
         }
         context.resources.openRawResource(rawResId).bufferedReader().use { it.readText() }
     }
 
-    CompositionLocalProvider(
-        LocalHazeState provides hazeState
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true),
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Box(
-            modifier = Modifier.fillMaxSize()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Scaffold(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier
-                    ),
-                topBar = {
-                    AppBar(
-                        title = libraryName.ifBlank { licenseName },
-                        onNavigationClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
-                            backDispatcher?.onBackPressed()
-                                ?: (view.context as? androidx.activity.ComponentActivity)?.onBackPressedDispatcher?.onBackPressed()
-                                ?: (view.context as? androidx.activity.ComponentActivity)?.finish()
-                        },
-                        navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                        isSpinning = true,
-                        isScrolled = isScrolled,
-                        leftAlignTitle = true,
-                        showDividerOnScroll = true,
-                        scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    )
-                },
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ) { innerPadding ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(
-                            top = innerPadding.calculateTopPadding() + 8.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                            start = 16.dp,
-                            end = 16.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (licenseName.isNotBlank()) {
-                        Text(
-                            text = licenseName,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontFamily = GoogleSansFlexRound
-                            ),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 8.dp, top = 4.dp)
-                        )
-                    }
+            Text(
+                text = license.name,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFlexRound,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "${license.license} • ${license.year}",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = LocalAppFontFamily.current,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        SelectionContainer {
-                            Text(
-                                text = agreementText,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFlexRound,
-                                    lineHeight = 20.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
-                    }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = agreementText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = LocalAppFontFamily.current,
+                            lineHeight = 20.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
+
+            Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
 }
