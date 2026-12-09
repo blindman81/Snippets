@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -66,13 +65,13 @@ class SnippetsBackupManager @Inject constructor(
             putJsonObject("settings") {
                 put("theme_preference", userPrefs.themePreference)
                 put("use_dynamic_colors", userPrefs.useDynamicColors)
+                put("use_system_font", userPrefs.useSystemFont)
+                put("haptic_feedback_enabled", userPrefs.hapticFeedbackEnabled)
                 put("expand_label_icon", userPrefs.expandLabelIcon)
                 put("expand_calendar_icon", userPrefs.expandCalendarIcon)
                 put("expand_location_icon", userPrefs.expandLocationIcon)
-                put("show_snippet_photo_count", userPrefs.showSnippetPhotoCount)
-                put("cookie_orientation_tilt", userPrefs.cookieOrientationTilt)
-                put("blur_effects", userPrefs.blurEffects)
                 put("show_add_snippet_button", userPrefs.showAddSnippetButton)
+                put("hide_navigation_bar_on_scroll", userPrefs.hideNavigationBarOnScroll)
                 put("auto_backup_schedule", userPrefs.autoBackupSchedule)
                 put("notification_reminder_enabled", userPrefs.notificationReminderEnabled)
                 put("notification_reminder_hour", userPrefs.notificationReminderHour)
@@ -87,6 +86,8 @@ class SnippetsBackupManager @Inject constructor(
                 put("last_seen_yearly_recap_year", userPrefs.lastSeenYearlyRecapYear)
                 put("last_seen_monthly_recap_period", userPrefs.lastSeenMonthlyRecapPeriod)
                 put("box_order_json", userPrefs.boxOrderJson)
+                put("box_names_json", userPrefs.boxNamesJson)
+                put("home_box_icon", userPrefs.homeBoxIcon)
             }
         }
     }
@@ -402,12 +403,6 @@ class SnippetsBackupManager @Inject constructor(
             )
         } ?: throw IOException("Unable to open output stream")
     }
-
-    suspend fun restoreBackup(
-        context: Context,
-        uri: Uri,
-        onProgress: ((current: Int, total: Int, message: String) -> Unit)? = null
-    ) = importBackup(context, uri, onProgress)
 
     suspend fun importBackup(
         context: Context,
