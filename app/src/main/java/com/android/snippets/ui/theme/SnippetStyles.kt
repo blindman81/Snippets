@@ -11,7 +11,7 @@ fun getSnippetTextStyle(
     base: TextStyle
 ): TextStyle {
     return base.copy(
-        fontFamily = GoogleSansFlexRound,
+        fontFamily = LocalAppFontFamily.current,
         fontWeight = FontWeight.SemiBold,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         lineHeightStyle = LineHeightStyle.Default.copy(mode = LineHeightStyle.Mode.PerLine)
