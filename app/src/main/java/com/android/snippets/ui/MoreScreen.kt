@@ -1,32 +1,35 @@
 package com.android.snippets.ui
 
 import android.content.Intent
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
-import com.android.snippets.ui.components.LargeFlexibleAppBar
-import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
+import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.theme.ExpressiveGlyphSeeds
 import com.android.snippets.ui.theme.rememberPastelGlyphColors
+import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
 
 private data class MoreItemData(
@@ -40,13 +43,12 @@ private data class MoreItemData(
 @Composable
 fun MoreScreen(
     userBoxes: List<String> = emptyList(),
-    onNavigateBack: () -> Unit,
-    onAction: (String) -> Unit
+    bottomPadding: Dp = 0.dp,
+    onCreateBox: () -> Unit
 ) {
-    val view = LocalView.current
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
+    val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
 
     val nextBoxName = remember(userBoxes) {
         BoxManager.generateNextBoxName(userBoxes)
@@ -55,16 +57,16 @@ fun MoreScreen(
     val totalBoxesCount = remember(userBoxes) {
         BoxManager.computeOrderedBoxes(emptyList(), userBoxes).size
     }
-    val boxesCountSubtext = if (totalBoxesCount == 1) "1 Box" else "$totalBoxesCount Boxes"
+    val boxesCountSubtext = if (totalBoxesCount == 1) "1 box" else "$totalBoxesCount boxes"
 
-    val moreItems = remember(context, nextBoxName, boxesCountSubtext) {
+    val moreItems = remember(context, nextBoxName, boxesCountSubtext, onCreateBox) {
         listOf(
             MoreItemData(
                 label = "Create a Box",
-                icon = R.drawable.ic_box,
+                icon = R.drawable.ic_box_filled,
                 subtext = nextBoxName,
                 seedColor = ExpressiveGlyphSeeds.SkyBlue,
-                onClick = { onAction(MoreActivity.ACTION_CREATE_BOX) }
+                onClick = onCreateBox
             ),
             MoreItemData(
                 label = "Reorder",
@@ -75,21 +77,21 @@ fun MoreScreen(
             ),
             MoreItemData(
                 label = "Stats",
-                icon = R.drawable.ic_leaderboard_outlined,
+                icon = Icons.Rounded.QueryStats,
                 subtext = "Insights, ratings, location",
                 seedColor = ExpressiveGlyphSeeds.Orange,
                 onClick = { context.startActivity(Intent(context, StatsActivity::class.java)) }
             ),
             MoreItemData(
                 label = "Settings",
-                icon = Icons.Outlined.Settings,
+                icon = Icons.Rounded.Settings,
                 subtext = "Theme, customization, backup",
                 seedColor = ExpressiveGlyphSeeds.Gray,
                 onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }
             ),
             MoreItemData(
                 label = "About",
-                icon = Icons.Outlined.Info,
+                icon = Icons.Rounded.Info,
                 subtext = "Credits, licenses, contact mail",
                 seedColor = ExpressiveGlyphSeeds.Gray,
                 onClick = { context.startActivity(Intent(context, AboutActivity::class.java)) }
@@ -98,46 +100,45 @@ fun MoreScreen(
     }
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeFlexibleAppBar(
+            SmallFlexibleAppBar(
                 title = "More",
-                onNavigationClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
-                    onNavigateBack()
-                },
-                scrollBehavior = scrollBehavior,
-                scrollableState = scrollState
+                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(
-                    top = innerPadding.calculateTopPadding() + 8.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                    start = 16.dp,
-                    end = 16.dp
-                ),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize()
         ) {
-            moreItems.forEachIndexed { index, item ->
-                val glyphColors = rememberPastelGlyphColors(seedColor = item.seedColor)
-                ExpressiveSegmentedListItem(
-                    index = index,
-                    count = moreItems.size,
-                    label = item.label,
-                    subtext = item.subtext,
-                    icon = item.icon,
-                    iconContainerColor = glyphColors.container,
-                    iconColor = glyphColors.glyph,
-                    onClick = item.onClick
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
+                    .heightIn(min = maxHeight + 1.dp)
+                    .padding(
+                        top = innerPadding.calculateTopPadding(),
+                        bottom = innerPadding.calculateBottomPadding() + bottomPadding + 24.dp,
+                        start = 16.dp,
+                        end = 16.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                moreItems.forEachIndexed { index, item ->
+                    val glyphColors = rememberPastelGlyphColors(seedColor = item.seedColor)
+                    ExpressiveSegmentedListItem(
+                        index = index,
+                        count = moreItems.size,
+                        label = item.label,
+                        subtext = item.subtext,
+                        icon = item.icon,
+                        iconContainerColor = glyphColors.container,
+                        iconColor = glyphColors.glyph,
+                        onClick = item.onClick
+                    )
+                }
             }
         }
     }
