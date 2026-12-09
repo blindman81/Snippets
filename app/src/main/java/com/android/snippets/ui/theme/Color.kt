@@ -21,24 +21,12 @@ fun rememberSnippetTextColor(): Color {
     return MaterialTheme.colorScheme.onSecondaryContainer
 }
 
-fun getSnippetBackgroundColorInt(context: android.content.Context, isDark: Boolean = false): Int {
-    return getAppColorScheme(context, isDark).secondaryContainer.toArgb()
-}
-
-fun getSnippetTextColorInt(context: android.content.Context, isDark: Boolean = false): Int {
-    return getAppColorScheme(context, isDark).onSecondaryContainer.toArgb()
-}
-
 // ── Material 3 Expressive Category Glyph Colors ─────────────────────────────
 // Seed colors derived from AOSP Settings homepage icon categories and resolved
 // into accessible pastel tonal container / on-container pairs via MaterialColors.
 
 object ExpressiveGlyphSeeds {
     val SkyBlue = Color(0xFF00B8EA)
-    val Blue = Color(0xFF2196F3)
-    val CobaltBlue = Color(0xFF1A73E8)
-    val PinkRose = Color(0xFFF15B8D)
-    val EmeraldGreen = Color(0xFF739380)
     val Purple = Color(0xFF8A4CE6)
     val Orange = Color(0xFFFF7E0F)
     val Yellow = Color(0xFFFDD835)
