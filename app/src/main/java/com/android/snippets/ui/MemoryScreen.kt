@@ -3,7 +3,7 @@ package com.android.snippets.ui
 import android.content.Intent
 import android.graphics.Bitmap
 import com.android.snippets.model.ThemePreference
-import android.view.HapticFeedbackConstants
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -31,7 +31,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,18 +51,9 @@ import com.android.snippets.logic.MemoryWorker
 import com.android.snippets.ui.shapes.CookieShape
 import com.android.snippets.ui.theme.*
 import com.android.snippets.ui.util.BitmapBlurHelper
-import com.android.snippets.ui.util.HazeBlurController
-import com.android.snippets.ui.util.Motion
 import com.android.snippets.ui.util.rotateWithBounds
 import com.android.snippets.viewmodel.MemoryViewModel
 import com.ln.android.snippets.R
-import dev.chrisbanes.haze.HazeDefaults
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.*
@@ -78,7 +69,7 @@ fun MemoryScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val activity = context as? androidx.activity.ComponentActivity
     val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
@@ -141,7 +132,7 @@ fun MemoryScreen(
 
     val uiAlpha by animateFloatAsState(
         targetValue = if (isOpeningTransition) 0f else 1f,
-        animationSpec = Motion.StandardFade,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "uiAlpha"
     )
 
@@ -184,7 +175,7 @@ fun MemoryScreen(
 
     LaunchedEffect(photo.id, isOpeningTransition) {
         if (!isOpeningTransition) {
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
             currentMemoryProgressState.floatValue = 0f
 
             var lastTime = 0L
@@ -216,8 +207,6 @@ fun MemoryScreen(
     }
 
     val memoryColorScheme = remember(context) { getAppColorScheme(context, isDark = false) }
-    val isHazeEnabled = HazeBlurController.isHazeEnabled
-    val hazeState = if (isHazeEnabled) rememberHazeState() else null
 
     Box(
         modifier = Modifier
@@ -228,7 +217,7 @@ fun MemoryScreen(
             .pointerInput(photo.id) {
                 detectTapGestures(
                     onTap = {
-                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         isPaused = !isPaused
                     }
                 )
@@ -240,11 +229,6 @@ fun MemoryScreen(
                 .fillMaxSize()
                 .clipToBounds()
                 .graphicsLayer { clip = true }
-                .then(
-                    if (hazeState != null) {
-                        Modifier.hazeSource(state = hazeState)
-                    } else Modifier
-                )
         ) {
             val backdropRequest = remember(photo.uriString) {
                 ImageRequest.Builder(context)
@@ -281,7 +265,7 @@ fun MemoryScreen(
 
             Card(
                 onClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     val intent = Intent(context, com.android.snippets.MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         putExtra("open_photo_id", photo.id)
@@ -351,8 +335,7 @@ fun MemoryScreen(
                             total = photo.snippets.size,
                             photoColors = emptyList(),
                             screenWidth = cloudWidth,
-                            screenHeight = cloudHeight,
-                            hazeState = hazeState
+                            screenHeight = cloudHeight
                         )
                     }
                 }
@@ -652,8 +635,7 @@ fun FloatingSnippet(
     total: Int, 
     photoColors: List<Int> = emptyList(),
     screenWidth: androidx.compose.ui.unit.Dp,
-    screenHeight: androidx.compose.ui.unit.Dp,
-    hazeState: dev.chrisbanes.haze.HazeState? = null
+    screenHeight: androidx.compose.ui.unit.Dp
 ) {
     // 1. Unified Scaling/Style Logic
     val scalingFactor = com.android.snippets.ui.util.DistributionMath.getCloudScalingFactor(total)
@@ -695,7 +677,6 @@ fun FloatingSnippet(
     } else {
         scalingFactor
     }
-    val fittedPillWidth = estimatedPillWidth.coerceAtMost(maxSnippetWidth)
 
     val baseStyle = when(personality) {
         0, 1 -> MaterialTheme.typography.headlineMedium.copy(fontSize = (24 * finalScaling).sp, fontWeight = FontWeight.Bold)
@@ -711,14 +692,6 @@ fun FloatingSnippet(
     val snippetColor = snippetColorScheme.surface
     val rotation = (stableRandom.nextFloat() * 16 - 8)
 
-    val hazeStyle = remember(snippetColor) {
-        dev.chrisbanes.haze.HazeStyle(
-            tint = dev.chrisbanes.haze.HazeTint(snippetColor),
-            blurRadius = 24.dp,
-            noiseFactor = dev.chrisbanes.haze.HazeDefaults.noiseFactor
-        )
-    }
-
     Box(modifier = Modifier.rotateWithBounds(rotation)) {
         Box(
             contentAlignment = Alignment.Center,
@@ -726,14 +699,6 @@ fun FloatingSnippet(
                 .widthIn(max = maxSnippetWidth)
                 .sizeIn(minWidth = 1.dp, minHeight = 1.dp)
                 .clip(androidx.compose.foundation.shape.CircleShape)
-                .then(
-                    if (hazeState != null && HazeBlurController.isHazeEnabled) {
-                        Modifier.hazeEffect(
-                            state = hazeState,
-                            style = hazeStyle
-                        )
-                    } else Modifier
-                )
                 .background(snippetColor)
         ) {
             Text(
