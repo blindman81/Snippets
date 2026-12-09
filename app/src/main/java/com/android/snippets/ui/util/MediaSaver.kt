@@ -12,17 +12,13 @@ import androidx.compose.ui.graphics.toArgb
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
-import androidx.compose.ui.graphics.asAndroidPath
 import androidx.core.content.FileProvider
 import com.android.snippets.model.Photo
 import com.ln.android.snippets.R
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.star
 import androidx.graphics.shapes.toPath
 import kotlinx.coroutines.Dispatchers
 import com.android.snippets.ui.shapes.CookiePolygon
-import com.android.snippets.ui.shapes.AppShape
 import com.android.snippets.ui.theme.getAppColorScheme
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -70,9 +66,9 @@ object MediaSaver {
         }
     }
 
-    suspend fun saveSnippetToGallery(context: Context, photo: Photo, snippets: List<String>, isDark: Boolean = false, bgColor: Int = Color.WHITE, appShape: AppShape = AppShape.COOKIE_9_SIDED, showTime: Boolean = true, locationText: String? = null): Boolean = withContext(Dispatchers.IO) {
+    suspend fun saveSnippetToGallery(context: Context, photo: Photo, snippets: List<String>, isDark: Boolean = false, bgColor: Int = Color.WHITE, showTime: Boolean = true, locationText: String? = null): Boolean = withContext(Dispatchers.IO) {
         try {
-            val bitmap = createSnippetBitmap(context, photo, snippets, isDark, bgColor, appShape, showTime, locationText) ?: return@withContext false
+            val bitmap = createSnippetBitmap(context, photo, snippets, isDark, bgColor, showTime, locationText) ?: return@withContext false
             
             val fileName = "Snippet_Card_${System.currentTimeMillis()}.jpg"
             val coords = try {
@@ -133,9 +129,9 @@ object MediaSaver {
         }
     }
 
-    suspend fun getShareableUri(context: Context, photo: Photo, snippets: List<String>, isDark: Boolean = false, bgColor: Int = Color.WHITE, appShape: AppShape = AppShape.COOKIE_9_SIDED, showTime: Boolean = true, locationText: String? = null): Uri? = withContext(Dispatchers.IO) {
+    suspend fun getShareableUri(context: Context, photo: Photo, snippets: List<String>, isDark: Boolean = false, bgColor: Int = Color.WHITE, showTime: Boolean = true, locationText: String? = null): Uri? = withContext(Dispatchers.IO) {
         try {
-            val bitmap = createSnippetBitmap(context, photo, snippets, isDark, bgColor, appShape, showTime, locationText) ?: return@withContext null
+            val bitmap = createSnippetBitmap(context, photo, snippets, isDark, bgColor, showTime, locationText) ?: return@withContext null
             
             val cachePath = File(context.cacheDir, "images")
             cachePath.mkdirs()
@@ -164,7 +160,7 @@ object MediaSaver {
         }
     }
 
-    private suspend fun createSnippetBitmap(context: Context, photo: Photo, snippets: List<String>, isDark: Boolean, bgColor: Int, appShape: AppShape = AppShape.COOKIE_9_SIDED, showTime: Boolean = true, overrideLocationText: String? = null): Bitmap? {
+    private suspend fun createSnippetBitmap(context: Context, photo: Photo, snippets: List<String>, isDark: Boolean, bgColor: Int, showTime: Boolean = true, overrideLocationText: String? = null): Bitmap? {
         val width = 1440
         val height = 2560
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
