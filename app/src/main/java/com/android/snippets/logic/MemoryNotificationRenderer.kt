@@ -1,17 +1,12 @@
 package com.android.snippets.logic
 
 import android.content.Context
-import com.android.snippets.model.ThemePreference
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Build
 import androidx.compose.ui.graphics.toArgb
