@@ -1,29 +1,20 @@
 package com.android.snippets.ui
 
-import android.os.Build
-import android.view.HapticFeedbackConstants
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -31,13 +22,11 @@ import com.android.snippets.model.Photo
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.*
 import com.android.snippets.ui.theme.SnippetsTheme
-import com.android.snippets.ui.util.HazeBlurController
+import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.android.snippets.viewmodel.SettingsViewModel
 import androidx.hilt.navigation.compose.hiltViewModel
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 
 /**
  * Shared activity content host for monthly and yearly recap screens.
@@ -100,25 +89,19 @@ fun RecapScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val isDark = isSystemInDarkTheme()
 
     val photos = uiState.recapPhotos
     val title = uiState.recapTitle
     val listState = rememberLazyListState()
-    val isScrolled by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
-        }
-    }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var modalPhoto by remember { mutableStateOf<Photo?>(null) }
     var showAddModal by remember { mutableStateOf(false) }
     var showSnippetsModal by remember { mutableStateOf(false) }
     var showDeleteModal by remember { mutableStateOf(false) }
-    var showRateModal by remember { mutableStateOf(false) }
-    var showLinkModal by remember { mutableStateOf(false) }
-    var showNameModal by remember { mutableStateOf(false) }
+    var showEditPhotoDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -140,42 +123,30 @@ fun RecapScreen(
         }
     }
 
-    val isHazeEnabled = HazeBlurController.isHazeEnabled
-    val hazeState = if (isHazeEnabled) (LocalHazeState.current ?: rememberHazeState()) else null
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            SmallFlexibleAppBar(
+                title = title,
+                onNavigationClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    handleBack()
+                },
+                scrollBehavior = scrollBehavior,
+                scrollableState = listState
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    ) { paddingValues ->
+        val topPadding = paddingValues.calculateTopPadding()
+        val bottomPadding = paddingValues.calculateBottomPadding()
 
-    CompositionLocalProvider(
-        LocalHazeState provides hazeState
-    ) {
-        Scaffold(
-            topBar = {
-                AppBar(
-                    viewModel = viewModel,
-                    title = title,
-                    onNavigationClick = handleBack,
-                    navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    leftAlignTitle = true,
-                    isScrolled = isScrolled,
-                    enableBlur = isHazeEnabled,
-                    hazeState = hazeState
-                )
-            },
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ) { paddingValues ->
-            val topPadding = paddingValues.calculateTopPadding()
-            val bottomPadding = paddingValues.calculateBottomPadding()
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (hazeState != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            Modifier
-                                .hazeSource(state = hazeState)
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
-                        } else Modifier
-                    ),
-                contentAlignment = if (photos.isNotEmpty()) Alignment.TopCenter else Alignment.Center
-            ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = if (photos.isNotEmpty()) Alignment.TopCenter else Alignment.Center
+        ) {
                 if (photos.isNotEmpty()) {
                     RecapCardList(
                         photos = photos,
@@ -188,16 +159,16 @@ fun RecapScreen(
                         bottomPadding = bottomPadding,
                         onPhotoClick = { photo ->
                             if (uiState.isSelectionMode) {
-                                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 viewModel.toggleSelection(photo.id)
                             } else {
-                                view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
+                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 val isExpanding = uiState.activePhotoId != photo.id
                                 viewModel.activePhotoId = if (isExpanding) photo.id else null
                             }
                         },
                         onPhotoLongClick = { photo ->
-                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             if (!uiState.isSelectionMode) viewModel.toggleSelection(photo.id)
                         },
                         onAddSnippet = { photo ->
@@ -205,7 +176,7 @@ fun RecapScreen(
                                 photo = photo,
                                 onShowNameModal = {
                                     modalPhoto = it
-                                    showNameModal = true
+                                    showEditPhotoDialog = true
                                 },
                                 onShowAddModal = {
                                     modalPhoto = it
@@ -232,17 +203,9 @@ fun RecapScreen(
                         onToggleFavorite = { photo ->
                             viewModel.toggleFavorite(photo.id)
                         },
-                        onNamePhoto = { photo ->
+                        onEditPhoto = { photo ->
                             modalPhoto = photo
-                            showNameModal = true
-                        },
-                        onEditLink = { photo ->
-                            modalPhoto = photo
-                            showLinkModal = true
-                        },
-                        onRatePhoto = { photo ->
-                            modalPhoto = photo
-                            showRateModal = true
+                            showEditPhotoDialog = true
                         },
                         onViewSnippets = { photo ->
                             modalPhoto = photo
@@ -275,7 +238,7 @@ fun RecapScreen(
             }
         }
 
-        LibraryModalsHost(
+        HomeModalsHost(
             viewModel = viewModel,
             deletingBox = null,
             onDismissDeleteBox = {},
@@ -287,16 +250,10 @@ fun RecapScreen(
             onCloseSnippetsModal = { showSnippetsModal = false },
             showDeleteModal = showDeleteModal,
             onCloseDeleteModal = { showDeleteModal = false },
-            showRateModal = showRateModal,
-            onCloseRateModal = { showRateModal = false },
-            showLinkModal = showLinkModal,
-            onCloseLinkModal = { showLinkModal = false },
-            showNameModal = showNameModal,
-            onCloseNameModal = { showNameModal = false },
-            modifier = Modifier.zIndex(999f),
-            hazeState = hazeState
+            showEditPhotoDialog = showEditPhotoDialog,
+            onCloseEditPhotoDialog = { showEditPhotoDialog = false },
+            modifier = Modifier.zIndex(999f)
         )
-    }
 }
 
 @Composable
@@ -316,19 +273,19 @@ private fun RecapCardList(
     onDownload: (Photo) -> Unit,
     onShare: (Photo) -> Unit,
     onToggleFavorite: (Photo) -> Unit,
-    onNamePhoto: (Photo) -> Unit,
-    onEditLink: (Photo) -> Unit,
-    onRatePhoto: (Photo) -> Unit,
+    onEditPhoto: (Photo) -> Unit,
     onViewSnippets: (Photo) -> Unit,
     onDeletePhoto: (Photo) -> Unit
 ) {
+    val overscrollEffect = rememberSpringVerticalOverscrollEffect(listState)
     LazyColumn(
         state = listState,
+        overscrollEffect = overscrollEffect,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 0.dp,
             end = 0.dp,
-            top = topPadding + 16.dp,
+            top = topPadding,
             bottom = 120.dp + bottomPadding
         ),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -336,12 +293,9 @@ private fun RecapCardList(
     ) {
         itemsIndexed(photos, key = { _, photo -> photo.id }) { index, photo ->
             val isSelected = uiState.selectedPhotoIds.contains(photo.id)
-            val selectedCount = if (isSelected) uiState.selectedPhotoIds.indexOf(photo.id) + 1 else 0
             PhotoCard(
                 photo = photo,
                 isSelected = isSelected,
-                selectionMode = uiState.isSelectionMode,
-                selectedCount = selectedCount,
                 userBoxes = uiState.userBoxes,
                 locationNameMap = uiState.locationNameMap,
                 boxIcons = uiState.boxIcons,
@@ -349,18 +303,15 @@ private fun RecapCardList(
                 expandLocationIcon = settingsViewModel.expandLocationIcon,
                 expandLabelIcon = settingsViewModel.expandLabelIcon,
                 expandCalendarIcon = settingsViewModel.expandCalendarIcon,
-                showAddSnippetButton = settingsViewModel.showAddSnippetButton,
+                showAddSnippetButton = false,
                 isExpanded = uiState.activePhotoId == photo.id,
-                isAddSnippetOpen = showAddModal && modalPhoto?.id == photo.id,
                 onClick = { onPhotoClick(photo) },
                 onLongClick = { onPhotoLongClick(photo) },
                 onAddSnippet = { onAddSnippet(photo) },
                 onDownload = { onDownload(photo) },
                 onShare = { onShare(photo) },
                 onToggleFavorite = { onToggleFavorite(photo) },
-                onNamePhoto = { onNamePhoto(photo) },
-                onEditLink = { onEditLink(photo) },
-                onRatePhoto = { onRatePhoto(photo) },
+                onEditPhoto = { onEditPhoto(photo) },
                 onViewSnippets = { onViewSnippets(photo) },
                 onDeletePhoto = { onDeletePhoto(photo) },
                 modifier = Modifier.fillMaxWidth()
