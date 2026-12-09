@@ -1,6 +1,6 @@
 package com.android.snippets.ui
 
-import android.view.HapticFeedbackConstants
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -16,13 +16,14 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -31,14 +32,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
-import com.android.snippets.ui.components.LargeFlexibleAppBar
-import com.android.snippets.ui.components.rememberCollapsedLargeFlexibleTopAppBarScrollBehavior
-import com.android.snippets.ui.theme.GoogleSansFlexRound
+import com.android.snippets.ui.components.SmallFlexibleAppBar
+import com.android.snippets.ui.components.SectionHeader
+import com.android.snippets.ui.theme.LocalAppFontFamily
+import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.SettingsViewModel
+import com.ln.android.snippets.R
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel) {
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
@@ -59,16 +62,17 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     }
 
     val scrollState = rememberScrollState()
-    val scrollBehavior = rememberCollapsedLargeFlexibleTopAppBarScrollBehavior()
+    val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val onThemeSelect = remember(viewModel) { viewModel::updateThemePreference }
     val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
     val onExpandCalendarToggle = remember(viewModel) { viewModel::updateExpandCalendarIcon }
     val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
-    val onShowSnippetPhotoCountToggle = remember(viewModel) { viewModel::updateShowSnippetPhotoCount }
-    val onCookieOrientationTiltToggle = remember(viewModel) { viewModel::updateCookieOrientationTilt }
-    val onBlurEffectsToggle = remember(viewModel) { viewModel::updateBlurEffects }
     val onShowAddSnippetButtonToggle = remember(viewModel) { viewModel::updateShowAddSnippetButton }
+    val onHideNavigationBarOnScrollToggle = remember(viewModel) { viewModel::updateHideNavigationBarOnScroll }
+    val onUseSystemFontToggle = remember(viewModel) { viewModel::updateUseSystemFont }
+    val onHapticFeedbackToggle = remember(viewModel) { viewModel::updateHapticFeedbackEnabled }
 
     val onAutoBackupToggle = remember(context, viewModel) {
         { enabled: Boolean ->
@@ -91,10 +95,10 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val expandLabelCheckedProvider = remember(viewModel) { { viewModel.expandLabelIcon } }
     val expandCalendarCheckedProvider = remember(viewModel) { { viewModel.expandCalendarIcon } }
     val expandLocationCheckedProvider = remember(viewModel) { { viewModel.expandLocationIcon } }
-    val showSnippetPhotoCountCheckedProvider = remember(viewModel) { { viewModel.showSnippetPhotoCount } }
-    val cookieOrientationTiltCheckedProvider = remember(viewModel) { { viewModel.cookieOrientationTilt } }
-    val blurEffectsCheckedProvider = remember(viewModel) { { viewModel.blurEffects } }
     val showAddSnippetButtonCheckedProvider = remember(viewModel) { { viewModel.showAddSnippetButton } }
+    val hideNavigationBarOnScrollCheckedProvider = remember(viewModel) { { viewModel.hideNavigationBarOnScroll } }
+    val useSystemFontCheckedProvider = remember(viewModel) { { viewModel.useSystemFont } }
+    val hapticFeedbackCheckedProvider = remember(viewModel) { { viewModel.hapticFeedbackEnabled } }
     val autoBackupCheckedProvider = remember(viewModel) {
         { com.android.snippets.logic.AutoBackupWorker.isScheduleEnabled(viewModel.autoBackupSchedule) }
     }
@@ -110,11 +114,11 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeFlexibleAppBar(
+            SmallFlexibleAppBar(
                 title = "Settings",
                 onNavigationClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.GESTURE_END)
-                    backDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (view.context as? ComponentActivity)?.finish()
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    backDispatcher?.onBackPressed() ?: (context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (context as? ComponentActivity)?.finish()
                 },
                 scrollBehavior = scrollBehavior,
                 scrollableState = scrollState
@@ -122,18 +126,21 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(
-                    top = innerPadding.calculateTopPadding() + 8.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                    start = 16.dp,
-                    end = 16.dp
-                ),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Box(
+            modifier = Modifier.fillMaxSize()
         ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
+                        .padding(
+                            top = innerPadding.calculateTopPadding(),
+                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                            start = 16.dp,
+                            end = 16.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
             // --- GENERAL SECTION ---
             SectionHeader(
                 title = "General",
@@ -147,19 +154,57 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 1,
-                count = 3,
+                count = 5,
                 label = "Add a Snippet button",
-                subtext = "Show a shortcut button in Snippets list",
+                labelContent = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_add_symbol),
+                            contentDescription = "Add",
+                            tint = LocalContentColor.current,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Snippet button",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = LocalAppFontFamily.current
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
+                subtext = "Shortcut button in Snippets list",
                 checkedProvider = showAddSnippetButtonCheckedProvider,
                 onCheckedChange = onShowAddSnippetButtonToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
                 index = 2,
-                count = 3,
-                label = "Show the photo count in Snippets page",
-                checkedProvider = showSnippetPhotoCountCheckedProvider,
-                onCheckedChange = onShowSnippetPhotoCountToggle,
+                count = 5,
+                label = "Hide navigation bar on scroll",
+                checkedProvider = hideNavigationBarOnScrollCheckedProvider,
+                onCheckedChange = onHideNavigationBarOnScrollToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 3,
+                count = 5,
+                label = "System font",
+                checkedProvider = useSystemFontCheckedProvider,
+                onCheckedChange = onUseSystemFontToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 4,
+                count = 5,
+                label = "Haptic feedback",
+                checkedProvider = hapticFeedbackCheckedProvider,
+                onCheckedChange = onHapticFeedbackToggle,
                 labelMaxLines = 2
             )
 
@@ -169,55 +214,28 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
             )
 
-            SettingsSwitchItem(
+            SettingsCheckboxItem(
                 index = 0,
                 count = 3,
-                label = "Expand label icon",
-                subtext = "Always show photo name",
+                label = "Always show photo name",
                 checkedProvider = expandLabelCheckedProvider,
                 onCheckedChange = onExpandLabelToggle,
                 labelMaxLines = 2
             )
-            SettingsSwitchItem(
+            SettingsCheckboxItem(
                 index = 1,
                 count = 3,
-                label = "Expand calendar icon",
-                subtext = "Always show day, date and month",
+                label = "Always show day, date and month",
                 checkedProvider = expandCalendarCheckedProvider,
                 onCheckedChange = onExpandCalendarToggle,
                 labelMaxLines = 2
             )
-            SettingsSwitchItem(
+            SettingsCheckboxItem(
                 index = 2,
                 count = 3,
-                label = "Expand location icon",
-                subtext = "Always show location name",
+                label = "Always show location name",
                 checkedProvider = expandLocationCheckedProvider,
                 onCheckedChange = onExpandLocationToggle,
-                labelMaxLines = 2
-            )
-
-            // --- SYSTEM SECTION ---
-            SectionHeader(
-                title = "System",
-                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-            )
-
-            SettingsSwitchItem(
-                index = 0,
-                count = 2,
-                label = "Blur effects",
-                checkedProvider = blurEffectsCheckedProvider,
-                onCheckedChange = onBlurEffectsToggle,
-                labelMaxLines = 2
-            )
-            SettingsSwitchItem(
-                index = 1,
-                count = 2,
-                label = "Cookie rotation tilt",
-                subtext = "Primary themed cookie buttons tilt by rotation",
-                checkedProvider = cookieOrientationTiltCheckedProvider,
-                onCheckedChange = onCookieOrientationTiltToggle,
                 labelMaxLines = 2
             )
 
@@ -231,7 +249,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 index = 0,
                 count = 2,
                 label = "Auto backup",
-                subtext = "The backup occurs at 9 PM when you add a new Snippet or photo",
+                subtext = "Backup occurs at 9 PM when you add a new Snippet or photo",
                 checkedProvider = autoBackupCheckedProvider,
                 onCheckedChange = onAutoBackupToggle,
                 subtextMaxLines = 3
@@ -241,6 +259,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 onExportClick = onExportClick,
                 onImportClick = onImportClick
             )
+            }
         }
     }
 }
@@ -250,7 +269,7 @@ private fun ThemeConnectedButtonGroupItem(
     selectedTheme: ThemePreference,
     onSelectTheme: (ThemePreference) -> Unit
 ) {
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
     val options = remember {
         listOf(
@@ -283,7 +302,7 @@ private fun ThemeConnectedButtonGroupItem(
             Text(
                 text = "Theme",
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = GoogleSansFlexRound,
+                    fontFamily = LocalAppFontFamily.current,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
@@ -307,18 +326,18 @@ private fun ThemeConnectedButtonGroupItem(
                                 options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             }
-                            val contentPadding = ToggleButtonDefaults.contentPaddingFor(
-                                buttonSize = ToggleButtonDefaults.size,
+                            val contentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
+                                buttonSize = FilledTonalToggleButtonDefaults.size,
                                 hasStartIcon = false
                             )
                             val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
                             val isSelected = selectedTheme == pref
 
-                            ToggleButton(
+                            FilledTonalToggleButton(
                                 checked = isSelected,
                                 onCheckedChange = {
                                     if (!isSelected) {
-                                        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                         onSelectTheme(pref)
                                     }
                                 },
@@ -331,18 +350,12 @@ private fun ThemeConnectedButtonGroupItem(
                                     )
                                     .semantics { role = Role.RadioButton },
                                 shapes = shapes,
-                                contentPadding = contentPadding,
-                                colors = ToggleButtonDefaults.colors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSurface,
-                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary
-                                )
+                                contentPadding = contentPadding
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = GoogleSansFlexRound,
+                                        fontFamily = LocalAppFontFamily.current,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     maxLines = 1,
@@ -357,13 +370,13 @@ private fun ThemeConnectedButtonGroupItem(
                                 text = {
                                     Text(
                                         text = label,
-                                        fontFamily = GoogleSansFlexRound,
+                                        fontFamily = LocalAppFontFamily.current,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 },
                                 onClick = {
                                     if (!isSelected) {
-                                        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                         onSelectTheme(pref)
                                     }
                                     state.dismiss()
@@ -382,7 +395,7 @@ private fun BackupActionsConnectedButtonGroup(
     onExportClick: () -> Unit,
     onImportClick: () -> Unit
 ) {
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
     val actions = remember(onExportClick, onImportClick) {
         listOf(
@@ -414,7 +427,7 @@ private fun BackupActionsConnectedButtonGroup(
             Text(
                 text = "Manual",
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = GoogleSansFlexRound,
+                    fontFamily = LocalAppFontFamily.current,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
@@ -447,9 +460,9 @@ private fun BackupActionsConnectedButtonGroup(
                             val contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
                             val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
 
-                            Button(
+                            FilledTonalButton(
                                 onClick = {
-                                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                     onClick()
                                 },
                                 shapes = shapes,
@@ -460,16 +473,12 @@ private fun BackupActionsConnectedButtonGroup(
                                         interactionSource = interactionSource,
                                         compressionLimit = compressionLimit
                                     ),
-                                contentPadding = contentPadding,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                )
+                                contentPadding = contentPadding
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = GoogleSansFlexRound,
+                                        fontFamily = LocalAppFontFamily.current,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     maxLines = 1,
@@ -483,12 +492,12 @@ private fun BackupActionsConnectedButtonGroup(
                                 text = {
                                     Text(
                                         text = label,
-                                        fontFamily = GoogleSansFlexRound,
+                                        fontFamily = LocalAppFontFamily.current,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 },
                                 onClick = {
-                                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                     onClick()
                                     state.dismiss()
                                 }
@@ -510,24 +519,98 @@ private fun SettingsSwitchItem(
     onCheckedChange: (Boolean) -> Unit,
     subtext: String? = null,
     labelMaxLines: Int = 1,
-    subtextMaxLines: Int = 2
+    subtextMaxLines: Int = 2,
+    labelContent: (@Composable () -> Unit)? = null
+) {
+    SettingsToggleItem(
+        index = index,
+        count = count,
+        label = label,
+        checkedProvider = checkedProvider,
+        onCheckedChange = onCheckedChange,
+        subtext = subtext,
+        labelMaxLines = labelMaxLines,
+        subtextMaxLines = subtextMaxLines,
+        labelContent = labelContent
+    ) { checked, onToggle ->
+        ExpressiveSwitch(
+            checked = checked,
+            onCheckedChange = onToggle
+        )
+    }
+}
+
+@Composable
+private fun SettingsCheckboxItem(
+    index: Int,
+    count: Int,
+    label: String,
+    checkedProvider: () -> Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtext: String? = null,
+    labelMaxLines: Int = 1,
+    subtextMaxLines: Int = 2,
+    labelContent: (@Composable () -> Unit)? = null
+) {
+    val haptic = LocalHapticFeedback.current
+    SettingsToggleItem(
+        index = index,
+        count = count,
+        label = label,
+        checkedProvider = checkedProvider,
+        onCheckedChange = onCheckedChange,
+        subtext = subtext,
+        labelMaxLines = labelMaxLines,
+        subtextMaxLines = subtextMaxLines,
+        labelContent = labelContent,
+        placeControlAtStart = true
+    ) { checked, onToggle ->
+        val handleCheckedChange = remember(haptic, onToggle) {
+            { nextChecked: Boolean ->
+                haptic.performHapticFeedback(
+                    if (nextChecked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                )
+                onToggle(nextChecked)
+            }
+        }
+        Checkbox(
+            checked = checked,
+            onCheckedChange = handleCheckedChange,
+            modifier = Modifier.padding(end = 10.dp)
+        )
+    }
+}
+
+@Composable
+private fun SettingsToggleItem(
+    index: Int,
+    count: Int,
+    label: String,
+    checkedProvider: () -> Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtext: String? = null,
+    labelMaxLines: Int = 1,
+    subtextMaxLines: Int = 2,
+    labelContent: (@Composable () -> Unit)? = null,
+    placeControlAtStart: Boolean = false,
+    trailingControl: @Composable (checked: Boolean, onCheckedChange: (Boolean) -> Unit) -> Unit
 ) {
     val onRowClick = remember(checkedProvider, onCheckedChange) {
         { onCheckedChange(!checkedProvider()) }
+    }
+    val controlSlot: @Composable () -> Unit = {
+        trailingControl(checkedProvider(), onCheckedChange)
     }
     ExpressiveSegmentedListItem(
         index = index,
         count = count,
         label = label,
+        labelContent = labelContent,
         subtext = subtext,
         labelMaxLines = labelMaxLines,
         subtextMaxLines = subtextMaxLines,
-        trailingContent = {
-            ExpressiveSwitch(
-                checked = checkedProvider(),
-                onCheckedChange = onCheckedChange
-            )
-        },
+        leadingContent = if (placeControlAtStart) controlSlot else null,
+        trailingContent = if (!placeControlAtStart) controlSlot else null,
         onClick = onRowClick
     )
 }
@@ -538,12 +621,14 @@ private fun ExpressiveSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
     val checkPainter = rememberVectorPainter(Icons.Rounded.Check)
     val closePainter = rememberVectorPainter(Icons.Rounded.Close)
-    val handleCheckedChange = remember(view, onCheckedChange) {
+    val handleCheckedChange = remember(haptic, onCheckedChange) {
         { nextChecked: Boolean ->
-            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            haptic.performHapticFeedback(
+                if (nextChecked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+            )
             onCheckedChange(nextChecked)
         }
     }
@@ -561,22 +646,5 @@ private fun ExpressiveSwitch(
                 modifier = Modifier.size(SwitchDefaults.IconSize)
             )
         }
-    )
-}
-
-@Composable
-private fun SectionHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall.copy(
-            fontFamily = GoogleSansFlexRound,
-            fontWeight = FontWeight.SemiBold
-        ),
-        color = color,
-        modifier = modifier.padding(start = 8.dp)
     )
 }
