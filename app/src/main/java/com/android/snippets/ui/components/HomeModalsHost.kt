@@ -183,13 +183,13 @@ fun HomeModalsHost(
                     initialRating = currentModalPhoto.rating,
                     onDismiss = onCloseEditPhotoDialog,
                     onSave = { name, link, locationName, rating ->
-                        viewModel.updatePhotoName(currentModalPhoto.id, name)
-                        viewModel.updateLocationLink(
-                            currentModalPhoto.id,
-                            link.takeIf { it.isNotBlank() },
-                            locationName
+                        viewModel.updatePhotoDetails(
+                            photoId = currentModalPhoto.id,
+                            name = name,
+                            link = link.takeIf { it.isNotBlank() },
+                            locationName = locationName,
+                            rating = rating
                         )
-                        viewModel.setPhotoRating(currentModalPhoto.id, rating)
                         onCloseEditPhotoDialog()
                     }
                 )
