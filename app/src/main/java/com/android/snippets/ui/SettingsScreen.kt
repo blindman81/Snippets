@@ -34,6 +34,8 @@ import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.components.SectionHeader
+import com.android.snippets.ui.components.rememberTonalButtonHighlightColors
+import com.android.snippets.ui.components.rememberTonalToggleButtonHighlightColors
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.SettingsViewModel
@@ -342,6 +344,10 @@ private fun ThemeConnectedButtonGroupItem(
                                     }
                                 },
                                 interactionSource = interactionSource,
+                                colors = rememberTonalToggleButtonHighlightColors(
+                                    interactionSource = interactionSource,
+                                    isSelected = isSelected
+                                ),
                                 modifier = Modifier
                                     .weight(1f)
                                     .animateWidth(
@@ -466,6 +472,9 @@ private fun BackupActionsConnectedButtonGroup(
                                     onClick()
                                 },
                                 shapes = shapes,
+                                colors = rememberTonalButtonHighlightColors(
+                                    interactionSource = interactionSource
+                                ),
                                 interactionSource = interactionSource,
                                 modifier = Modifier
                                     .weight(1f)
