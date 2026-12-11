@@ -5,12 +5,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterListOff
 import androidx.compose.material.icons.outlined.LocationOff
@@ -177,8 +177,8 @@ fun MemoryCarouselEmptyState(
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .width(186.dp)
-                .height(184.dp)
+                .fillMaxHeight(0.88f)
+                .aspectRatio(186f / 184f)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -189,15 +189,15 @@ fun MemoryCarouselEmptyState(
                     text = hour,
                     fontFamily = LocalAppFontFamily.current,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 52.sp,
-                    lineHeight = 56.sp
+                    fontSize = 38.sp,
+                    lineHeight = 42.sp
                 )
                 Text(
                     text = period,
                     fontFamily = LocalAppFontFamily.current,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    lineHeight = 28.sp
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp
                 )
             }
         }
