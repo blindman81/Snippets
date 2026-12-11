@@ -50,8 +50,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.android.snippets.logic.BoxManager
+import com.android.snippets.logic.MemoryManager
 import com.android.snippets.ui.components.AppTab
 import com.android.snippets.ui.components.BusyOverlay
 import com.android.snippets.ui.components.DeleteConfirmationDialog
@@ -132,6 +136,22 @@ fun SnippetsApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val showLoadingOverlay = uiState.isInitialLoading || uiState.isAddingPhotos || uiState.isBusy || uiState.isCuratingMemories
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, uiState.isInitialLoading) {
+        if (!uiState.isInitialLoading) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.notifyIfCurrentCyclePending()
+                while (true) {
+                    val now = System.currentTimeMillis()
+                    val nextCycleMs = MemoryManager.getNextCycleStart(now)
+                    val waitMs = (nextCycleMs - now).coerceAtLeast(100L)
+                    kotlinx.coroutines.delay(waitMs)
+                    viewModel.onCycleBoundaryReached(nextCycleMs)
+                }
+            }
+        }
+    }
 
     SnippetsSnackbarEffect(
         viewModel = viewModel,
