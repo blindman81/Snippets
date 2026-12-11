@@ -11,3 +11,22 @@ Relive moments with memories that cycles photos every day.
 Rate food, Check your Stats and more.
 
 UI and UX ideas by me, code by Antigravity with Codex and Claude sparsely used.
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="assets/snippets-screenshot-1.png" width="100%" />
+    </td>
+    <td width="50%">
+      <img src="assets/snippets-screenshot-2.png" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="assets/snippets-screenshot-3.png" width="100%" />
+    </td>
+    <td width="50%">
+      <img src="assets/snippets-screenshot-4.png" width="100%" />
+    </td>
+  </tr>
+</table>
