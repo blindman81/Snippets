@@ -62,8 +62,8 @@ fun MoreScreen(
     val moreItems = remember(context, nextBoxName, boxesCountSubtext, onCreateBox) {
         listOf(
             MoreItemData(
-                label = "Create a Box",
-                icon = R.drawable.ic_box_filled,
+                label = "Add box",
+                icon = R.drawable.ic_box_add_filled,
                 subtext = nextBoxName,
                 seedColor = ExpressiveGlyphSeeds.SkyBlue,
                 onClick = onCreateBox
