@@ -243,11 +243,23 @@ class MemoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
 
         if (canPostNotifications(applicationContext) && !isInMemoryScreen) {
+            val currentCycleStart = MemoryManager.getCurrentCycleStart(now)
+            val repo = UserPreferencesRepository.getInstance(applicationContext)
+            val lastNotifiedCycle = repo.getLastNotifiedMemoryCycleStart()
+            val alreadyPostedIds = if (currentCycleStart != lastNotifiedCycle) {
+                repo.clearMemoryPostedIds()
+                emptySet()
+            } else {
+                postedIds(applicationContext)
+            }
+
             val curated = MemoryManager.getCuratedMemories(finalPhotos, now).take(MemoryManager.MEMORIES_PER_CYCLE)
-            val unviewed = curated.filter { !it.isViewed }
+            val unviewed = curated.filter { !it.isViewed && it.id !in alreadyPostedIds }
             for (photo in unviewed) {
-                clearPostedNotificationState(applicationContext, photo.id)
                 postNotification(photo.id, TYPE_NEW)
+            }
+            if (currentCycleStart != lastNotifiedCycle) {
+                repo.setLastNotifiedMemoryCycleStart(currentCycleStart)
             }
             RecapManager.checkAndPostRecapNotification(applicationContext, finalPhotos)
         }
