@@ -168,14 +168,6 @@
             </intent-filter>
         </service>
 
-        <receiver
-            android:name="com.android.snippets.logic.MemoryNotificationActionReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.android.snippets.action.MARK_MEMORY_AS_VIEWED" />
-            </intent-filter>
-        </receiver>
-
     </application>
 
 </manifest>
