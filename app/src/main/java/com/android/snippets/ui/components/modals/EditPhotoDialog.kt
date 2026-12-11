@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -27,13 +28,13 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -106,19 +107,13 @@ fun EditPhotoDialog(
     // --- Photo Name State ---
     val nameState = rememberTextFieldState(initialName ?: "")
     val currentNameText = nameState.text.toString()
-    val filteredNameSuggestions = remember(currentNameText, nameSuggestions, initialName) {
-        val initialTrimmed = initialName?.trim()
-        val baseList = if (!initialTrimmed.isNullOrBlank()) {
-            nameSuggestions.filter { !it.equals(initialTrimmed, ignoreCase = true) }
-        } else {
-            nameSuggestions
-        }
+    val filteredNameSuggestions = remember(currentNameText, nameSuggestions) {
         val query = currentNameText.trim()
         if (query.isBlank()) {
-            baseList
+            nameSuggestions
         } else {
-            baseList.filter {
-                it.contains(query, ignoreCase = true) && !it.equals(query, ignoreCase = true)
+            nameSuggestions.filter {
+                it.contains(query, ignoreCase = true)
             }
         }
     }
@@ -270,22 +265,17 @@ fun EditPhotoDialog(
         locationSuggestions,
         resolvedNames.toMap()
     ) {
-        val baseList = if (!initialLink.isNullOrBlank()) {
-            locationSuggestions.filter { it.trim().trimEnd('/') != initialLink.trim().trimEnd('/') }
-        } else {
-            locationSuggestions
-        }
-
         if (currentLocationText.isBlank()) {
-            baseList
+            locationSuggestions
         } else {
             val query = currentLocationText.trim()
-            baseList.filter { suggestion ->
+            locationSuggestions.filter { suggestion ->
                 val displayName = resolvedNames[suggestion]
                     ?: LocationUtils.extractPlaceNameFromLink(suggestion, context)
                     ?: LocationUtils.cleanLocationName(suggestion)
                 displayName.contains(query, ignoreCase = true) ||
-                    suggestion.contains(query, ignoreCase = true)
+                    suggestion.contains(query, ignoreCase = true) ||
+                    targetLink?.trim()?.trimEnd('/') == suggestion.trim().trimEnd('/')
             }
         }
     }
@@ -327,7 +317,9 @@ fun EditPhotoDialog(
     }
 
     val saveAll = {
-        val rating = parsedRatingInput?.coerceIn(0, MAX_RATING)
+        val currentRawRating = ratingTextFieldState.text.toString().trim()
+        val rating = (if (currentRawRating.isEmpty()) 0 else currentRawRating.toIntOrNull())
+            ?.coerceIn(0, MAX_RATING)
         if (rating != null) {
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             focusManager.clearFocus()
@@ -355,9 +347,7 @@ fun EditPhotoDialog(
                     navigationIcon = Icons.Rounded.Close,
                     navigationContentDescription = "Close",
                     onNavigationClick = requestDismiss,
-                    scrollableState = scrollState,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     actions = {
                         TextButton(
                             enabled = isRatingInputValid,
@@ -452,10 +442,19 @@ fun EditPhotoDialog(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 items(filteredNameSuggestions, key = { it }) { suggestion ->
-                                    AssistChip(
+                                    val isSelected = currentNameText.trim().equals(
+                                        suggestion.take(MAX_PHOTO_NAME_LENGTH),
+                                        ignoreCase = true
+                                    )
+                                    InputChip(
+                                        selected = isSelected,
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                            nameState.setTextAndPlaceCursorAtEnd(suggestion.take(MAX_PHOTO_NAME_LENGTH))
+                                            if (isSelected) {
+                                                nameState.setTextAndPlaceCursorAtEnd("")
+                                            } else {
+                                                nameState.setTextAndPlaceCursorAtEnd(suggestion.take(MAX_PHOTO_NAME_LENGTH))
+                                            }
                                         },
                                         label = {
                                             Text(
@@ -468,12 +467,24 @@ fun EditPhotoDialog(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         },
+                                        shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Rounded.Label,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(AssistChipDefaults.IconSize)
+                                                modifier = Modifier.size(InputChipDefaults.IconSize)
                                             )
+                                        },
+                                        trailingIcon = if (isSelected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Close,
+                                                    contentDescription = "Clear name",
+                                                    modifier = Modifier.size(InputChipDefaults.IconSize)
+                                                )
+                                            }
+                                        } else {
+                                            null
                                         }
                                     )
                                 }
@@ -553,12 +564,20 @@ fun EditPhotoDialog(
                                                 ?: LocationUtils.cleanLocationName(suggestion)
                                         }
                                         val chipInteractionSource = remember { MutableInteractionSource() }
-                                        AssistChip(
+                                        val isSelected = targetLink?.trim()?.trimEnd('/') == suggestion.trim().trimEnd('/') ||
+                                            currentLocationText.trim().equals(displayName, ignoreCase = true)
+                                        InputChip(
+                                            selected = isSelected,
                                             interactionSource = chipInteractionSource,
                                             onClick = {
                                                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                                setProgrammaticLocationText(displayName)
-                                                targetLink = suggestion
+                                                if (isSelected) {
+                                                    setProgrammaticLocationText("")
+                                                    targetLink = null
+                                                } else {
+                                                    setProgrammaticLocationText(displayName)
+                                                    targetLink = suggestion
+                                                }
                                             },
                                             label = {
                                                 Text(
@@ -570,12 +589,24 @@ fun EditPhotoDialog(
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             },
+                                            shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                             leadingIcon = {
                                                 Icon(
                                                     imageVector = Icons.Rounded.Place,
                                                     contentDescription = null,
-                                                    modifier = Modifier.size(AssistChipDefaults.IconSize)
+                                                    modifier = Modifier.size(InputChipDefaults.IconSize)
                                                 )
+                                            },
+                                            trailingIcon = if (isSelected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Close,
+                                                        contentDescription = "Clear location",
+                                                        modifier = Modifier.size(InputChipDefaults.IconSize)
+                                                    )
+                                                }
+                                            } else {
+                                                null
                                             }
                                         )
                                     }
@@ -640,11 +671,17 @@ fun EditPhotoDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            items((0..MAX_RATING).toList(), key = { it }) { ratingOption ->
-                                AssistChip(
+                            items((1..MAX_RATING).toList(), key = { it }) { ratingOption ->
+                                val isSelected = ratingTextFieldState.text.toString() == ratingOption.toString()
+                                InputChip(
+                                    selected = isSelected,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        ratingTextFieldState.setTextAndPlaceCursorAtEnd(ratingOption.toString())
+                                        if (isSelected) {
+                                            ratingTextFieldState.setTextAndPlaceCursorAtEnd("")
+                                        } else {
+                                            ratingTextFieldState.setTextAndPlaceCursorAtEnd(ratingOption.toString())
+                                        }
                                     },
                                     label = {
                                         Text(
@@ -655,12 +692,24 @@ fun EditPhotoDialog(
                                             )
                                         )
                                     },
+                                    shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                     leadingIcon = {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_star_rating),
                                             contentDescription = null,
-                                            modifier = Modifier.size(AssistChipDefaults.IconSize)
+                                            modifier = Modifier.size(InputChipDefaults.IconSize)
                                         )
+                                    },
+                                    trailingIcon = if (isSelected) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Clear rating",
+                                                modifier = Modifier.size(InputChipDefaults.IconSize)
+                                            )
+                                        }
+                                    } else {
+                                        null
                                     }
                                 )
                             }
