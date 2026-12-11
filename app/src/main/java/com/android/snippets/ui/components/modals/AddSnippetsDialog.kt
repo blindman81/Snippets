@@ -4,6 +4,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -12,6 +13,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -38,11 +40,12 @@ fun AddSnippetsDialog(
     val currentText = textState.text.toString()
     val filteredSuggestions = remember(currentText, viewModel.allUniqueSnippets, photo.snippets) {
         val existing = photo.snippets.toSet()
-        if (currentText.isBlank()) {
+        val query = currentText.trim()
+        if (query.isBlank()) {
             viewModel.allUniqueSnippets.filter { it !in existing }
         } else {
             viewModel.allUniqueSnippets.filter {
-                it !in existing && it.contains(currentText, ignoreCase = true) && !it.equals(currentText, ignoreCase = true)
+                it !in existing && it.contains(query, ignoreCase = true)
             }
         }
     }
@@ -110,10 +113,16 @@ fun AddSnippetsDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(filteredSuggestions) { suggestion ->
-                            AssistChip(
+                            val isSelected = currentText.trim().equals(suggestion, ignoreCase = true)
+                            InputChip(
+                                selected = isSelected,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                    textState.setTextAndPlaceCursorAtEnd(suggestion)
+                                    if (isSelected) {
+                                        textState.setTextAndPlaceCursorAtEnd("")
+                                    } else {
+                                        textState.setTextAndPlaceCursorAtEnd(suggestion)
+                                    }
                                 },
                                 label = {
                                     Text(
@@ -126,12 +135,24 @@ fun AddSnippetsDialog(
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 },
+                                shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.TextSnippet,
                                         contentDescription = null,
-                                        modifier = Modifier.size(AssistChipDefaults.IconSize)
+                                        modifier = Modifier.size(InputChipDefaults.IconSize)
                                     )
+                                },
+                                trailingIcon = if (isSelected) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = "Clear snippet",
+                                            modifier = Modifier.size(InputChipDefaults.IconSize)
+                                        )
+                                    }
+                                } else {
+                                    null
                                 }
                             )
                         }
