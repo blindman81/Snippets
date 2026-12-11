@@ -1279,6 +1279,7 @@ class SnippetsViewModel @Inject constructor(
 
             reconcileSurfacedMemories()
             reconcileMemoryNotifications()
+            notifyIfCurrentCyclePending()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                 checkAndTriggerRecapOnLaunch()
             }
@@ -1403,9 +1404,11 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
+    private var lastSavePhotosJob: kotlinx.coroutines.Job? = null
+
     private fun savePhotos(): kotlinx.coroutines.Job {
         val snapshot = photos // Capture on main thread immediately — avoids race if photos mutates before IO runs
-        return viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        val job = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                 storageMutex.withLock {
                     try {
@@ -1453,14 +1456,48 @@ class SnippetsViewModel @Inject constructor(
                 }
             }
         }
+        lastSavePhotosJob = job
+        return job
     }
 
     private fun reconcileSurfacedMemories(now: Long = System.currentTimeMillis()) {
         val result = MemoryManager.reconcileSurfacedMemories(photos, now)
         if (result != null) {
             photos = result.first
-            savePhotos()
+            lastSavePhotosJob = savePhotos()
             MemoryManager.scheduleNextCycleWork(getApplication())
+            notifyIfCurrentCyclePending(now)
+        }
+    }
+
+    fun onCycleBoundaryReached(cycleStartMs: Long = MemoryManager.getCurrentCycleStart()) {
+        reconcileSurfacedMemories(cycleStartMs)
+        notifyIfCurrentCyclePending(cycleStartMs)
+    }
+
+    fun notifyIfCurrentCyclePending(now: Long = System.currentTimeMillis()) {
+        val currentPhotos = photos
+        if (currentPhotos.isEmpty()) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            lastSavePhotosJob?.join()
+            if (!MemoryWorker.canPostNotifications(getApplication()) || MemoryWorker.isInMemoryScreen) {
+                return@launch
+            }
+            val currentCycleStart = MemoryManager.getCurrentCycleStart(now)
+            val curated = MemoryManager.getCuratedMemories(currentPhotos, now)
+                .take(MemoryManager.MEMORIES_PER_CYCLE)
+            val unviewed = curated.filter { !it.isViewed }
+            if (unviewed.isEmpty()) return@launch
+
+            val lastNotifiedCycle = userPreferencesRepository.getLastNotifiedMemoryCycleStart()
+            val postedIds = if (currentCycleStart != lastNotifiedCycle) {
+                emptySet()
+            } else {
+                userPreferencesRepository.getMemoryPostedIds()
+            }
+            if (unviewed.any { it.id !in postedIds }) {
+                MemoryManager.triggerImmediateCycleWork(getApplication())
+            }
         }
     }
 
@@ -1912,6 +1949,49 @@ class SnippetsViewModel @Inject constructor(
     fun updatePhotoName(photoId: String, name: String?) {
         val trimmed = name?.trim()?.takeIf { it.isNotBlank() }?.take(25)
         updateSinglePhoto(photoId) { it.copy(name = trimmed) }
+    }
+
+    fun updatePhotoDetails(
+        photoId: String,
+        name: String?,
+        link: String?,
+        locationName: String?,
+        rating: Int
+    ) {
+        val trimmedName = name?.trim()?.takeIf { it.isNotBlank() }?.take(25)
+        val trimmedLink = link?.trim()?.takeIf { it.isNotBlank() }
+        val immediateLocationName = locationName?.trim()?.takeIf { it.isNotBlank() }
+            ?: trimmedLink?.let { com.android.snippets.ui.util.LocationUtils.extractPlaceNameFromLink(it, getApplication()) }
+        val coercedRating = rating.coerceIn(0, 5)
+
+        updateSinglePhoto(photoId) {
+            it.copy(
+                name = trimmedName,
+                locationLink = trimmedLink,
+                locationName = immediateLocationName,
+                rating = coercedRating
+            )
+        }
+        setPhotosInternal(photos, recomputeDerived = true)
+
+        if (
+            trimmedLink != null &&
+            immediateLocationName == null &&
+            (trimmedLink.startsWith("http://", ignoreCase = true) || trimmedLink.startsWith("https://", ignoreCase = true))
+        ) {
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                val resolved = com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(trimmedLink, getApplication())
+                if (!resolved.isNullOrBlank()) {
+                    val clean = com.android.snippets.ui.util.LocationUtils.cleanLocationName(resolved)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        updateSinglePhoto(photoId) {
+                            if (it.locationName.isNullOrBlank()) it.copy(locationName = clean) else it
+                        }
+                        setPhotosInternal(photos, recomputeDerived = true)
+                    }
+                }
+            }
+        }
     }
     fun deletePhoto(photoId: String, unpublish: Boolean = true) {
         val deletedPhoto = photos.find { it.id == photoId }
