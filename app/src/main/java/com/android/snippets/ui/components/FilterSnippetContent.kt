@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.android.snippets.ui.EmptyFilterState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -390,7 +392,13 @@ private fun SnippetFilterChip(
                 softWrap = false
             )
         },
-        leadingIcon = null,
-        shape = RoundedCornerShape(8.dp)
+        shapes = FilterChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.TextSnippet,
+                contentDescription = null,
+                modifier = Modifier.size(FilterChipDefaults.IconSize)
+            )
+        }
     )
 }
