@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -192,6 +193,10 @@ private fun SnippetsSortButtonGroup(
                                 item.onClick?.invoke()
                             },
                             shapes = shapes,
+                            colors = rememberTonalToggleButtonHighlightColors(
+                                interactionSource = interactionSource,
+                                isSelected = isSelected
+                            ),
                             contentPadding = contentPadding,
                             interactionSource = interactionSource,
                             modifier = buttonModifier.semantics {
@@ -228,6 +233,7 @@ fun PhotoFilterChips(
     listState: LazyListState,
     topPadding: Dp = 0.dp,
     bottomPadding: Dp = 0.dp,
+    leadingIcon: @Composable (() -> Unit)? = null,
     onChipClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -280,8 +286,8 @@ fun PhotoFilterChips(
                                     softWrap = false
                                 )
                             },
-                            leadingIcon = null,
-                            shape = RoundedCornerShape(8.dp)
+                            shapes = FilterChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
+                            leadingIcon = leadingIcon
                         )
                     }
                 }
