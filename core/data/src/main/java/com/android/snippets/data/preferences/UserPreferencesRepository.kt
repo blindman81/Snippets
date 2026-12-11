@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -167,6 +168,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_NOTIFIED_MONTHLY_RECAP_PERIOD = stringPreferencesKey("last_notified_monthly_recap_period")
         val SNIPPET_FIRST_SEEN_JSON = stringPreferencesKey("snippet_first_seen_json")
         val MEMORY_POSTED_IDS = stringSetPreferencesKey("posted_ids")
+        val LAST_NOTIFIED_MEMORY_CYCLE_START = longPreferencesKey("last_notified_memory_cycle_start")
         val HAS_PROMPTED_NOTIFICATION_PERMISSION = booleanPreferencesKey("has_prompted_notification_permission")
         val HAS_REQUESTED_TILE_SERVICE = booleanPreferencesKey("has_requested_tile_service")
         val LAST_SEEN_APP_VERSION_CODE = intPreferencesKey("last_seen_app_version_code")
@@ -234,6 +236,24 @@ class UserPreferencesRepository(private val context: Context) {
             preferences[PreferencesKeys.MEMORY_POSTED_IDS] = updated
         }
         return updated
+    }
+
+    suspend fun clearMemoryPostedIds() {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.MEMORY_POSTED_IDS] = emptySet()
+        }
+    }
+
+    suspend fun getLastNotifiedMemoryCycleStart(): Long {
+        return dataStore.data
+            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+            .first()[PreferencesKeys.LAST_NOTIFIED_MEMORY_CYCLE_START] ?: 0L
+    }
+
+    suspend fun setLastNotifiedMemoryCycleStart(cycleStart: Long) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LAST_NOTIFIED_MEMORY_CYCLE_START] = cycleStart
+        }
     }
 
     private fun mapUserPreferences(preferences: Preferences): UserPreferences {
