@@ -241,16 +241,36 @@ object MemoryManager {
                     photo.snippetsAddedTime != 0L &&
                     photo.surfacedTime != 0L &&
                     photo.surfacedTime <= now
-        }.sortedWith(
-            compareByDescending<Photo> { it.surfacedTime }
-                .thenByDescending { it.date }
-        ).take(limit)
+        }
 
-        return eligible.sortedWith(
-            compareByDescending<Photo> { it.surfacedTime }
-                .thenBy { it.isViewed }
-                .thenByDescending { it.date }
-        )
+        val cal = Calendar.getInstance()
+        val morning = mutableListOf<Photo>()
+        val afternoon = mutableListOf<Photo>()
+        val night = mutableListOf<Photo>()
+        for (photo in eligible) {
+            cal.timeInMillis = photo.surfacedTime
+            when (cal.get(Calendar.HOUR_OF_DAY)) {
+                in CYCLE_MORNING_HOUR until CYCLE_AFTERNOON_HOUR -> morning.add(photo)
+                in CYCLE_AFTERNOON_HOUR until CYCLE_EVENING_HOUR -> afternoon.add(photo)
+                else -> night.add(photo)
+            }
+        }
+
+        fun latestCycle(bucket: List<Photo>): List<Photo> {
+            val latestSurfaced = bucket.maxOfOrNull { it.surfacedTime } ?: return emptyList()
+            return bucket
+                .filter { it.surfacedTime == latestSurfaced }
+                .sortedWith(compareBy<Photo> { it.isViewed }.thenByDescending { it.date })
+                .take(MEMORIES_PER_CYCLE)
+        }
+
+        return (latestCycle(morning) + latestCycle(afternoon) + latestCycle(night))
+            .sortedWith(
+                compareByDescending<Photo> { it.surfacedTime }
+                    .thenBy { it.isViewed }
+                    .thenByDescending { it.date }
+            )
+            .take(limit)
     }
 
     fun hasUnviewedMemories(curated: List<Photo>): Boolean {
@@ -304,8 +324,13 @@ object MemoryManager {
     fun triggerImmediateCycleWork(context: Context) {
         val workRequest = OneTimeWorkRequestBuilder<MemoryWorker>()
             .setInputData(workDataOf(MemoryWorker.INPUT_IS_CYCLE_TRIGGER to true))
+            .addTag(CYCLE_WORK_NAME)
             .build()
-        WorkManager.getInstance(context).enqueue(workRequest)
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            CYCLE_WORK_NAME,
+            ExistingWorkPolicy.REPLACE,
+            workRequest
+        )
     }
 
     fun testNotification(context: Context, photos: List<Photo>) {
