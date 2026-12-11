@@ -77,8 +77,7 @@ fun AboutScreen() {
                     M3IconButton(
                         onClick = onContactMailClick,
                         icon = Icons.Rounded.ContactMail,
-                        contentDescription = "Contact Mail",
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        contentDescription = "Contact Mail"
                     )
                 },
                 onClick = onContactMailClick
