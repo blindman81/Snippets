@@ -8,7 +8,7 @@ A beautiful Material 3 Expressive app to write upto 15 letters of Snippets descr
 
 Relive moments with memories that cycles photos every day.
 
-Rate food, Check your Stats and more.
+Rate food, check your Stats and more.
 
 UI and UX ideas by me, code by Antigravity with Codex and Claude sparsely used.
 
