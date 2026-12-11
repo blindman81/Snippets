@@ -7,7 +7,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
@@ -109,36 +108,6 @@ class MemoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
 
         internal fun notificationId(photoId: String): Int = photoId.hashCode()
-
-        suspend fun markMemoryAsViewed(context: Context, photoId: String) {
-            if (photoId.isBlank()) return
-            try {
-                val db = com.android.snippets.data.SnippetsDatabase.getInstance(context)
-                val entity = db.photoDao().getPhotoById(photoId)
-                val now = System.currentTimeMillis()
-                if (entity != null) {
-                    val safeLastViewed = maxOf(now, entity.snippetsAddedTime)
-                    if (!entity.isViewed || entity.lastViewedTime < safeLastViewed) {
-                        val updated = entity.copy(isViewed = true, lastViewedTime = safeLastViewed)
-                        db.photoDao().updatePhoto(updated)
-                    }
-                } else {
-                    val photos = loadAllPhotos(context)
-                    val photo = photos.firstOrNull { it.id == photoId }
-                    if (photo != null) {
-                        val safeLastViewed = maxOf(now, photo.snippetsAddedTime)
-                        val updated = photo.copy(isViewed = true, lastViewedTime = safeLastViewed)
-                        saveAllPhotos(context, photos.map { if (it.id == photoId) updated else it })
-                    }
-                }
-                try {
-                    android.app.backup.BackupManager(context).dataChanged()
-                } catch (_: Exception) {}
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-            cancelPostedNotification(context, photoId)
-        }
 
         @Synchronized
         fun markNotificationPosted(context: Context, photoId: String): Set<String> {
@@ -300,26 +269,6 @@ class MemoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
         val (title, text) = buildNotificationMetadata(applicationContext, photo, notificationType)
 
-        val markViewedIntent = Intent(applicationContext, MemoryNotificationActionReceiver::class.java).apply {
-            action = "${MemoryNotificationActionReceiver.ACTION_MARK_AS_VIEWED}.$photoId"
-            data = Uri.parse("snippets://memory/mark_as_viewed/$photoId")
-            putExtra(MemoryNotificationActionReceiver.EXTRA_PHOTO_ID, photoId)
-        }
-        val markViewedPendingIntent = PendingIntent.getBroadcast(
-            applicationContext,
-            notificationId(photoId),
-            markViewedIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val markViewedAction = NotificationCompat.Action.Builder(
-            0,
-            applicationContext.getString(R.string.mark_as_viewed),
-            markViewedPendingIntent
-        )
-            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
-            .setShowsUserInterface(false)
-            .build()
-
         val notificationBuilder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(rawBitmap)
@@ -333,7 +282,6 @@ class MemoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         if (!text.isNullOrBlank()) {
             notificationBuilder.setContentText(text)
         }
-        notificationBuilder.addAction(markViewedAction)
 
         if (memoryCardBitmap != null) {
             val bigPictureStyle = NotificationCompat.BigPictureStyle()
