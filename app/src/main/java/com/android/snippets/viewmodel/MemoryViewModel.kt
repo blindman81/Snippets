@@ -4,6 +4,7 @@ import com.android.snippets.model.ThemePreference
 import android.app.Application
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -38,6 +39,8 @@ class MemoryViewModel @Inject constructor(
     var currentMemoryIndex by mutableStateOf(0)
     var activeMemoriesSnapshot by mutableStateOf<List<Photo>>(emptyList())
     var activePhotoId by mutableStateOf<String?>(null)
+    var cycleClockMs by mutableLongStateOf(System.currentTimeMillis())
+        private set
 
     val currentPhoto: Photo? by derivedStateOf {
         val id = activePhotoId
@@ -51,11 +54,11 @@ class MemoryViewModel @Inject constructor(
     }
 
     val curatedMemories: List<Photo> by derivedStateOf {
-        MemoryManager.getCuratedMemories(photos)
+        MemoryManager.getCuratedMemories(photos, now = cycleClockMs)
     }
 
     val historyMemories: List<Photo> by derivedStateOf {
-        MemoryManager.getHistoryMemories(photos)
+        MemoryManager.getHistoryMemories(photos, now = cycleClockMs)
     }
 
     val hasUnviewedMemories: Boolean by derivedStateOf {
@@ -66,6 +69,7 @@ class MemoryViewModel @Inject constructor(
         viewModelScope.launch {
             photoRepository.allPhotosFlow.collectLatest {
                 photos = it
+                cycleClockMs = maxOf(cycleClockMs, System.currentTimeMillis())
             }
         }
         viewModelScope.launch {
@@ -121,11 +125,17 @@ class MemoryViewModel @Inject constructor(
         val current = photos
         val result = withContext(kotlinx.coroutines.Dispatchers.Default) {
             MemoryManager.reconcileSurfacedMemories(current, now)
-        } ?: return
+        }
+        val effectiveClock = maxOf(System.currentTimeMillis(), now)
+        if (result == null) {
+            cycleClockMs = effectiveClock
+            return
+        }
         val (updatedPhotos, _) = result
         val oldById = current.associateBy { it.id }
         val changedPhotos = updatedPhotos.filter { oldById[it.id] != it }
         photos = updatedPhotos
+        cycleClockMs = effectiveClock
         withContext(kotlinx.coroutines.Dispatchers.IO) {
             for (changed in changedPhotos) {
                 photoRepository.updatePhoto(changed)
