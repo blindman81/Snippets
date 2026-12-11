@@ -110,7 +110,7 @@ fun ReorderBoxesScreen(
     val currentUserBoxes by rememberUpdatedState(userBoxes)
     val currentBoxNames by rememberUpdatedState(boxNames)
     val currentOnReorderFinished by rememberUpdatedState(onReorderFinished)
-    val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val settleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
 
     fun finishDrag(box: String, didSwap: Boolean, performEndHaptic: Boolean) {
         val releaseOffset = dragOffsetY
@@ -186,7 +186,7 @@ fun ReorderBoxesScreen(
                         )
                     }
                     val dragScale by animateFloatAsState(
-                        targetValue = if (isDragging) 1.02f else 1f,
+                        targetValue = if (isDragging) 1.04f else 1f,
                         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                         label = "reorder_box_scale"
                     )
@@ -268,7 +268,13 @@ fun ReorderBoxesScreen(
                         selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         selectedContentColor = MaterialTheme.colorScheme.onSurface,
                         onClick = {},
-                        modifier = (if (isDragging) Modifier else Modifier.animateItem())
+                        modifier = (if (isDragging) {
+                            Modifier
+                        } else {
+                            Modifier.animateItem(
+                                placementSpec = MaterialTheme.motionScheme.fastSpatialSpec()
+                            )
+                        })
                             .zIndex(if (isDragging || isSettling) 1f else 0f)
                             .graphicsLayer {
                                 translationY = when {
