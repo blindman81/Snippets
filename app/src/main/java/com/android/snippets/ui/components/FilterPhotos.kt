@@ -1,14 +1,22 @@
 package com.android.snippets.ui.components
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ln.android.snippets.R
 import com.android.snippets.logic.PhotoSearchHelper
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.util.LocationUtils
@@ -54,10 +62,8 @@ fun rememberFilterPhotosData(
             .map { rating -> if (rating == 1) "1 Star" else "$rating Stars" }
     }
     val locationChips = remember(photosInBox, locationNameMap) {
-        val seen = HashSet<String>()
-        photosInBox
-            .asSequence()
-            .mapNotNull { photo ->
+        repeatedChips(
+            photosInBox.asSequence().mapNotNull { photo ->
                 val raw = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
                     ?: photo.locationLink?.let { locationNameMap[it]?.trim()?.takeIf { name -> name.isNotBlank() } }
                     ?: photo.locationLink?.let { LocationUtils.extractPlaceNameFromLink(it)?.trim()?.takeIf { name -> name.isNotBlank() } }
@@ -68,18 +74,12 @@ fun rememberFilterPhotosData(
                     }
                 raw?.let { LocationUtils.cleanLocationName(it).trim().takeIf { name -> name.isNotBlank() } }
             }
-            .filter { seen.add(it.lowercase()) }
-            .sortedWith(String.CASE_INSENSITIVE_ORDER)
-            .toList()
+        )
     }
     val photoNameChips = remember(photosInBox) {
-        val seen = HashSet<String>()
-        photosInBox
-            .asSequence()
-            .mapNotNull { it.name?.trim()?.takeIf { name -> name.isNotBlank() } }
-            .filter { seen.add(it.lowercase()) }
-            .sortedWith(String.CASE_INSENSITIVE_ORDER)
-            .toList()
+        repeatedChips(
+            photosInBox.asSequence().mapNotNull { it.name?.trim()?.takeIf { name -> name.isNotBlank() } }
+        )
     }
     return remember(ratingChips, locationChips, photoNameChips) {
         FilterPhotosData(
@@ -88,6 +88,22 @@ fun rememberFilterPhotosData(
             photoNameChips = photoNameChips
         )
     }
+}
+
+private fun repeatedChips(labels: Sequence<String>): List<String> {
+    val firstDisplay = LinkedHashMap<String, String>()
+    val counts = HashMap<String, Int>()
+    for (label in labels) {
+        val key = label.lowercase()
+        firstDisplay.putIfAbsent(key, label)
+        counts[key] = (counts[key] ?: 0) + 1
+    }
+    return counts.entries
+        .asSequence()
+        .filter { it.value > 1 }
+        .mapNotNull { firstDisplay[it.key] }
+        .sortedWith(String.CASE_INSENSITIVE_ORDER)
+        .toList()
 }
 
 /**
@@ -133,6 +149,13 @@ fun FilterPhotosPager(
                     listState = ratingsListState,
                     topPadding = topPadding,
                     bottomPadding = bottomPadding,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_star_rating),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize)
+                        )
+                    },
                     onChipClick = onChipClick
                 )
             }
@@ -142,6 +165,13 @@ fun FilterPhotosPager(
                     listState = locationListState,
                     topPadding = topPadding,
                     bottomPadding = bottomPadding,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.LocationOn,
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize)
+                        )
+                    },
                     onChipClick = onChipClick
                 )
             }
@@ -151,6 +181,13 @@ fun FilterPhotosPager(
                     listState = photoNameListState,
                     topPadding = topPadding,
                     bottomPadding = bottomPadding,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Label,
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize)
+                        )
+                    },
                     onChipClick = onChipClick
                 )
             }
