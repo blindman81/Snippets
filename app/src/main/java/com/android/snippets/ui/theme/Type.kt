@@ -38,7 +38,7 @@ val GoogleSansAppBar = FontFamily(
         R.font.google_sans_flex,
         weight = FontWeight.Black,
         variationSettings = FontVariation.Settings(
-            roundness(0f),
+            roundness(100f),
             FontVariation.weight(900),
             FontVariation.width(150f)
         )
