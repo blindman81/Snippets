@@ -47,7 +47,7 @@ fun SmallFlexibleAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     scrollableState: ScrollableState? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    scrolledContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    scrolledContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     titleHorizontalAlignment: Alignment.Horizontal = Alignment.Start,
     subtitleFontWeight: FontWeight? = null,
     actions: @Composable RowScope.() -> Unit = {}
