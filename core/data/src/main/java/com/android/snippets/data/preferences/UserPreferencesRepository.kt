@@ -60,10 +60,8 @@ data class UserPreferences(
     val lastNotifiedYearlyRecapYear: Int = -1,
     val lastNotifiedMonthlyRecapPeriod: String = "",
     val snippetFirstSeenJson: String = "{}",
-    val memoryPostedNotificationIds: Set<String> = emptySet(),
     val hasPromptedNotificationPermission: Boolean = false,
     val hasRequestedTileService: Boolean = false,
-    val lastSeenAppVersionCode: Int = 0,
     val boxOrderJson: String = "[]",
     val boxNamesJson: String = "{}",
     val homeBoxIcon: String = ""
@@ -171,7 +169,6 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_NOTIFIED_MEMORY_CYCLE_START = longPreferencesKey("last_notified_memory_cycle_start")
         val HAS_PROMPTED_NOTIFICATION_PERMISSION = booleanPreferencesKey("has_prompted_notification_permission")
         val HAS_REQUESTED_TILE_SERVICE = booleanPreferencesKey("has_requested_tile_service")
-        val LAST_SEEN_APP_VERSION_CODE = intPreferencesKey("last_seen_app_version_code")
         val BOX_ORDER_JSON = stringPreferencesKey("box_order_json")
         val BOX_NAMES_JSON = stringPreferencesKey("box_names_json")
         val HOME_BOX_ICON = stringPreferencesKey("home_box_icon")
@@ -290,10 +287,8 @@ class UserPreferencesRepository(private val context: Context) {
             lastNotifiedYearlyRecapYear = preferences[PreferencesKeys.LAST_NOTIFIED_YEARLY_RECAP_YEAR] ?: -1,
             lastNotifiedMonthlyRecapPeriod = preferences[PreferencesKeys.LAST_NOTIFIED_MONTHLY_RECAP_PERIOD] ?: "",
             snippetFirstSeenJson = snippetFirstSeenJson,
-            memoryPostedNotificationIds = preferences[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet(),
             hasPromptedNotificationPermission = preferences[PreferencesKeys.HAS_PROMPTED_NOTIFICATION_PERMISSION] ?: false,
             hasRequestedTileService = preferences[PreferencesKeys.HAS_REQUESTED_TILE_SERVICE] ?: false,
-            lastSeenAppVersionCode = preferences[PreferencesKeys.LAST_SEEN_APP_VERSION_CODE] ?: 0,
             boxOrderJson = preferences[PreferencesKeys.BOX_ORDER_JSON] ?: "[]",
             boxNamesJson = preferences[PreferencesKeys.BOX_NAMES_JSON] ?: "{}",
             homeBoxIcon = preferences[PreferencesKeys.HOME_BOX_ICON] ?: ""
