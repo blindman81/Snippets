@@ -82,6 +82,7 @@ import com.android.snippets.viewmodel.SnippetsViewModel
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @OptIn(
@@ -196,7 +197,12 @@ fun HomeScreen(
         listOf("Box") + uiState.orderedBoxes
     }
 
-    val initialPage = remember(pageTabs) { pageTabs.indexOf(uiState.homeCurrentTab).coerceAtLeast(0) }
+    val normalizedHomeTab = when (uiState.homeCurrentTab) {
+        "Favorites" -> "Box 1"
+        "Home" -> "Box"
+        else -> uiState.homeCurrentTab
+    }
+    val initialPage = remember(pageTabs) { pageTabs.indexOf(normalizedHomeTab).coerceAtLeast(0) }
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { pageTabs.size })
 
     var savedCollectionsScrollPosition by rememberSaveable { mutableIntStateOf(0) }
@@ -229,7 +235,18 @@ fun HomeScreen(
     var isFirstTabLoad by remember { mutableStateOf(true) }
 
     LaunchedEffect(currentTab) {
-        if (viewModel.editingBoxEmoji != null && viewModel.editingBoxEmoji != currentTab) {
+        val editingBox = viewModel.editingBoxEmoji
+        val normalizedEditingBox = when (editingBox) {
+            "Favorites" -> "Box 1"
+            "Home" -> "Box"
+            else -> editingBox
+        }
+        val normalizedCurrentTab = when (currentTab) {
+            "Favorites" -> "Box 1"
+            "Home" -> "Box"
+            else -> currentTab
+        }
+        if (editingBox != null && normalizedEditingBox != normalizedCurrentTab) {
             keyboardController?.hide()
             focusManager.clearFocus(force = true)
             viewModel.cancelEditingBoxEmoji()
@@ -255,7 +272,12 @@ fun HomeScreen(
     }
 
     LaunchedEffect(viewModel.homeCurrentTab, pageTabs) {
-        val targetIndex = pageTabs.indexOf(viewModel.homeCurrentTab)
+        val targetTab = when (viewModel.homeCurrentTab) {
+            "Favorites" -> "Box 1"
+            "Home" -> "Box"
+            else -> viewModel.homeCurrentTab
+        }
+        val targetIndex = pageTabs.indexOf(targetTab)
         if (targetIndex != -1 && targetIndex != pagerState.currentPage) {
             pagerState.animateScrollToPage(targetIndex)
         }
@@ -281,12 +303,12 @@ fun HomeScreen(
 
     LaunchedEffect(emojiTextFieldState) {
         snapshotFlow { emojiTextFieldState.text.toString() }
-            .collect { text ->
+            .collectLatest { text ->
                 val emoji = text.trim()
                 val editingCol = viewModel.editingBoxEmoji
                 if (editingCol != null && emoji.isNotEmpty()) {
                     viewModel.updateEditingEmojiPreview(editingCol, emoji)
-                    delay(150)
+                    delay(600)
                     keyboardController?.hide()
                     focusManager.clearFocus(force = true)
                     viewModel.finalizeBoxEmoji(editingCol, emoji)
