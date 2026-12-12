@@ -1,7 +1,7 @@
 # Snippets
 
 <p align="center">
-  <img width="100" height="100" alt="Snippets app icon round" src="https://github.com/user-attachments/assets/72300057-84e4-4367-91a7-031fecb87965" />
+  <img src="assets/SnippetsAppIconRound.png" />
 </p>
 
 A beautiful Material 3 Expressive app to write upto 15 letters of Snippets describing your feelings and thoughts of the food you eat.
