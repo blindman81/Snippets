@@ -112,6 +112,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun updateUseDynamicColors(enabled: Boolean) {
+        if (useDynamicColors == enabled) return
+        useDynamicColors = enabled
+        userPreferencesRepository.cacheUseDynamicColorsSync(enabled)
+        persistenceScope.launch(Dispatchers.IO) {
+            userPreferencesRepository.updateUseDynamicColors(enabled)
+        }
+    }
+
     fun updateUseSystemFont(useSystem: Boolean) {
         if (useSystemFont == useSystem) return
         useSystemFont = useSystem
