@@ -64,7 +64,8 @@ data class UserPreferences(
     val hasRequestedTileService: Boolean = false,
     val boxOrderJson: String = "[]",
     val boxNamesJson: String = "{}",
-    val homeBoxIcon: String = ""
+    val homeBoxIcon: String = "",
+    val box1Icon: String = ""
 )
 
 /**
@@ -78,6 +79,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     @Volatile
     var cachedUseSystemFont: Boolean? = null
+
+    @Volatile
+    var cachedUseDynamicColors: Boolean? = null
 
     @Volatile
     var cachedSnippetFirstSeenJson: String? = null
@@ -127,6 +131,24 @@ class UserPreferencesRepository(private val context: Context) {
         themeSyncPrefs.edit().putBoolean(KEY_USE_SYSTEM_FONT_CACHE, useSystemFont).apply()
     }
 
+    fun getCachedUseDynamicColorsSync(): Boolean {
+        cachedUseDynamicColors?.let { return it }
+        val stored = if (themeSyncPrefs.contains(KEY_USE_DYNAMIC_COLORS_CACHE)) {
+            themeSyncPrefs.getBoolean(KEY_USE_DYNAMIC_COLORS_CACHE, true)
+        } else {
+            context.applicationContext
+                .getSharedPreferences(USER_PREFERENCES_NAME, Context.MODE_PRIVATE)
+                .getBoolean("use_dynamic_colors", true)
+        }
+        cachedUseDynamicColors = stored
+        return stored
+    }
+
+    fun cacheUseDynamicColorsSync(useDynamicColors: Boolean) {
+        cachedUseDynamicColors = useDynamicColors
+        themeSyncPrefs.edit().putBoolean(KEY_USE_DYNAMIC_COLORS_CACHE, useDynamicColors).apply()
+    }
+
     private fun parseThemePreference(raw: String?): ThemePreference {
         return when (raw?.uppercase()) {
             "LIGHT" -> ThemePreference.LIGHT
@@ -172,6 +194,7 @@ class UserPreferencesRepository(private val context: Context) {
         val BOX_ORDER_JSON = stringPreferencesKey("box_order_json")
         val BOX_NAMES_JSON = stringPreferencesKey("box_names_json")
         val HOME_BOX_ICON = stringPreferencesKey("home_box_icon")
+        val BOX_1_ICON = stringPreferencesKey("box_1_icon")
     }
 
     /**
@@ -186,7 +209,7 @@ class UserPreferencesRepository(private val context: Context) {
             }
         }
         .map { preferences ->
-            mapUserPreferences(preferences)
+            mapUserPreferences(preferences).also { cachedUseDynamicColors = it.useDynamicColors }
         }
 
     val themePreferenceFlow: Flow<String> = dataStore.data
@@ -291,7 +314,8 @@ class UserPreferencesRepository(private val context: Context) {
             hasRequestedTileService = preferences[PreferencesKeys.HAS_REQUESTED_TILE_SERVICE] ?: false,
             boxOrderJson = preferences[PreferencesKeys.BOX_ORDER_JSON] ?: "[]",
             boxNamesJson = preferences[PreferencesKeys.BOX_NAMES_JSON] ?: "{}",
-            homeBoxIcon = preferences[PreferencesKeys.HOME_BOX_ICON] ?: ""
+            homeBoxIcon = preferences[PreferencesKeys.HOME_BOX_ICON] ?: "",
+            box1Icon = preferences[PreferencesKeys.BOX_1_ICON] ?: ""
         )
     }
 
@@ -299,6 +323,13 @@ class UserPreferencesRepository(private val context: Context) {
         cacheThemePreferenceSync(parseThemePreference(theme))
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.THEME_PREFERENCE] = theme
+        }
+    }
+
+    suspend fun updateUseDynamicColors(useDynamicColors: Boolean) {
+        cacheUseDynamicColorsSync(useDynamicColors)
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.USE_DYNAMIC_COLORS] = useDynamicColors
         }
     }
 
@@ -446,6 +477,7 @@ class UserPreferencesRepository(private val context: Context) {
             (settings["box_order_json"] as? String)?.let { preferences[PreferencesKeys.BOX_ORDER_JSON] = it }
             (settings["box_names_json"] as? String)?.let { preferences[PreferencesKeys.BOX_NAMES_JSON] = it }
             (settings["home_box_icon"] as? String)?.let { preferences[PreferencesKeys.HOME_BOX_ICON] = it }
+            (settings["box_1_icon"] as? String)?.let { preferences[PreferencesKeys.BOX_1_ICON] = it }
         }
     }
 
@@ -467,6 +499,12 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun updateBox1Icon(icon: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BOX_1_ICON] = icon
+        }
+    }
+
     suspend fun updateHasPromptedNotificationPermission(prompted: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.HAS_PROMPTED_NOTIFICATION_PERMISSION] = prompted
@@ -483,6 +521,7 @@ class UserPreferencesRepository(private val context: Context) {
         private const val THEME_CACHE_PREFS = "snippets_theme_cache"
         private const val KEY_THEME_CACHE = "cached_theme"
         private const val KEY_USE_SYSTEM_FONT_CACHE = "cached_use_system_font"
+        private const val KEY_USE_DYNAMIC_COLORS_CACHE = "cached_use_dynamic_colors"
 
         @Volatile
         private var INSTANCE: UserPreferencesRepository? = null
