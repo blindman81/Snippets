@@ -34,6 +34,7 @@ import java.io.IOException
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 
 class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     companion object {
@@ -441,18 +442,19 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val referenceUri = findPublishedBackup(applicationContext)
         val referenceFile = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) getReferenceBackupFile(backupDir) else null
         if (referenceUri != null || (referenceFile != null && referenceFile.exists())) {
+            val referenceName = referenceUri?.let { BACKUP_FILE_NAME } ?: referenceFile?.name ?: "published backup"
             try {
                 val existingJsonString = referenceUri?.let { readBackupJson(applicationContext, it) }
                     ?: referenceFile?.let { readBackupJson(it) }
                 if (existingJsonString != null) {
                     val existingJson: JsonObject = json.decodeFromString(existingJsonString)
                     if (!hasNewChanges(existingJson, backupData.jsonObject)) {
-                        Log.d(TAG, "No new changes detected compared to ${referenceFile.name}. Skipping auto backup.")
+                        Log.d(TAG, "No new changes detected compared to $referenceName. Skipping auto backup.")
                         return false
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to read or parse existing backup file ${referenceFile.name}, continuing with backup", e)
+                Log.w(TAG, "Failed to read or parse existing backup file $referenceName, continuing with backup", e)
             }
         }
 
