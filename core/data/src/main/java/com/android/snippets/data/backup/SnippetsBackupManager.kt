@@ -88,6 +88,7 @@ class SnippetsBackupManager @Inject constructor(
                 put("box_order_json", userPrefs.boxOrderJson)
                 put("box_names_json", userPrefs.boxNamesJson)
                 put("home_box_icon", userPrefs.homeBoxIcon)
+                put("box_1_icon", userPrefs.box1Icon)
             }
         }
     }
