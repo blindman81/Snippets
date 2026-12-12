@@ -92,14 +92,14 @@ fun EditBoxScreen(
                 seedColor = ExpressiveGlyphSeeds.SkyBlue,
                 onClick = { onAction(EditBoxAction.EDIT_NAME) }
             ),
-            if (!isBox1) EditBoxActionData(
+            EditBoxActionData(
                 id = EditBoxAction.EDIT_EMOJI,
                 label = if (hasEmoji) "Edit emoji" else "Add emoji",
                 subtext = if (hasEmoji) "Of $boxDisplayName" else "To $boxDisplayName",
                 icon = if (hasEmoji) Icons.Rounded.Edit else Icons.Rounded.AddReaction,
                 seedColor = ExpressiveGlyphSeeds.Yellow,
                 onClick = { onAction(EditBoxAction.EDIT_EMOJI) }
-            ) else null,
+            ),
             if (!isHome) EditBoxActionData(
                 id = EditBoxAction.REMOVE_PHOTOS,
                 label = "Remove photos",
