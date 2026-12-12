@@ -82,6 +82,14 @@ class ReorderBoxesViewModel @Inject constructor(
                     } else {
                         emptyMap()
                     }
+                    val cleanBox1Icon = prefs.box1Icon.trim().takeIf {
+                        it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' }
+                    }
+                    boxIcons = if (cleanBox1Icon != null) {
+                        boxIcons + ("Box 1" to cleanBox1Icon) + ("Favorites" to cleanBox1Icon)
+                    } else {
+                        boxIcons - "Box 1" - "Favorites"
+                    }
                 }
             }
         }
@@ -112,6 +120,12 @@ class ReorderBoxesViewModel @Inject constructor(
                             mappedIcons[fallbackName] = icon
                         }
                     }
+                }
+
+                val preservedBox1Icon = (boxIcons["Box 1"] ?: boxIcons["Favorites"])?.takeIf { it.isNotBlank() }
+                if (preservedBox1Icon != null && !mappedIcons.containsKey("Box 1")) {
+                    mappedIcons["Box 1"] = preservedBox1Icon
+                    mappedIcons["Favorites"] = preservedBox1Icon
                 }
 
                 userBoxes = mappedNames
