@@ -1,7 +1,12 @@
 package com.android.snippets.logic
 
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -25,6 +30,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import java.io.File
+import java.io.IOException
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
@@ -48,19 +54,11 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         fun normalizeSchedule(schedule: String): String =
             if (isScheduleEnabled(schedule)) SCHEDULE_9PM else SCHEDULE_DISABLED
 
-        /**
-         * Returns the app-specific directory for automatic backups so writes do not
-         * require shared-storage permissions and Android removes the folder on uninstall.
-         */
+        /** Returns the legacy public Downloads folder used on Android versions before MediaStore Downloads. */
+        @Suppress("DEPRECATION")
         fun getBackupDirectory(context: Context): File {
-            val externalDir = context.getExternalFilesDir(BACKUP_FOLDER_NAME)
-            if (externalDir != null) {
-                if (!externalDir.exists()) {
-                    externalDir.mkdirs()
-                }
-                return externalDir
-            }
-            return File(context.filesDir, BACKUP_FOLDER_NAME).apply {
+            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            return File(downloadsDir, BACKUP_FOLDER_NAME).apply {
                 if (!exists()) mkdirs()
             }
         }
@@ -219,6 +217,103 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             }
         }
 
+        private fun findPublishedBackups(context: Context): List<Uri> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
+            val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/$BACKUP_FOLDER_NAME/"
+            val projection = arrayOf(MediaStore.Downloads._ID)
+            val selection = "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} = ?"
+            val args = arrayOf(BACKUP_FILE_NAME, relativePath)
+            return context.contentResolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                projection,
+                selection,
+                args,
+                "${MediaStore.Downloads.DATE_MODIFIED} DESC"
+            )?.use { cursor ->
+                buildList {
+                    val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+                    while (cursor.moveToNext()) {
+                        add(
+                            ContentUris.withAppendedId(
+                                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            cursor.getLong(idColumn)
+                            )
+                        )
+                    }
+                }
+            }.orEmpty()
+        }
+
+        private fun findPublishedBackup(context: Context): Uri? = findPublishedBackups(context).firstOrNull()
+
+        private fun readBackupJson(context: Context, uri: Uri): String? {
+            return try {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    ZipInputStream(input.buffered()).use { zip ->
+                        var entry = zip.nextEntry
+                        while (entry != null) {
+                            if (!entry.isDirectory && entry.name.endsWith(".json", ignoreCase = true)) {
+                                return zip.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                            }
+                            zip.closeEntry()
+                            entry = zip.nextEntry
+                        }
+                        null
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Error reading published backup", e)
+                null
+            }
+        }
+
+        private fun publishBackup(context: Context, tempFile: File, legacyBackupFile: File) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                if (legacyBackupFile.exists()) legacyBackupFile.delete()
+                if (!tempFile.renameTo(legacyBackupFile)) {
+                    tempFile.copyTo(legacyBackupFile, overwrite = true)
+                    tempFile.delete()
+                }
+                return
+            }
+
+            val resolver = context.contentResolver
+            val previousBackups = findPublishedBackups(context)
+            val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/$BACKUP_FOLDER_NAME/"
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, "$BACKUP_FILE_NAME.tmp")
+                put(MediaStore.Downloads.MIME_TYPE, "application/zip")
+                put(MediaStore.Downloads.RELATIVE_PATH, relativePath)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val temporaryUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("Unable to create backup in Downloads")
+            try {
+                resolver.openOutputStream(temporaryUri, "w")?.use { output ->
+                    tempFile.inputStream().buffered().use { it.copyTo(output) }
+                } ?: throw IOException("Unable to write backup in Downloads")
+
+                val published = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, BACKUP_FILE_NAME)
+                    put(MediaStore.Downloads.IS_PENDING, 0)
+                }
+                if (resolver.update(temporaryUri, published, null, null) == 0) {
+                    throw IOException("Unable to publish backup in Downloads")
+                }
+
+                previousBackups.forEach { previousUri ->
+                    if (previousUri != temporaryUri) {
+                        runCatching { resolver.delete(previousUri, null, null) }
+                    }
+                }
+            } catch (e: Exception) {
+                resolver.delete(temporaryUri, null, null)
+                throw e
+            } finally {
+                tempFile.delete()
+            }
+        }
+
         fun getReferenceBackupFile(backupDir: File): File? {
             val backupFile = File(backupDir, BACKUP_FILE_NAME)
             if (backupFile.exists()) return backupFile
@@ -339,16 +434,16 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
     }
 
     private suspend fun performBackup(): Boolean {
-        cleanupLegacyDownloadsBackupDir()
-        val backupDir = getBackupDirectory(applicationContext)
-
+        val backupDir = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) getBackupDirectory(applicationContext) else applicationContext.cacheDir
         val backupZipFile = File(backupDir, BACKUP_FILE_NAME)
         val backupData = buildBackupData(applicationContext)
 
-        val referenceFile = getReferenceBackupFile(backupDir)
-        if (backupZipFile.exists() && referenceFile != null && referenceFile.exists()) {
+        val referenceUri = findPublishedBackup(applicationContext)
+        val referenceFile = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) getReferenceBackupFile(backupDir) else null
+        if (referenceUri != null || (referenceFile != null && referenceFile.exists())) {
             try {
-                val existingJsonString = readBackupJson(referenceFile)
+                val existingJsonString = referenceUri?.let { readBackupJson(applicationContext, it) }
+                    ?: referenceFile?.let { readBackupJson(it) }
                 if (existingJsonString != null) {
                     val existingJson: JsonObject = json.decodeFromString(existingJsonString)
                     if (!hasNewChanges(existingJson, backupData.jsonObject)) {
@@ -378,24 +473,8 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 snippetFirstSeenTimes = backupData.snippetFirstSeenTimes
             )
 
-            if (tempFile.exists()) {
-                if (backupZipFile.exists()) {
-                    backupZipFile.delete()
-                }
-                if (!tempFile.renameTo(backupZipFile)) {
-                    tempFile.copyTo(backupZipFile, overwrite = true)
-                    tempFile.delete()
-                }
-            }
-
-            // Clean up obsolete legacy auto backup files in the new directory if present
-            backupDir.listFiles { _, name ->
-                name.startsWith("snippets_backup_auto_") || name == "SnippetsBackup.zip" || name == "SnippetsBackup.zip.tmp"
-            }?.forEach { legacyFile ->
-                if (legacyFile.isFile) {
-                    legacyFile.delete()
-                }
-            }
+            if (!tempFile.exists()) throw IOException("Backup archive was not created")
+            publishBackup(applicationContext, tempFile, backupZipFile)
 
             Log.d(TAG, "Auto backup completed successfully.")
             true
@@ -407,23 +486,4 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun cleanupLegacyDownloadsBackupDir() {
-        try {
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val legacyDir = File(downloadsDir, BACKUP_FOLDER_NAME)
-            if (!legacyDir.exists() || !legacyDir.isDirectory) return
-
-            legacyDir.listFiles()?.forEach { file ->
-                if (file.isFile && file.name.startsWith("snippets_backup_auto_")) {
-                    file.delete()
-                }
-            }
-            if (legacyDir.listFiles()?.isEmpty() == true) {
-                legacyDir.delete()
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Unable to clean up legacy Downloads backup directory", e)
-        }
-    }
 }
