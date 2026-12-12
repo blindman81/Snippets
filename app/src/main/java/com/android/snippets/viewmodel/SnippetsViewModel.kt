@@ -456,6 +456,9 @@ class SnippetsViewModel @Inject constructor(
     @Volatile
     private var pendingHomeBoxIconSaves = 0
 
+    @Volatile
+    private var pendingBox1IconSaves = 0
+
     fun renameBox(box: String, newName: String?) {
         val normalizedBox = when (box) {
             "Home" -> "Box"
@@ -499,8 +502,7 @@ class SnippetsViewModel @Inject constructor(
     fun startEditingBoxEmoji(box: String) {
         editingBoxEmoji = box
         editingEmojiPreview = if (box == "Box 1" || box == "Favorites") {
-            val custom = boxIcons["Box 1"] ?: boxIcons["Favorites"]
-            if (custom != null && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else "❤️"
+            ""
         } else if (box == "Box" || box == "Home") {
             val custom = boxIcons["Box"] ?: boxIcons["Home"]
             if (custom != null && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else ""
@@ -549,7 +551,9 @@ class SnippetsViewModel @Inject constructor(
 
         if (finalName == "Box") {
             saveHomeBoxIcon(result.updatedIcons["Box"] ?: emoji.trim())
-        } else if (finalName != "Box 1" && finalName != "Favorites") {
+        } else if (finalName == "Box 1" || finalName == "Favorites") {
+            saveBox1Icon(result.updatedIcons["Box 1"] ?: emoji.trim())
+        } else {
             viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 storageMutex.withLock {
                     try {
@@ -580,7 +584,7 @@ class SnippetsViewModel @Inject constructor(
             homeCurrentTab = finalName
         }
 
-        if (finalName != "Box") {
+        if (finalName != "Box" && finalName != "Box 1" && finalName != "Favorites") {
             saveCollections()
         }
         editingBoxEmoji = null
@@ -598,6 +602,22 @@ class SnippetsViewModel @Inject constructor(
             } finally {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     pendingHomeBoxIconSaves = (pendingHomeBoxIconSaves - 1).coerceAtLeast(0)
+                }
+            }
+        }
+    }
+
+    private fun saveBox1Icon(icon: String) {
+        pendingBox1IconSaves++
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                userPreferencesRepository.updateBox1Icon(icon)
+                BackupManager(getApplication()).dataChanged()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    pendingBox1IconSaves = (pendingBox1IconSaves - 1).coerceAtLeast(0)
                 }
             }
         }
@@ -770,6 +790,7 @@ class SnippetsViewModel @Inject constructor(
         val boxOrderJson: String,
         val boxNamesJson: String,
         val homeBoxIcon: String,
+        val box1Icon: String,
         val snippetSortType: String,
         val hasPromptedNotificationPermission: Boolean,
         val hasRequestedTileService: Boolean,
@@ -803,6 +824,7 @@ class SnippetsViewModel @Inject constructor(
                         boxOrderJson = userPrefs.boxOrderJson,
                         boxNamesJson = userPrefs.boxNamesJson,
                         homeBoxIcon = userPrefs.homeBoxIcon,
+                        box1Icon = userPrefs.box1Icon,
                         snippetSortType = userPrefs.snippetSortType,
                         hasPromptedNotificationPermission = userPrefs.hasPromptedNotificationPermission,
                         hasRequestedTileService = userPrefs.hasRequestedTileService,
@@ -860,7 +882,7 @@ class SnippetsViewModel @Inject constructor(
                         } else {
                             current.allUniqueSnippets
                         }
-                        val updatedBoxIcons = if (
+                        var updatedBoxIcons = if (
                             pendingHomeBoxIconSaves == 0 &&
                             current.editingBoxEmoji != "Box" &&
                             current.editingBoxEmoji != "Home"
@@ -875,6 +897,20 @@ class SnippetsViewModel @Inject constructor(
                             }
                         } else {
                             current.boxIcons
+                        }
+                        if (
+                            pendingBox1IconSaves == 0 &&
+                            current.editingBoxEmoji != "Box 1" &&
+                            current.editingBoxEmoji != "Favorites"
+                        ) {
+                            val cleanBox1Icon = slice.box1Icon.trim().takeIf {
+                                it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' }
+                            }
+                            updatedBoxIcons = if (cleanBox1Icon != null) {
+                                updatedBoxIcons + ("Box 1" to cleanBox1Icon) + ("Favorites" to cleanBox1Icon)
+                            } else {
+                                updatedBoxIcons - "Box 1" - "Favorites"
+                            }
                         }
                         current.copy(
                             hasPromptedNotificationPermission = slice.hasPromptedNotificationPermission,
@@ -951,7 +987,14 @@ class SnippetsViewModel @Inject constructor(
                         userBoxes = mappedNames
                     }
                     val preservedHomeIcon = boxIcons["Box"]?.takeIf { it.isNotBlank() }
-                    val mergedIcons = if (preservedHomeIcon != null) mappedIcons + ("Box" to preservedHomeIcon) else mappedIcons
+                    val preservedBox1Icon = (boxIcons["Box 1"] ?: boxIcons["Favorites"])?.takeIf { it.isNotBlank() }
+                    var mergedIcons: Map<String, String> = mappedIcons
+                    if (preservedHomeIcon != null) {
+                        mergedIcons = mergedIcons + ("Box" to preservedHomeIcon)
+                    }
+                    if (preservedBox1Icon != null) {
+                        mergedIcons = mergedIcons + ("Box 1" to preservedBox1Icon) + ("Favorites" to preservedBox1Icon)
+                    }
                     if (boxIcons != mergedIcons) {
                         boxIcons = mergedIcons
                     }
@@ -1134,6 +1177,11 @@ class SnippetsViewModel @Inject constructor(
             val currentHomeIcon = _uiState.value.boxIcons["Box"]?.takeIf { it.isNotBlank() }
             if (currentHomeIcon != null) {
                 loadedIcons["Box"] = currentHomeIcon
+            }
+            val currentBox1Icon = (_uiState.value.boxIcons["Box 1"] ?: _uiState.value.boxIcons["Favorites"])?.takeIf { it.isNotBlank() }
+            if (currentBox1Icon != null) {
+                loadedIcons["Box 1"] = currentBox1Icon
+                loadedIcons["Favorites"] = currentBox1Icon
             }
 
             val targetFirstBox = roomCollections.firstOrNull() ?: "Box 2"
