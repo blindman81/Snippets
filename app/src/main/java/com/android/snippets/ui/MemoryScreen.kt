@@ -206,7 +206,9 @@ fun MemoryScreen(
         }
     }
 
-    val memoryColorScheme = remember(context) { getAppColorScheme(context, isDark = false) }
+    val memoryColorScheme = remember(context, viewModel.useDynamicColors) {
+        getAppColorScheme(context, isDark = false, dynamicColors = viewModel.useDynamicColors)
+    }
 
     Box(
         modifier = Modifier
@@ -334,6 +336,7 @@ fun MemoryScreen(
                             index = index,
                             total = photo.snippets.size,
                             photoColors = emptyList(),
+                            dynamicColors = viewModel.useDynamicColors,
                             screenWidth = cloudWidth,
                             screenHeight = cloudHeight
                         )
@@ -634,6 +637,7 @@ fun FloatingSnippet(
     index: Int, 
     total: Int, 
     photoColors: List<Int> = emptyList(),
+    dynamicColors: Boolean = true,
     screenWidth: androidx.compose.ui.unit.Dp,
     screenHeight: androidx.compose.ui.unit.Dp
 ) {
@@ -688,7 +692,9 @@ fun FloatingSnippet(
     )
 
     val context = LocalContext.current
-    val snippetColorScheme = remember(context) { getAppColorScheme(context, isDark = false) }
+    val snippetColorScheme = remember(context, dynamicColors) {
+        getAppColorScheme(context, isDark = false, dynamicColors = dynamicColors)
+    }
     val snippetColor = snippetColorScheme.surface
     val rotation = (stableRandom.nextFloat() * 16 - 8)
 
