@@ -68,6 +68,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val onThemeSelect = remember(viewModel) { viewModel::updateThemePreference }
+    val onDynamicColorsToggle = remember(viewModel) { viewModel::updateUseDynamicColors }
     val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
     val onExpandCalendarToggle = remember(viewModel) { viewModel::updateExpandCalendarIcon }
     val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
@@ -100,6 +101,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val showAddSnippetButtonCheckedProvider = remember(viewModel) { { viewModel.showAddSnippetButton } }
     val hideNavigationBarOnScrollCheckedProvider = remember(viewModel) { { viewModel.hideNavigationBarOnScroll } }
     val useSystemFontCheckedProvider = remember(viewModel) { { viewModel.useSystemFont } }
+    val dynamicColorsCheckedProvider = remember(viewModel) { { viewModel.useDynamicColors } }
     val hapticFeedbackCheckedProvider = remember(viewModel) { { viewModel.hapticFeedbackEnabled } }
     val autoBackupCheckedProvider = remember(viewModel) {
         { com.android.snippets.logic.AutoBackupWorker.isScheduleEnabled(viewModel.autoBackupSchedule) }
@@ -156,7 +158,15 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 1,
-                count = 5,
+                count = 6,
+                label = "Dynamic Colors",
+                checkedProvider = dynamicColorsCheckedProvider,
+                onCheckedChange = onDynamicColorsToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 2,
+                count = 6,
                 label = "Add a Snippet button",
                 labelContent = {
                     Row(
@@ -186,24 +196,24 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 2,
-                count = 5,
+                index = 3,
+                count = 6,
                 label = "Hide navigation bar on scroll",
                 checkedProvider = hideNavigationBarOnScrollCheckedProvider,
                 onCheckedChange = onHideNavigationBarOnScrollToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 3,
-                count = 5,
+                index = 4,
+                count = 6,
                 label = "System font",
                 checkedProvider = useSystemFontCheckedProvider,
                 onCheckedChange = onUseSystemFontToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 4,
-                count = 5,
+                index = 5,
+                count = 6,
                 label = "Haptic feedback",
                 checkedProvider = hapticFeedbackCheckedProvider,
                 onCheckedChange = onHapticFeedbackToggle,
