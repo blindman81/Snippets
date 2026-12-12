@@ -19,6 +19,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
@@ -30,21 +31,104 @@ val LocalAppFontFamily = staticCompositionLocalOf<FontFamily> { GoogleSans }
 val LocalAppBarFontFamily = staticCompositionLocalOf<FontFamily> { GoogleSansAppBar }
 val LocalHapticFeedbackEnabled = staticCompositionLocalOf { true }
 
-private val LightColorScheme = lightColorScheme()
-private val DarkColorScheme = darkColorScheme()
+private val LightColorScheme = lightColorScheme(
+    primary = Color(0xFF0061A4),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD1E4FF),
+    onPrimaryContainer = Color(0xFF001D36),
+    secondary = Color(0xFF535F70),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFD7E3F7),
+    onSecondaryContainer = Color(0xFF101C2B),
+    tertiary = Color(0xFF6B5778),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF2DAFF),
+    onTertiaryContainer = Color(0xFF251431),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFF8F9FF),
+    onBackground = Color(0xFF191C20),
+    surface = Color(0xFFF8F9FF),
+    onSurface = Color(0xFF191C20),
+    surfaceVariant = Color(0xFFDFE2EB),
+    onSurfaceVariant = Color(0xFF43474E),
+    outline = Color(0xFF73777F),
+    outlineVariant = Color(0xFFC3C7CF),
+    scrim = Color(0xFF000000),
+    inverseSurface = Color(0xFF2E3135),
+    inverseOnSurface = Color(0xFFEFF0F7),
+    inversePrimary = Color(0xFF9ECAFF),
+    surfaceDim = Color(0xFFD8DAE0),
+    surfaceBright = Color(0xFFF8F9FF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF2F3FA),
+    surfaceContainer = Color(0xFFECEEF4),
+    surfaceContainerHigh = Color(0xFFE6E8EE),
+    surfaceContainerHighest = Color(0xFFE0E2E8)
+)
+
+private val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFF9ECAFF),
+    onPrimary = Color(0xFF003258),
+    primaryContainer = Color(0xFF00497D),
+    onPrimaryContainer = Color(0xFFD1E4FF),
+    secondary = Color(0xFFBBC7DB),
+    onSecondary = Color(0xFF253140),
+    secondaryContainer = Color(0xFF3B4858),
+    onSecondaryContainer = Color(0xFFD7E3F7),
+    tertiary = Color(0xFFD6BEE4),
+    onTertiary = Color(0xFF3B2948),
+    tertiaryContainer = Color(0xFF523F5F),
+    onTertiaryContainer = Color(0xFFF2DAFF),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF111318),
+    onBackground = Color(0xFFE2E2E9),
+    surface = Color(0xFF111318),
+    onSurface = Color(0xFFE2E2E9),
+    surfaceVariant = Color(0xFF43474E),
+    onSurfaceVariant = Color(0xFFC3C7CF),
+    outline = Color(0xFF8D9199),
+    outlineVariant = Color(0xFF43474E),
+    scrim = Color(0xFF000000),
+    inverseSurface = Color(0xFFE2E2E9),
+    inverseOnSurface = Color(0xFF2E3135),
+    inversePrimary = Color(0xFF0061A4),
+    surfaceDim = Color(0xFF111318),
+    surfaceBright = Color(0xFF37393E),
+    surfaceContainerLowest = Color(0xFF0C0E13),
+    surfaceContainerLow = Color(0xFF191C20),
+    surfaceContainer = Color(0xFF1D2024),
+    surfaceContainerHigh = Color(0xFF282A2F),
+    surfaceContainerHighest = Color(0xFF33353A)
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SnippetsTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+ (API 31+)
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean? = null,
     motionScheme: MotionScheme = MotionScheme.expressive(),
     useSystemFont: Boolean? = null,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val resolvedDynamicColor = dynamicColor ?: if (view.isInEditMode) {
+        true
+    } else {
+        val repo = remember(context) { UserPreferencesRepository.getInstance(context) }
+        repo.userPreferencesFlow.collectAsState(
+            initial = com.android.snippets.data.preferences.UserPreferences(
+                useDynamicColors = repo.getCachedUseDynamicColorsSync()
+            )
+        ).value.useDynamicColors
+    }
     val resolvedUseSystemFont = useSystemFont ?: if (view.isInEditMode) {
         false
     } else {
@@ -71,9 +155,9 @@ fun SnippetsTheme(
     val appBarFontFamily = if (resolvedUseSystemFont) FontFamily.Default else GoogleSansAppBar
     val typography = if (resolvedUseSystemFont) SystemTypography else Typography
 
-    val colorScheme = remember(context, darkTheme, dynamicColor) {
+    val colorScheme = remember(context, darkTheme, resolvedDynamicColor) {
         when {
-            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            resolvedDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
             darkTheme -> DarkColorScheme
@@ -151,9 +235,11 @@ fun ComponentActivity.configurePredictiveBackTransition(surfaceContainerColor: I
     }
 }
 
-fun getAppColorScheme(context: android.content.Context, isDark: Boolean = false): ColorScheme {
+fun getAppColorScheme(context: android.content.Context, isDark: Boolean = false, dynamicColors: Boolean? = null): ColorScheme {
+    val useDynamicColors = dynamicColors
+        ?: UserPreferencesRepository.getInstance(context).getCachedUseDynamicColorsSync()
     return when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         isDark -> DarkColorScheme
