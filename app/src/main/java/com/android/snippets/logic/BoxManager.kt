@@ -257,8 +257,9 @@ object BoxManager {
     }
 
     fun hasBoxEmoji(box: String, boxIcons: Map<String, String>): Boolean {
-        if (box == "Box 1" || box == "Favorites") return true
-        val iconName = if (box == "Box" || box == "Home") {
+        val iconName = if (box == "Box 1" || box == "Favorites") {
+            boxIcons["Box 1"] ?: boxIcons["Favorites"] ?: return false
+        } else if (box == "Box" || box == "Home") {
             boxIcons["Box"] ?: boxIcons["Home"] ?: return false
         } else {
             boxIcons[box] ?: return false
@@ -279,7 +280,7 @@ object BoxManager {
                 }
             }
             val custom = boxIcons["Box 1"] ?: boxIcons["Favorites"]
-            return if (custom != null && custom.isNotBlank() && custom != "Box 1" && custom != "Favorites" && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else "❤️"
+            return if (custom != null && custom.isNotBlank() && custom != "Box 1" && custom != "Favorites" && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else R.drawable.ic_box
         }
 
         val normalizedBox = if (box == "Home") "Box" else box
