@@ -13,14 +13,14 @@ data class SnippetRemoveResult(
     val updatedPhotos: List<Photo>,
     val updatedFirstSeen: Map<String, Long>,
     val updatedFilterSnippets: List<String>,
-    val emptiedMemory: Boolean,
+    val emptiedShot: Boolean,
     val filtersChanged: Boolean
 )
 
 data class SnippetGlobalDeleteResult(
     val updatedPhotos: List<Photo>,
     val updatedFirstSeen: Map<String, Long>,
-    val emptiedMemoryIds: List<String>
+    val emptiedShotIds: List<String>
 )
 
 data class BulkAddSnippetResult(
@@ -34,13 +34,13 @@ data class BulkRemoveSnippetResult(
     val updatedPhotos: List<Photo>,
     val updatedFirstSeen: Map<String, Long>,
     val updatedFilterSnippets: List<String>,
-    val emptiedMemoryIds: List<String>,
+    val emptiedShotIds: List<String>,
     val filtersChanged: Boolean
 )
 
 data class BulkClearSnippetResult(
     val updatedPhotos: List<Photo>,
-    val emptiedMemoryIds: List<String>,
+    val emptiedShotIds: List<String>,
     val remainingSnippets: Set<String>
 )
 
@@ -131,11 +131,11 @@ object SnippetManager {
         photoId: String,
         snippet: String
     ): SnippetRemoveResult {
-        var emptiedMemory = false
+        var emptiedShot = false
         val updatedPhotos = photos.map {
             if (it.id == photoId) {
                 val updatedSnippets = it.snippets.filter { s -> s != snippet }
-                emptiedMemory = it.snippets.isNotEmpty() && updatedSnippets.isEmpty()
+                emptiedShot = it.snippets.isNotEmpty() && updatedSnippets.isEmpty()
                 it.copy(
                     snippets = updatedSnippets,
                     snippetsAddedTime = if (updatedSnippets.isEmpty()) 0L else it.snippetsAddedTime
@@ -160,7 +160,7 @@ object SnippetManager {
             updatedPhotos = updatedPhotos,
             updatedFirstSeen = updatedFirstSeen,
             updatedFilterSnippets = updatedFilters,
-            emptiedMemory = emptiedMemory,
+            emptiedShot = emptiedShot,
             filtersChanged = filtersChanged
         )
     }
@@ -170,11 +170,11 @@ object SnippetManager {
         snippetFirstSeenTimes: Map<String, Long>,
         snippet: String
     ): SnippetGlobalDeleteResult {
-        val emptiedMemoryIds = mutableListOf<String>()
+        val emptiedShotIds = mutableListOf<String>()
         val updatedPhotos = photos.map {
             val updatedSnippets = it.snippets.filter { s -> s != snippet }
             if (it.snippets.isNotEmpty() && updatedSnippets.isEmpty()) {
-                emptiedMemoryIds.add(it.id)
+                emptiedShotIds.add(it.id)
             }
             it.copy(
                 snippets = updatedSnippets,
@@ -186,7 +186,7 @@ object SnippetManager {
         return SnippetGlobalDeleteResult(
             updatedPhotos = updatedPhotos,
             updatedFirstSeen = updatedFirstSeen,
-            emptiedMemoryIds = emptiedMemoryIds
+            emptiedShotIds = emptiedShotIds
         )
     }
 
@@ -241,12 +241,12 @@ object SnippetManager {
         if (photoIds.isEmpty() || snippet.isBlank()) return null
         val trimmedSnippet = snippet.trim()
 
-        val emptiedMemoryIds = mutableListOf<String>()
+        val emptiedShotIds = mutableListOf<String>()
         val updatedPhotos = photos.map { photo ->
             if (photoIds.contains(photo.id)) {
                 val updatedSnippets = photo.snippets.filter { s -> s != trimmedSnippet }
                 if (photo.snippets.isNotEmpty() && updatedSnippets.isEmpty()) {
-                    emptiedMemoryIds.add(photo.id)
+                    emptiedShotIds.add(photo.id)
                 }
                 photo.copy(
                     snippets = updatedSnippets,
@@ -272,7 +272,7 @@ object SnippetManager {
             updatedPhotos = updatedPhotos,
             updatedFirstSeen = updatedFirstSeen,
             updatedFilterSnippets = updatedFilters,
-            emptiedMemoryIds = emptiedMemoryIds,
+            emptiedShotIds = emptiedShotIds,
             filtersChanged = filtersChanged
         )
     }
@@ -281,10 +281,10 @@ object SnippetManager {
         photos: List<Photo>,
         photoIds: Set<String>
     ): BulkClearSnippetResult {
-        val emptiedMemoryIds = mutableListOf<String>()
+        val emptiedShotIds = mutableListOf<String>()
         val updatedPhotos = photos.map { photo ->
             if (photoIds.contains(photo.id)) {
-                emptiedMemoryIds.add(photo.id)
+                emptiedShotIds.add(photo.id)
                 photo.copy(
                     snippets = emptyList(),
                     snippetsAddedTime = 0L
@@ -296,7 +296,7 @@ object SnippetManager {
 
         return BulkClearSnippetResult(
             updatedPhotos = updatedPhotos,
-            emptiedMemoryIds = emptiedMemoryIds,
+            emptiedShotIds = emptiedShotIds,
             remainingSnippets = remainingSnippets
         )
     }
