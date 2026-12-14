@@ -30,8 +30,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import com.android.snippets.logic.MemoryWorker
-import com.android.snippets.logic.MemoryManager
 import android.app.backup.BackupManager
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -64,9 +62,10 @@ class SnippetsViewModel @Inject constructor(
     val userPreferencesRepository: UserPreferencesRepository
 ) : AndroidViewModel(application) {
 
-    sealed interface RecapLaunchEvent {
-        data class Monthly(val month: Int, val year: Int) : RecapLaunchEvent
-        data class Yearly(val year: Int) : RecapLaunchEvent
+    sealed interface PendingExportRequest {
+        data class SavePhoto(val photo: Photo, val isDark: Boolean, val bgColor: Int) : PendingExportRequest
+        data class SharePhoto(val photo: Photo, val isDark: Boolean, val bgColor: Int) : PendingExportRequest
+        data object ShareSelected : PendingExportRequest
     }
 
     private sealed interface ImportOutcome {
@@ -279,9 +278,9 @@ class SnippetsViewModel @Inject constructor(
         get() = _uiState.value.isAddingPhotos
         set(value) { _uiState.update { it.copy(isAddingPhotos = value) } }
 
-    var isCuratingMemories: Boolean
-        get() = _uiState.value.isCuratingMemories
-        set(value) { _uiState.update { it.copy(isCuratingMemories = value) } }
+    var isCuratingShots: Boolean
+        get() = _uiState.value.isCuratingShots
+        set(value) { _uiState.update { it.copy(isCuratingShots = value) } }
 
     var selectedFilterSnippets: List<String>
         get() = _uiState.value.selectedFilterSnippets
@@ -290,10 +289,6 @@ class SnippetsViewModel @Inject constructor(
     var scrollToTopTrigger: Long
         get() = _uiState.value.scrollToTopTrigger
         private set(value) { _uiState.update { it.copy(scrollToTopTrigger = value) } }
-
-    var pendingRecapLaunch: RecapLaunchEvent?
-        get() = _uiState.value.pendingRecapLaunch
-        set(value) { _uiState.update { it.copy(pendingRecapLaunch = value) } }
 
     fun requestScrollToTop() {
         _uiState.update { it.copy(scrollToTopTrigger = System.currentTimeMillis()) }
@@ -349,34 +344,6 @@ class SnippetsViewModel @Inject constructor(
     var filteringCategory: String?
         get() = _uiState.value.filteringCategory
         set(value) { _uiState.update { it.copy(filteringCategory = value) } }
-
-    var recapTitle: String
-        get() = _uiState.value.recapTitle
-        private set(value) { _uiState.update { it.copy(recapTitle = value) } }
-
-    var recapPhotos: List<Photo>
-        get() = _uiState.value.recapPhotos
-        private set(value) { _uiState.update { it.copy(recapPhotos = value) } }
-
-    var isYearlyRecap: Boolean
-        get() = _uiState.value.isYearlyRecap
-        private set(value) { _uiState.update { it.copy(isYearlyRecap = value) } }
-
-    var recapMonth: Int
-        get() = _uiState.value.recapMonth
-        set(value) { _uiState.update { it.copy(recapMonth = value) } }
-
-    var recapYear: Int
-        get() = _uiState.value.recapYear
-        set(value) { _uiState.update { it.copy(recapYear = value) } }
-
-    var lastSeenYearlyRecapYear: Int
-        get() = _uiState.value.lastSeenYearlyRecapYear
-        private set(value) { _uiState.update { it.copy(lastSeenYearlyRecapYear = value) } }
-
-    var lastSeenMonthlyRecapPeriod: String
-        get() = _uiState.value.lastSeenMonthlyRecapPeriod
-        private set(value) { _uiState.update { it.copy(lastSeenMonthlyRecapPeriod = value) } }
 
     var snackbarMessage: String?
         get() = _uiState.value.snackbarMessage
@@ -632,14 +599,6 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
-    var requestNotificationPermission: Boolean
-        get() = _uiState.value.requestNotificationPermission
-        set(value) { _uiState.update { it.copy(requestNotificationPermission = value) } }
-
-    var hasPromptedNotificationPermission: Boolean
-        get() = _uiState.value.hasPromptedNotificationPermission
-        private set(value) { _uiState.update { it.copy(hasPromptedNotificationPermission = value) } }
-
     // Multi-Selection State
     var selectedPhotoIds: Set<String>
         get() = _uiState.value.selectedPhotoIds
@@ -792,10 +751,7 @@ class SnippetsViewModel @Inject constructor(
         val homeBoxIcon: String,
         val box1Icon: String,
         val snippetSortType: String,
-        val hasPromptedNotificationPermission: Boolean,
         val hasRequestedTileService: Boolean,
-        val lastSeenYearlyRecapYear: Int,
-        val lastSeenMonthlyRecapPeriod: String,
         val isSortAscending: Boolean,
         val selectedFilterSnippets: Set<String>,
         val photoSortType: String
@@ -826,10 +782,7 @@ class SnippetsViewModel @Inject constructor(
                         homeBoxIcon = userPrefs.homeBoxIcon,
                         box1Icon = userPrefs.box1Icon,
                         snippetSortType = userPrefs.snippetSortType,
-                        hasPromptedNotificationPermission = userPrefs.hasPromptedNotificationPermission,
                         hasRequestedTileService = userPrefs.hasRequestedTileService,
-                        lastSeenYearlyRecapYear = userPrefs.lastSeenYearlyRecapYear,
-                        lastSeenMonthlyRecapPeriod = userPrefs.lastSeenMonthlyRecapPeriod,
                         isSortAscending = userPrefs.isSortAscending,
                         selectedFilterSnippets = userPrefs.selectedFilterSnippets,
                         photoSortType = userPrefs.photoSortType
@@ -913,10 +866,7 @@ class SnippetsViewModel @Inject constructor(
                             }
                         }
                         current.copy(
-                            hasPromptedNotificationPermission = slice.hasPromptedNotificationPermission,
                             hasRequestedTileService = slice.hasRequestedTileService,
-                            lastSeenYearlyRecapYear = slice.lastSeenYearlyRecapYear,
-                            lastSeenMonthlyRecapPeriod = slice.lastSeenMonthlyRecapPeriod,
                             snippetSortType = resolvedSnippetSort,
                             isSortAscending = slice.isSortAscending,
                             selectedFilterSnippets = if (current.filteringCategory != null) current.selectedFilterSnippets else slice.selectedFilterSnippets.toList(),
@@ -1324,13 +1274,6 @@ class SnippetsViewModel @Inject constructor(
             launch {
                 healAndResolvePhotosInBackground(app, processedPhotos)
             }
-
-            reconcileSurfacedMemories()
-            reconcileMemoryNotifications()
-            notifyIfCurrentCyclePending()
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                checkAndTriggerRecapOnLaunch()
-            }
         }
     }
 
@@ -1506,47 +1449,6 @@ class SnippetsViewModel @Inject constructor(
         }
         lastSavePhotosJob = job
         return job
-    }
-
-    private fun reconcileSurfacedMemories(now: Long = System.currentTimeMillis()) {
-        val result = MemoryManager.reconcileSurfacedMemories(photos, now)
-        if (result != null) {
-            photos = result.first
-            lastSavePhotosJob = savePhotos()
-            MemoryManager.scheduleNextCycleWork(getApplication())
-            notifyIfCurrentCyclePending(now)
-        }
-    }
-
-    fun onCycleBoundaryReached(cycleStartMs: Long = MemoryManager.getCurrentCycleStart()) {
-        reconcileSurfacedMemories(cycleStartMs)
-        notifyIfCurrentCyclePending(cycleStartMs)
-    }
-
-    fun notifyIfCurrentCyclePending(now: Long = System.currentTimeMillis()) {
-        val currentPhotos = photos
-        if (currentPhotos.isEmpty()) return
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            lastSavePhotosJob?.join()
-            if (!MemoryWorker.canPostNotifications(getApplication()) || MemoryWorker.isInMemoryScreen) {
-                return@launch
-            }
-            val currentCycleStart = MemoryManager.getCurrentCycleStart(now)
-            val curated = MemoryManager.getCuratedMemories(currentPhotos, now)
-                .take(MemoryManager.MEMORIES_PER_CYCLE)
-            val unviewed = curated.filter { !it.isViewed }
-            if (unviewed.isEmpty()) return@launch
-
-            val lastNotifiedCycle = userPreferencesRepository.getLastNotifiedMemoryCycleStart()
-            val postedIds = if (currentCycleStart != lastNotifiedCycle) {
-                emptySet()
-            } else {
-                userPreferencesRepository.getMemoryPostedIds()
-            }
-            if (unviewed.any { it.id !in postedIds }) {
-                MemoryManager.triggerImmediateCycleWork(getApplication())
-            }
-        }
     }
 
     private fun saveCollections() {
@@ -1798,34 +1700,6 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
-    private fun reconcileMemoryNotifications() {
-        MemoryManager.reconcileMemoryNotifications(getApplication(), photos)
-    }
-
-    private fun cancelMemoryNotification(photoId: String) {
-        MemoryManager.cancelMemoryNotification(getApplication(), photoId)
-    }
-
-    fun onNotificationPermissionGranted() {
-        reconcileSurfacedMemories()
-        reconcileMemoryNotifications()
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val now = System.currentTimeMillis()
-            val curated = MemoryManager.getCuratedMemories(photos, now).take(MemoryManager.MEMORIES_PER_CYCLE)
-            val unviewed = curated.filter { !it.isViewed }
-            if (unviewed.isNotEmpty() && MemoryWorker.canPostNotifications(getApplication())) {
-                MemoryManager.triggerImmediateCycleWork(getApplication())
-            }
-        }
-    }
-
-    fun markNotificationPermissionPrompted() {
-        hasPromptedNotificationPermission = true
-        viewModelScope.launch {
-            userPreferencesRepository.updateHasPromptedNotificationPermission(true)
-        }
-    }
-
     fun dismissRequestTileDialog() {
         showRequestTileDialog = false
         markTileServiceRequested()
@@ -1874,13 +1748,6 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
-    fun testNotification() {
-        requestNotificationPermission = true
-        MemoryManager.testNotification(getApplication(), photos)
-    }
-
-
-
     fun updateSnippets(photoId: String, text: String) {
         val result = com.android.snippets.logic.SnippetManager.updateSnippets(
             photos = photos,
@@ -1902,10 +1769,9 @@ class SnippetsViewModel @Inject constructor(
 
         photos = result.updatedPhotos
         savePhotos()
-        reconcileSurfacedMemories()
 
         if (result.isFirstTimeAdded && result.wasAppEmptyBefore) {
-            showSnackbar("You just created your first snippet! A new memory will be created soon.")
+            showSnackbar("You just created your first snippet! A new shot will be created soon.")
         }
     }
 
@@ -1920,10 +1786,6 @@ class SnippetsViewModel @Inject constructor(
 
         photos = result.updatedPhotos
         savePhotos()
-
-        if (result.emptiedMemory) {
-            cancelMemoryNotification(photoId)
-        }
 
         if (result.updatedFirstSeen != snippetFirstSeenTimes) {
             snippetFirstSeenTimes = result.updatedFirstSeen
@@ -1946,7 +1808,6 @@ class SnippetsViewModel @Inject constructor(
 
         photos = result.updatedPhotos
         savePhotos()
-        result.emptiedMemoryIds.forEach { cancelMemoryNotification(it) }
 
         snippetFirstSeenTimes = result.updatedFirstSeen
         saveSnippetFirstSeenTimes()
@@ -2046,7 +1907,6 @@ class SnippetsViewModel @Inject constructor(
         deletedPhoto?.let { com.android.snippets.logic.PhotoStorageManager.deletePhotoFile(it.uriString) }
         photos = photos.filter { it.id != photoId }
         savePhotos()
-        cancelMemoryNotification(photoId)
         closeDetail()
 
         deletedPhoto?.snippets?.forEach { snippet ->
@@ -2102,7 +1962,6 @@ class SnippetsViewModel @Inject constructor(
         }
         photos = photos.filter { !selectedPhotoIds.contains(it.id) }
         savePhotos()
-        selectedPhotoIds.forEach { cancelMemoryNotification(it) }
         clearSelection()
         isBusy = false
     }
@@ -2122,7 +1981,6 @@ class SnippetsViewModel @Inject constructor(
 
         photos = result.updatedPhotos
         savePhotos()
-        reconcileSurfacedMemories()
 
         val trimmedText = text.trim()
         if (result.skippedCount > 0) {
@@ -2144,7 +2002,6 @@ class SnippetsViewModel @Inject constructor(
 
         photos = result.updatedPhotos
         savePhotos()
-        result.emptiedMemoryIds.forEach { cancelMemoryNotification(it) }
 
         if (result.updatedFirstSeen != snippetFirstSeenTimes) {
             snippetFirstSeenTimes = result.updatedFirstSeen
@@ -2167,7 +2024,6 @@ class SnippetsViewModel @Inject constructor(
         val result = com.android.snippets.logic.SnippetManager.bulkClearSnippets(photos, photoIds)
         photos = result.updatedPhotos
         savePhotos()
-        result.emptiedMemoryIds.forEach { cancelMemoryNotification(it) }
 
         snippetFirstSeenTimes = snippetFirstSeenTimes.filterKeys { it in result.remainingSnippets }
         saveSnippetFirstSeenTimes()
@@ -2186,34 +2042,77 @@ class SnippetsViewModel @Inject constructor(
 
 
     fun downloadPhotoCard(context: Context, photo: Photo, isDark: Boolean, bgColor: Int) {
-        viewModelScope.launch {
-            val pureSnippets = getPureSnippets(photo)
-            PhotoCardExporter.downloadPhotoCard(context, photo, pureSnippets, isDark, bgColor)
+        _uiState.update {
+            it.copy(pendingExportRequest = PendingExportRequest.SavePhoto(photo, isDark, bgColor))
         }
     }
 
     fun sharePhotoCard(context: Context, photo: Photo, isDark: Boolean, bgColor: Int) {
-        viewModelScope.launch {
-            val pureSnippets = getPureSnippets(photo)
-            PhotoCardExporter.sharePhotoCard(context, photo, pureSnippets, isDark, bgColor)
+        _uiState.update {
+            it.copy(pendingExportRequest = PendingExportRequest.SharePhoto(photo, isDark, bgColor))
         }
     }
 
     fun shareSelectedPhotos(context: Context) {
         if (selectedPhotoIds.isEmpty()) return
-        
+        _uiState.update { it.copy(pendingExportRequest = PendingExportRequest.ShareSelected) }
+    }
+
+    fun dismissExportDialog() {
+        _uiState.update { it.copy(pendingExportRequest = null) }
+    }
+
+    fun confirmExport(context: Context, format: com.android.snippets.ui.util.ExportFormat) {
+        val request = _uiState.value.pendingExportRequest ?: return
+        _uiState.update { it.copy(pendingExportRequest = null) }
+
         viewModelScope.launch {
-            val prefs = userPreferencesRepository.userPreferencesFlow.first()
-            val isDarkTheme = when (prefs.themePreference.uppercase()) {
-                "LIGHT" -> false
-                "DARK" -> true
-                else -> (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            if (format == com.android.snippets.ui.util.ExportFormat.MP4) {
+                isBusy = true
             }
-            val photosToShare = selectedPhotoIds.mapNotNull { photoId ->
-                photos.find { it.id == photoId }?.let { it to getPureSnippets(it) }
-            }
-            if (PhotoCardExporter.shareMultipleCards(context, photosToShare, isDarkTheme)) {
-                clearSelection()
+            try {
+                when (request) {
+                    is PendingExportRequest.SavePhoto -> {
+                        val pureSnippets = getPureSnippets(request.photo)
+                        PhotoCardExporter.downloadPhotoCard(
+                            context = context,
+                            photo = request.photo,
+                            pureSnippets = pureSnippets,
+                            isDark = request.isDark,
+                            bgColor = request.bgColor,
+                            format = format
+                        )
+                    }
+                    is PendingExportRequest.SharePhoto -> {
+                        val pureSnippets = getPureSnippets(request.photo)
+                        PhotoCardExporter.sharePhotoCard(
+                            context = context,
+                            photo = request.photo,
+                            pureSnippets = pureSnippets,
+                            isDark = request.isDark,
+                            bgColor = request.bgColor,
+                            format = format
+                        )
+                    }
+                    is PendingExportRequest.ShareSelected -> {
+                        val prefs = userPreferencesRepository.userPreferencesFlow.first()
+                        val isDarkTheme = when (prefs.themePreference.uppercase()) {
+                            "LIGHT" -> false
+                            "DARK" -> true
+                            else -> (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                        }
+                        val photosToShare = selectedPhotoIds.mapNotNull { photoId ->
+                            photos.find { it.id == photoId }?.let { it to getPureSnippets(it) }
+                        }
+                        if (PhotoCardExporter.shareMultipleCards(context, photosToShare, isDarkTheme, format)) {
+                            clearSelection()
+                        }
+                    }
+                }
+            } finally {
+                if (format == com.android.snippets.ui.util.ExportFormat.MP4) {
+                    isBusy = false
+                }
             }
         }
     }
@@ -2229,102 +2128,6 @@ class SnippetsViewModel @Inject constructor(
 
     fun closeDetail() {
         _uiState.update { it.copy(activePhotoId = null, activePhotoTab = null) }
-    }
-
-    fun getPhotosForPeriod(month: Int?, year: Int): List<Photo> =
-        com.android.snippets.logic.RecapManager.getRecapPhotos(photos, month, year)
-
-    fun triggerMonthlyRecap(month: Int? = null, year: Int? = null) {
-        val prevMonthCal = Calendar.getInstance().apply { add(Calendar.MONTH, -1) }
-        val targetMonth = month ?: prevMonthCal.get(Calendar.MONTH)
-        val targetYear = year ?: if (month != null) Calendar.getInstance().get(Calendar.YEAR) else prevMonthCal.get(Calendar.YEAR)
-
-        val monthCal = Calendar.getInstance().apply {
-            set(Calendar.MONTH, targetMonth)
-            set(Calendar.YEAR, targetYear)
-        }
-        val monthName = SimpleDateFormat("MMMM", Locale.getDefault()).format(monthCal.time)
-
-        isYearlyRecap = false
-        recapTitle = "$monthName Recap"
-        recapPhotos = getPhotosForPeriod(month = targetMonth, year = targetYear)
-        recapMonth = targetMonth
-        recapYear = targetYear
-    }
-
-    fun triggerYearlyRecap(year: Int? = null) {
-        val cal = Calendar.getInstance()
-        val targetYear = year ?: (cal.get(Calendar.YEAR) - 1).coerceAtLeast(2020)
-
-        isYearlyRecap = true
-        recapTitle = "$targetYear Recap"
-        recapPhotos = getPhotosForPeriod(month = null, year = targetYear)
-        recapYear = targetYear
-    }
-
-    fun checkAndTriggerRecapOnLaunch() {
-        if (photos.isEmpty()) return
-
-        val now = Calendar.getInstance()
-        val currentYear = now.get(Calendar.YEAR)
-        val currentMonth = now.get(Calendar.MONTH)
-
-        // 1. Check Yearly Recap: when entering a new year (e.g. in January) for previous completed year
-        val prevYear = currentYear - 1
-        if (currentMonth == Calendar.JANUARY && prevYear >= 2020) {
-            if (lastSeenYearlyRecapYear != prevYear) {
-                val yearlyPhotos = getPhotosForPeriod(month = null, year = prevYear)
-                if (yearlyPhotos.isNotEmpty()) {
-                    lastSeenYearlyRecapYear = prevYear
-                    viewModelScope.launch {
-                        userPreferencesRepository.updateLastSeenYearlyRecapYear(prevYear)
-                        userPreferencesRepository.updateLastNotifiedYearlyRecapYear(prevYear)
-                    }
-                    triggerYearlyRecap(prevYear)
-                    pendingRecapLaunch = RecapLaunchEvent.Yearly(prevYear)
-                    return
-                } else {
-                    lastSeenYearlyRecapYear = prevYear
-                    viewModelScope.launch {
-                        userPreferencesRepository.updateLastSeenYearlyRecapYear(prevYear)
-                        userPreferencesRepository.updateLastNotifiedYearlyRecapYear(prevYear)
-                    }
-                }
-            }
-        }
-
-        // 2. Check Monthly Recap: for completed previous month
-        val prevCal = (now.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
-        val targetMonth = prevCal.get(Calendar.MONTH)
-        val targetYear = prevCal.get(Calendar.YEAR)
-        val recapKey = "${targetYear}_${targetMonth}"
-
-        if (lastSeenMonthlyRecapPeriod != recapKey) {
-            val monthlyPhotos = getPhotosForPeriod(month = targetMonth, year = targetYear)
-            if (monthlyPhotos.isNotEmpty()) {
-                lastSeenMonthlyRecapPeriod = recapKey
-                viewModelScope.launch {
-                    userPreferencesRepository.updateLastSeenMonthlyRecapPeriod(recapKey)
-                    userPreferencesRepository.updateLastNotifiedMonthlyRecapPeriod(recapKey)
-                }
-                triggerMonthlyRecap(targetMonth, targetYear)
-                pendingRecapLaunch = RecapLaunchEvent.Monthly(targetMonth, targetYear)
-            } else {
-                // If there were no photos at all for that month, mark as seen to prevent repetitive checks
-                lastSeenMonthlyRecapPeriod = recapKey
-                viewModelScope.launch {
-                    userPreferencesRepository.updateLastSeenMonthlyRecapPeriod(recapKey)
-                    userPreferencesRepository.updateLastNotifiedMonthlyRecapPeriod(recapKey)
-                }
-            }
-        }
-    }
-
-    fun testRecapNotification(isYearly: Boolean = false) {
-        requestNotificationPermission = true
-        viewModelScope.launch {
-            com.android.snippets.logic.RecapManager.testRecapNotification(getApplication(), photos, isYearly)
-        }
     }
 
     fun navigateHome() {
