@@ -44,7 +44,7 @@ enum class AppTab(val label: String) {
     HOME("Home"),
     EDIT_BOX("Edit box"),
     SEARCH("Search"),
-    MEMORIES("Memories"),
+    SHOTS("Shots"),
     MORE("More")
 }
 
@@ -197,7 +197,7 @@ private fun NavigationTabIcon(
                 contentDescription = tab.label
             )
         }
-        AppTab.MEMORIES -> Icon(
+        AppTab.SHOTS -> Icon(
             painter = painterResource(
                 id = if (selected) R.drawable.ic_cards_stack_filled
                 else R.drawable.ic_cards_stack_outlined
