@@ -1,6 +1,5 @@
 package com.android.snippets.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -11,15 +10,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,27 +45,17 @@ fun SmallFlexibleAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     scrollableState: ScrollableState? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    scrolledContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    scrolledContainerColor: Color = containerColor,
     titleHorizontalAlignment: Alignment.Horizontal = Alignment.Start,
     subtitleFontWeight: FontWeight? = null,
+    useStandardNavigationIconButton: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     val trimmedSubtitle = subtitle?.takeIf { it.isNotBlank() }
-    val isContentScrolled by remember(scrollBehavior, scrollableState) {
-        derivedStateOf {
-            scrollableState?.canScrollBackward
-                ?: ((scrollBehavior?.state?.overlappedFraction ?: 0f) > 0.01f)
-        }
-    }
-    val appBarContainerColor by animateColorAsState(
-        targetValue = if (isContentScrolled) scrolledContainerColor else containerColor,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "small_flexible_app_bar_container_color"
-    )
     val colors = TopAppBarDefaults.topAppBarColors(
-        containerColor = appBarContainerColor,
-        scrolledContainerColor = appBarContainerColor,
+        containerColor = containerColor,
+        scrolledContainerColor = containerColor,
         navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
         subtitleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -84,18 +72,32 @@ fun SmallFlexibleAppBar(
     }
     val navigationContent: @Composable () -> Unit = {
         if (onNavigationClick != null) {
-            Box(
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp)
-            ) {
-                M3IconButton(
+            if (useStandardNavigationIconButton) {
+                IconButton(
                     onClick = {
                         focusManager.clearFocus()
                         onNavigationClick()
-                    },
-                    icon = navigationIcon,
-                    contentDescription = navigationContentDescription,
-                    hapticFeedback = null
-                )
+                    }
+                ) {
+                    Icon(
+                        imageVector = navigationIcon,
+                        contentDescription = navigationContentDescription
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp)
+                ) {
+                    M3IconButton(
+                        onClick = {
+                            focusManager.clearFocus()
+                            onNavigationClick()
+                        },
+                        icon = navigationIcon,
+                        contentDescription = navigationContentDescription,
+                        hapticFeedback = null
+                    )
+                }
             }
         }
     }
