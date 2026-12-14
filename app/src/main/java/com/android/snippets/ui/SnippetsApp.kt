@@ -55,7 +55,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.snippets.logic.BoxManager
-import com.android.snippets.logic.MemoryManager
 import com.android.snippets.ui.components.AppTab
 import com.android.snippets.ui.components.BusyOverlay
 import com.android.snippets.ui.components.DeleteConfirmationDialog
@@ -66,7 +65,7 @@ import com.android.snippets.ui.components.SnippetsSnackbarEffect
 import com.android.snippets.ui.components.SnippetsSnackbarHost
 import com.android.snippets.ui.components.modals.RequestTileServiceDialog
 import com.android.snippets.ui.util.Motion
-import com.android.snippets.viewmodel.MemoryViewModel
+import com.android.snippets.viewmodel.ShotsViewModel
 import com.android.snippets.viewmodel.SettingsViewModel
 import com.android.snippets.viewmodel.SnippetsViewModel
 import kotlin.coroutines.cancellation.CancellationException
@@ -76,7 +75,7 @@ import kotlin.coroutines.cancellation.CancellationException
 fun SnippetsApp(
     viewModel: SnippetsViewModel,
     windowSizeClass: WindowSizeClass,
-    memoryViewModel: MemoryViewModel = hiltViewModel(),
+    shotsViewModel: ShotsViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -135,23 +134,7 @@ fun SnippetsApp(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val showLoadingOverlay = uiState.isInitialLoading || uiState.isAddingPhotos || uiState.isBusy || uiState.isCuratingMemories
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner, uiState.isInitialLoading) {
-        if (!uiState.isInitialLoading) {
-            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.notifyIfCurrentCyclePending()
-                while (true) {
-                    val now = System.currentTimeMillis()
-                    val nextCycleMs = MemoryManager.getNextCycleStart(now)
-                    val waitMs = (nextCycleMs - now).coerceAtLeast(100L)
-                    kotlinx.coroutines.delay(waitMs)
-                    viewModel.onCycleBoundaryReached(nextCycleMs)
-                }
-            }
-        }
-    }
+    val showLoadingOverlay = uiState.isInitialLoading || uiState.isAddingPhotos || uiState.isBusy || uiState.isCuratingShots
 
     SnippetsSnackbarEffect(
         viewModel = viewModel,
@@ -374,9 +357,9 @@ fun SnippetsApp(
                                 }
                             )
                         }
-                        AppTab.MEMORIES -> {
-                            MemoriesScreen(
-                                viewModel = memoryViewModel,
+                        AppTab.SHOTS -> {
+                            ShotsScreen(
+                                viewModel = shotsViewModel,
                                 bottomPadding = animatedNavBarTopOffset
                             )
                         }
@@ -393,7 +376,7 @@ fun SnippetsApp(
                     }
                 }
 
-                // M3 Expressive Navigation Bar (Home, Edit box, Snippets, Memories, More)
+                // M3 Expressive Navigation Bar (Home, Edit box, Snippets, Shots, More)
                 AnimatedVisibility(
                     visible = showNavigationBar,
                     enter = Motion.slideUpEnter(),
@@ -423,17 +406,15 @@ fun SnippetsApp(
                                         currentAppTab = AppTab.HOME
                                         onAddPhotosForBox(uiState.homeCurrentTab)
                                     }
-                                    AppTab.MEMORIES -> {
-                                        val historyMemories = memoryViewModel.historyMemories
-                                        val unviewedMemories = historyMemories.filter { !it.isViewed }
-                                        if (unviewedMemories.isNotEmpty()) {
-                                            val randomMemory = unviewedMemories.random()
-                                            val memoryIndex = historyMemories
-                                                .indexOfFirst { it.id == randomMemory.id }
-                                                .coerceAtLeast(0)
-                                            val intent = Intent(context, MemoryActivity::class.java).apply {
-                                                putExtra("memory_index", memoryIndex)
-                                                putExtra("photo_id", randomMemory.id)
+                                    AppTab.SHOTS -> {
+                                        val qualifyingShots = shotsViewModel.photos
+                                            .filter { !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
+                                        val unviewedShots = qualifyingShots.filter { !it.isViewed }
+                                        val pool = unviewedShots.ifEmpty { qualifyingShots }
+                                        if (pool.isNotEmpty()) {
+                                            val randomShot = pool.random()
+                                            val intent = Intent(context, ShotActivity::class.java).apply {
+                                                putExtra("photo_id", randomShot.id)
                                             }
                                             context.startActivity(intent)
                                         }
@@ -441,7 +422,10 @@ fun SnippetsApp(
                                     AppTab.SEARCH -> {
                                         expandSearchBarTrigger++
                                     }
-                                    AppTab.MORE -> Unit
+                                    AppTab.MORE -> {
+                                        viewModel.createNewBox()
+                                        currentAppTab = AppTab.HOME
+                                    }
                                 }
                             } else {
                                 currentAppTab = selectedTab
