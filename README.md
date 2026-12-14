@@ -6,7 +6,7 @@
 
 A beautiful Material 3 Expressive app to write upto 15 letters of Snippets describing your feelings and thoughts of the food you eat.
 
-Play the food you ate in a month with Shots.
+Play a 10 second Live Shot of the food you ate in a month with Shots.
 
 Rate food, check your Stats and more.
 
