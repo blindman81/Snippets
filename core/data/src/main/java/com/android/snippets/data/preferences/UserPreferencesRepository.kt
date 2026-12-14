@@ -55,12 +55,7 @@ data class UserPreferences(
     val collectionDisplayModesJson: String = "{}",
     val photoSortType: String = "DateNewest",
     val collectionPhotoSortTypesJson: String = "{}",
-    val lastSeenYearlyRecapYear: Int = -1,
-    val lastSeenMonthlyRecapPeriod: String = "",
-    val lastNotifiedYearlyRecapYear: Int = -1,
-    val lastNotifiedMonthlyRecapPeriod: String = "",
     val snippetFirstSeenJson: String = "{}",
-    val hasPromptedNotificationPermission: Boolean = false,
     val hasRequestedTileService: Boolean = false,
     val boxOrderJson: String = "[]",
     val boxNamesJson: String = "{}",
@@ -182,14 +177,9 @@ class UserPreferencesRepository(private val context: Context) {
         val COLLECTION_DISPLAY_MODES_JSON = stringPreferencesKey("collection_display_modes_json")
         val PHOTO_SORT_TYPE = stringPreferencesKey("photo_sort_type")
         val COLLECTION_PHOTO_SORT_TYPES_JSON = stringPreferencesKey("collection_photo_sort_types_json")
-        val LAST_SEEN_YEARLY_RECAP_YEAR = intPreferencesKey("last_seen_yearly_recap_year")
-        val LAST_SEEN_MONTHLY_RECAP_PERIOD = stringPreferencesKey("last_seen_monthly_recap_period")
-        val LAST_NOTIFIED_YEARLY_RECAP_YEAR = intPreferencesKey("last_notified_yearly_recap_year")
-        val LAST_NOTIFIED_MONTHLY_RECAP_PERIOD = stringPreferencesKey("last_notified_monthly_recap_period")
         val SNIPPET_FIRST_SEEN_JSON = stringPreferencesKey("snippet_first_seen_json")
         val MEMORY_POSTED_IDS = stringSetPreferencesKey("posted_ids")
         val LAST_NOTIFIED_MEMORY_CYCLE_START = longPreferencesKey("last_notified_memory_cycle_start")
-        val HAS_PROMPTED_NOTIFICATION_PERMISSION = booleanPreferencesKey("has_prompted_notification_permission")
         val HAS_REQUESTED_TILE_SERVICE = booleanPreferencesKey("has_requested_tile_service")
         val BOX_ORDER_JSON = stringPreferencesKey("box_order_json")
         val BOX_NAMES_JSON = stringPreferencesKey("box_names_json")
@@ -232,13 +222,13 @@ class UserPreferencesRepository(private val context: Context) {
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled" }
 
-    suspend fun getMemoryPostedIds(): Set<String> {
+    suspend fun getShotPostedIds(): Set<String> {
         return dataStore.data
             .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
             .first()[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet()
     }
 
-    suspend fun addMemoryPostedId(photoId: String): Set<String> {
+    suspend fun addShotPostedId(photoId: String): Set<String> {
         var updated = emptySet<String>()
         dataStore.edit { preferences ->
             val current = preferences[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet()
@@ -248,7 +238,7 @@ class UserPreferencesRepository(private val context: Context) {
         return updated
     }
 
-    suspend fun removeMemoryPostedId(photoId: String): Set<String> {
+    suspend fun removeShotPostedId(photoId: String): Set<String> {
         var updated = emptySet<String>()
         dataStore.edit { preferences ->
             val current = preferences[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet()
@@ -258,19 +248,19 @@ class UserPreferencesRepository(private val context: Context) {
         return updated
     }
 
-    suspend fun clearMemoryPostedIds() {
+    suspend fun clearShotPostedIds() {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.MEMORY_POSTED_IDS] = emptySet()
         }
     }
 
-    suspend fun getLastNotifiedMemoryCycleStart(): Long {
+    suspend fun getLastNotifiedShotCycleStart(): Long {
         return dataStore.data
             .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
             .first()[PreferencesKeys.LAST_NOTIFIED_MEMORY_CYCLE_START] ?: 0L
     }
 
-    suspend fun setLastNotifiedMemoryCycleStart(cycleStart: Long) {
+    suspend fun setLastNotifiedShotCycleStart(cycleStart: Long) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.LAST_NOTIFIED_MEMORY_CYCLE_START] = cycleStart
         }
@@ -305,12 +295,7 @@ class UserPreferencesRepository(private val context: Context) {
             collectionDisplayModesJson = preferences[PreferencesKeys.COLLECTION_DISPLAY_MODES_JSON] ?: "{}",
             photoSortType = preferences[PreferencesKeys.PHOTO_SORT_TYPE] ?: "DateNewest",
             collectionPhotoSortTypesJson = preferences[PreferencesKeys.COLLECTION_PHOTO_SORT_TYPES_JSON] ?: "{}",
-            lastSeenYearlyRecapYear = preferences[PreferencesKeys.LAST_SEEN_YEARLY_RECAP_YEAR] ?: -1,
-            lastSeenMonthlyRecapPeriod = preferences[PreferencesKeys.LAST_SEEN_MONTHLY_RECAP_PERIOD] ?: "",
-            lastNotifiedYearlyRecapYear = preferences[PreferencesKeys.LAST_NOTIFIED_YEARLY_RECAP_YEAR] ?: -1,
-            lastNotifiedMonthlyRecapPeriod = preferences[PreferencesKeys.LAST_NOTIFIED_MONTHLY_RECAP_PERIOD] ?: "",
             snippetFirstSeenJson = snippetFirstSeenJson,
-            hasPromptedNotificationPermission = preferences[PreferencesKeys.HAS_PROMPTED_NOTIFICATION_PERMISSION] ?: false,
             hasRequestedTileService = preferences[PreferencesKeys.HAS_REQUESTED_TILE_SERVICE] ?: false,
             boxOrderJson = preferences[PreferencesKeys.BOX_ORDER_JSON] ?: "[]",
             boxNamesJson = preferences[PreferencesKeys.BOX_NAMES_JSON] ?: "{}",
@@ -404,30 +389,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun updateLastSeenYearlyRecapYear(year: Int) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LAST_SEEN_YEARLY_RECAP_YEAR] = year
-        }
-    }
-
-    suspend fun updateLastSeenMonthlyRecapPeriod(period: String) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LAST_SEEN_MONTHLY_RECAP_PERIOD] = period
-        }
-    }
-
-    suspend fun updateLastNotifiedYearlyRecapYear(year: Int) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LAST_NOTIFIED_YEARLY_RECAP_YEAR] = year
-        }
-    }
-
-    suspend fun updateLastNotifiedMonthlyRecapPeriod(period: String) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LAST_NOTIFIED_MONTHLY_RECAP_PERIOD] = period
-        }
-    }
-
     suspend fun updateSnippetFirstSeenJson(json: String) {
         cachedSnippetFirstSeenJson = json
         dataStore.edit { preferences ->
@@ -472,8 +433,6 @@ class UserPreferencesRepository(private val context: Context) {
             (settings["collection_display_modes_json"] as? String)?.let { preferences[PreferencesKeys.COLLECTION_DISPLAY_MODES_JSON] = it }
             (settings["photo_sort_type"] as? String)?.let { preferences[PreferencesKeys.PHOTO_SORT_TYPE] = it }
             (settings["collection_photo_sort_types_json"] as? String)?.let { preferences[PreferencesKeys.COLLECTION_PHOTO_SORT_TYPES_JSON] = it }
-            (settings["last_seen_yearly_recap_year"] as? Number)?.let { preferences[PreferencesKeys.LAST_SEEN_YEARLY_RECAP_YEAR] = it.toInt() }
-            (settings["last_seen_monthly_recap_period"] as? String)?.let { preferences[PreferencesKeys.LAST_SEEN_MONTHLY_RECAP_PERIOD] = it }
             (settings["box_order_json"] as? String)?.let { preferences[PreferencesKeys.BOX_ORDER_JSON] = it }
             (settings["box_names_json"] as? String)?.let { preferences[PreferencesKeys.BOX_NAMES_JSON] = it }
             (settings["home_box_icon"] as? String)?.let { preferences[PreferencesKeys.HOME_BOX_ICON] = it }
@@ -502,12 +461,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateBox1Icon(icon: String) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.BOX_1_ICON] = icon
-        }
-    }
-
-    suspend fun updateHasPromptedNotificationPermission(prompted: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.HAS_PROMPTED_NOTIFICATION_PERMISSION] = prompted
         }
     }
 
