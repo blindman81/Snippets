@@ -50,9 +50,9 @@ fun StatsScreen(viewModel: StatsViewModel) {
         listOf(
             "Photos" to uiState.totalPhotos.toString(),
             "Snippets" to uiState.uniqueSnippetsCount.toString(),
-            "Photo upload streak" to "${uiState.currentStreakDays} Days",
             "Photos this month" to uiState.photosThisMonthCount.toString(),
             "Snippets this month" to uiState.newSnippetsThisMonthCount.toString(),
+            "Photo upload streak" to "${uiState.currentStreakDays} Days",
             "Photo upload max streak" to "${uiState.longestStreakDays} Days"
         )
     }
@@ -108,7 +108,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             label = value,
                             subtext = previousLabel,
                             labelFontWeight = FontWeight.Bold,
-                            subtextFontWeight = FontWeight.SemiBold,
+                            subtextFontWeight = FontWeight.Medium,
                             onClick = {}
                         )
                     }
@@ -128,7 +128,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             label = count.toString(),
                             subtext = ratingLabel,
                             labelFontWeight = FontWeight.Bold,
-                            subtextFontWeight = FontWeight.SemiBold,
+                            subtextFontWeight = FontWeight.Medium,
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Rounded.Search,
@@ -156,7 +156,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 label = count.toString(),
                                 subtext = name,
                                 labelFontWeight = FontWeight.Bold,
-                                subtextFontWeight = FontWeight.SemiBold,
+                                subtextFontWeight = FontWeight.Medium,
                                 trailingContent = {
                                     Icon(
                                         imageVector = Icons.Rounded.Search,
