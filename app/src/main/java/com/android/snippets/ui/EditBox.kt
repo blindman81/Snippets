@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,13 +23,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
-import com.android.snippets.ui.components.SmallFlexibleAppBar
+import com.android.snippets.ui.components.StatusBarBrush
 import com.android.snippets.ui.theme.ExpressiveGlyphSeeds
 import com.android.snippets.ui.theme.rememberPastelGlyphColors
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
@@ -119,16 +122,12 @@ fun EditBoxScreen(
         )
     }
 
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            SmallFlexibleAppBar(
-                title = "Edit box",
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-            )
-        }
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize()
@@ -139,7 +138,7 @@ fun EditBoxScreen(
                     .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
                     .heightIn(min = maxHeight + 1.dp)
                     .padding(
-                        top = innerPadding.calculateTopPadding(),
+                        top = statusBarTop + 16.dp,
                         bottom = innerPadding.calculateBottomPadding() + bottomPadding + 24.dp,
                         start = 16.dp,
                         end = 16.dp
@@ -160,6 +159,11 @@ fun EditBoxScreen(
                     )
                 }
             }
+
+            StatusBarBrush(
+                statusBarTop = statusBarTop,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
