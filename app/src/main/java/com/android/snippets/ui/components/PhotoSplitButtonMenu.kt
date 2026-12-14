@@ -108,13 +108,13 @@ fun PhotoSplitButtonMenu(
                     onDismissRequest()
                     onDownload()
                 },
-                text = { Text("Download") },
+                text = { Text("Save") },
                 shape = MenuDefaults.itemShape(0, 3).shape,
                 enabled = hasSnippets,
                 colors = itemColors,
                 leadingIcon = {
                     Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_download_symbol),
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_save_symbol),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
