@@ -12,11 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.model.Photo
+import com.android.snippets.ui.components.modals.SaveShareFormatDialog
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.Motion
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -42,6 +45,23 @@ fun HomeModalsHost(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val pendingExportRequest = uiState.pendingExportRequest
+    if (pendingExportRequest != null) {
+        val isShare = pendingExportRequest !is SnippetsViewModel.PendingExportRequest.SavePhoto
+        SaveShareFormatDialog(
+            isShare = isShare,
+            requestKey = pendingExportRequest,
+            onConfirm = { format ->
+                viewModel.confirmExport(context, format)
+            },
+            onDismiss = {
+                viewModel.dismissExportDialog()
+            }
+        )
+    }
 
     deletingBox?.let { box ->
         val boxDisplayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(
