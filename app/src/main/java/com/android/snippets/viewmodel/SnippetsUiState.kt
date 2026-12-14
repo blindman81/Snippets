@@ -28,7 +28,7 @@ data class SnippetsUiState(
     val forceSelectionMode: Boolean = false,
     val isBusy: Boolean = false,
     val isAddingPhotos: Boolean = false,
-    val isCuratingMemories: Boolean = false,
+    val isCuratingShots: Boolean = false,
     val showBulkDeleteModal: Boolean = false,
     val showRequestTileDialog: Boolean = false,
     val showBulkAddToBoxDialog: Boolean = false,
@@ -47,19 +47,10 @@ data class SnippetsUiState(
     val onSnackbarAction: (() -> Unit)? = null,
     val snackbarToken: Long = 0L,
     val scrollToTopTrigger: Long = 0L,
-    val pendingRecapLaunch: SnippetsViewModel.RecapLaunchEvent? = null,
-    val recapTitle: String = "This Month",
-    val recapPhotos: List<Photo> = emptyList(),
-    val isYearlyRecap: Boolean = false,
-    val recapMonth: Int = Calendar.getInstance().get(Calendar.MONTH),
-    val recapYear: Int = Calendar.getInstance().get(Calendar.YEAR),
-    val lastSeenYearlyRecapYear: Int = -1,
-    val lastSeenMonthlyRecapPeriod: String = "",
+    val pendingExportRequest: SnippetsViewModel.PendingExportRequest? = null,
     val snippetFirstSeenTimes: Map<String, Long> = emptyMap(),
     val filteringCategory: String? = null,
-    val hasPromptedNotificationPermission: Boolean = false,
     val hasRequestedTileService: Boolean = false,
-    val requestNotificationPermission: Boolean = false,
     val pendingFavoriteIntent: Boolean = false,
     val pendingAddPhotoIntentToken: Long = 0L,
     val pendingSearchIntentToken: Long = 0L,
@@ -88,8 +79,9 @@ data class SnippetsUiState(
     val currentSearchSortType: PhotoSortType?
         get() = parsedSearchQuery.directives.lastOrNull()?.sortType
 
-    fun getEffectivePhotoSortTypeFor(tab: String): PhotoSortType {
-        return currentSearchSortType ?: if (tab == "Box" || tab == "Home") photoSortType else boxPhotoSortTypes[tab] ?: PhotoSortType.DateNewest
+    fun getEffectivePhotoSortTypeFor(tab: String, includeSearchQuery: Boolean = true): PhotoSortType {
+        val searchSort = if (includeSearchQuery) currentSearchSortType else null
+        return searchSort ?: if (tab == "Box" || tab == "Home") photoSortType else boxPhotoSortTypes[tab] ?: PhotoSortType.DateNewest
     }
 
     fun getFilteredPhotosForTab(tab: String, includeSearchQuery: Boolean = true): List<Photo> {
@@ -105,7 +97,7 @@ data class SnippetsUiState(
             boxNames = boxNames,
             userBoxes = userBoxes
         )
-        val effectiveSort = getEffectivePhotoSortTypeFor(tab)
+        val effectiveSort = getEffectivePhotoSortTypeFor(tab, includeSearchQuery = includeSearchQuery)
         return if (!hasSearchCriteria && selectedFilterSnippets.isEmpty() && effectiveSort == PhotoSortType.DateNewest) {
             baseList
         } else {
