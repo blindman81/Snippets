@@ -57,7 +57,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
         /** Returns the legacy public Downloads folder used on Android versions before MediaStore Downloads. */
         @Suppress("DEPRECATION")
-        fun getBackupDirectory(context: Context): File {
+        fun getBackupDirectory(): File {
             val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             return File(downloadsDir, BACKUP_FOLDER_NAME).apply {
                 if (!exists()) mkdirs()
@@ -435,7 +435,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
     }
 
     private suspend fun performBackup(): Boolean {
-        val backupDir = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) getBackupDirectory(applicationContext) else applicationContext.cacheDir
+        val backupDir = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) getBackupDirectory() else applicationContext.cacheDir
         val backupZipFile = File(backupDir, BACKUP_FILE_NAME)
         val backupData = buildBackupData(applicationContext)
 
