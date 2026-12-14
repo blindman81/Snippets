@@ -80,12 +80,12 @@
         </activity>
 
         <activity
-            android:name="com.android.snippets.ui.MemoryActivity"
+            android:name="com.android.snippets.ui.ShotActivity"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets.Memory" />
+            android:theme="@style/Theme.Snippets.Shot" />
 
         <activity
             android:name="com.android.snippets.ui.SettingsActivity"
@@ -113,22 +113,6 @@
 
         <activity
             android:name="com.android.snippets.ui.StatsActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.MonthlyRecapActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.YearlyRecapActivity"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
