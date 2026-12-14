@@ -83,8 +83,6 @@ class SnippetsBackupManager @Inject constructor(
                 put("collection_display_modes_json", userPrefs.collectionDisplayModesJson)
                 put("photo_sort_type", userPrefs.photoSortType)
                 put("collection_photo_sort_types_json", userPrefs.collectionPhotoSortTypesJson)
-                put("last_seen_yearly_recap_year", userPrefs.lastSeenYearlyRecapYear)
-                put("last_seen_monthly_recap_period", userPrefs.lastSeenMonthlyRecapPeriod)
                 put("box_order_json", userPrefs.boxOrderJson)
                 put("box_names_json", userPrefs.boxNamesJson)
                 put("home_box_icon", userPrefs.homeBoxIcon)
