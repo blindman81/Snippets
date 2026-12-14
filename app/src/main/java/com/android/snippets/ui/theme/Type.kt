@@ -36,6 +36,24 @@ val GoogleSansFlexRound = GoogleSans
 val GoogleSansAppBar = FontFamily(
     Font(
         R.font.google_sans_flex,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            roundness(100f),
+            FontVariation.weight(600),
+            FontVariation.width(150f)
+        )
+    ),
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            roundness(100f),
+            FontVariation.weight(700),
+            FontVariation.width(150f)
+        )
+    ),
+    Font(
+        R.font.google_sans_flex,
         weight = FontWeight.Black,
         variationSettings = FontVariation.Settings(
             roundness(100f),
@@ -52,6 +70,15 @@ val GoogleSansExtraExpanded = FontFamily(
         variationSettings = FontVariation.Settings(
             roundness(0f),
             FontVariation.weight(600),
+            FontVariation.width(150f)
+        )
+    ),
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(
+            roundness(0f),
+            FontVariation.weight(900),
             FontVariation.width(150f)
         )
     )
