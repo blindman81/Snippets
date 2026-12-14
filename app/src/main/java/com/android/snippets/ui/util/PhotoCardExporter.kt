@@ -9,6 +9,11 @@ import android.widget.Toast
 import com.android.snippets.model.Photo
 import java.util.ArrayList
 
+enum class ExportFormat {
+    PNG,
+    MP4
+}
+
 object PhotoCardExporter {
 
     suspend fun downloadPhotoCard(
@@ -16,20 +21,34 @@ object PhotoCardExporter {
         photo: Photo,
         pureSnippets: List<String>,
         isDark: Boolean,
-        bgColor: Int
+        bgColor: Int,
+        format: ExportFormat = ExportFormat.PNG
     ): Boolean {
         val locationText = LocationUtils.getLocationFromExif(context, photo)
-        val success = MediaSaver.saveSnippetToGallery(
-            context = context,
-            photo = photo,
-            snippets = pureSnippets,
-            isDark = isDark,
-            bgColor = bgColor,
-            showTime = true,
-            locationText = locationText
-        )
+        val success = when (format) {
+            ExportFormat.PNG -> PNGMediaSaver.saveStaticShotToGallery(
+                context = context,
+                photo = photo,
+                snippets = pureSnippets,
+                isDark = isDark,
+                bgColor = bgColor,
+                showTime = true,
+                locationText = locationText
+            )
+            ExportFormat.MP4 -> MP4MediaSaver.saveLiveShotToGallery(
+                context = context,
+                photo = photo,
+                snippets = pureSnippets,
+                bgColor = bgColor,
+                showTime = true,
+                locationText = locationText
+            )
+        }
         if (success) {
-            Toast.makeText(context, "Downloaded to Gallery", Toast.LENGTH_SHORT).show()
+            val label = if (format == ExportFormat.MP4) "Saved Live Shot to Gallery" else "Downloaded to Gallery"
+            Toast.makeText(context, label, Toast.LENGTH_SHORT).show()
+        } else if (format == ExportFormat.MP4) {
+            Toast.makeText(context, "Failed to save Live Shot MP4", Toast.LENGTH_SHORT).show()
         }
         return success
     }
@@ -39,33 +58,48 @@ object PhotoCardExporter {
         photo: Photo,
         pureSnippets: List<String>,
         isDark: Boolean,
-        bgColor: Int
+        bgColor: Int,
+        format: ExportFormat = ExportFormat.PNG
     ) {
         val locationText = LocationUtils.getLocationFromExif(context, photo)
-        val uri = MediaSaver.getShareableUri(
-            context = context,
-            photo = photo,
-            snippets = pureSnippets,
-            isDark = isDark,
-            bgColor = bgColor,
-            showTime = true,
-            locationText = locationText
-        )
+        val uri = when (format) {
+            ExportFormat.PNG -> PNGMediaSaver.getShareableStaticShotUri(
+                context = context,
+                photo = photo,
+                snippets = pureSnippets,
+                isDark = isDark,
+                bgColor = bgColor,
+                showTime = true,
+                locationText = locationText
+            )
+            ExportFormat.MP4 -> MP4MediaSaver.getShareableLiveShotUri(
+                context = context,
+                photo = photo,
+                snippets = pureSnippets,
+                bgColor = bgColor,
+                showTime = true,
+                locationText = locationText
+            )
+        }
         if (uri != null) {
+            val mimeType = if (format == ExportFormat.MP4) "video/mp4" else "image/png"
             val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/jpeg"
+                type = mimeType
                 putExtra(Intent.EXTRA_STREAM, uri)
                 clipData = ClipData.newRawUri("", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(intent, "Share Snippets"))
+        } else if (format == ExportFormat.MP4) {
+            Toast.makeText(context, "Failed to share Live Shot MP4", Toast.LENGTH_SHORT).show()
         }
     }
 
     suspend fun shareMultipleCards(
         context: Context,
         photosToShare: List<Pair<Photo, List<String>>>,
-        isDark: Boolean
+        isDark: Boolean,
+        format: ExportFormat = ExportFormat.PNG
     ): Boolean {
         if (photosToShare.isEmpty()) return false
 
@@ -74,45 +108,54 @@ object PhotoCardExporter {
 
         for ((photo, pureSnippets) in photosToShare) {
             val locationText = LocationUtils.getLocationFromExif(context, photo)
-            val uri = MediaSaver.getShareableUri(
-                context = context,
-                photo = photo,
-                snippets = pureSnippets,
-                isDark = isDark,
-                bgColor = if (isDark) Color.BLACK else Color.WHITE,
-                showTime = true,
-                locationText = locationText
-            )
+            val uri = when (format) {
+                ExportFormat.PNG -> PNGMediaSaver.getShareableStaticShotUri(
+                    context = context,
+                    photo = photo,
+                    snippets = pureSnippets,
+                    isDark = isDark,
+                    bgColor = if (isDark) Color.BLACK else Color.WHITE,
+                    showTime = true,
+                    locationText = locationText
+                )
+                ExportFormat.MP4 -> MP4MediaSaver.getShareableLiveShotUri(
+                    context = context,
+                    photo = photo,
+                    snippets = pureSnippets,
+                    bgColor = if (isDark) Color.BLACK else Color.WHITE,
+                    showTime = true,
+                    locationText = locationText
+                )
+            }
             if (uri != null) {
                 uris.add(uri)
             }
         }
 
         if (uris.isNotEmpty()) {
+            val mimeType = if (format == ExportFormat.MP4) "video/mp4" else "image/png"
             val intent = if (uris.size == 1) {
                 Intent(Intent.ACTION_SEND).apply {
-                    type = "image/jpeg"
+                    type = mimeType
                     putExtra(Intent.EXTRA_STREAM, uris.first())
                     clipData = ClipData.newRawUri("", uris.first())
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             } else {
                 Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                    type = "image/jpeg"
+                    type = mimeType
                     putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-                    val clipDataItems = ClipData.newRawUri("", uris.first())
+                    val clipData = ClipData.newRawUri("", uris.first())
                     for (i in 1 until uris.size) {
-                        clipDataItems.addItem(ClipData.Item(uris[i]))
+                        clipData.addItem(ClipData.Item(uris[i]))
                     }
-                    clipData = clipDataItems
+                    this.clipData = clipData
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }
             context.startActivity(Intent.createChooser(intent, "Share Snippets"))
             return true
-        } else {
-            Toast.makeText(context, "Failed to prepare share images", Toast.LENGTH_SHORT).show()
-            return false
         }
+        return false
     }
 }
