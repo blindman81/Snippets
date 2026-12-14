@@ -25,7 +25,7 @@
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
-    <style name="Theme.Snippets.Memory" parent="Theme.Snippets">
+    <style name="Theme.Snippets.Shot" parent="Theme.Snippets">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
