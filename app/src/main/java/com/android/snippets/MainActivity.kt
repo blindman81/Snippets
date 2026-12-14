@@ -1,12 +1,10 @@
 package com.android.snippets
 
-import androidx.activity.result.contract.ActivityResultContracts
 import com.android.snippets.model.ThemePreference
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.os.Bundle
-import android.content.pm.PackageManager
 import android.view.View
 import android.view.animation.AnticipateInterpolator
 import androidx.activity.ComponentActivity
@@ -25,13 +23,12 @@ import com.android.snippets.ui.theme.SnippetsTheme
 import com.android.snippets.ui.theme.configurePredictiveBackTransition
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.android.snippets.viewmodel.SettingsViewModel
-import com.android.snippets.viewmodel.MemoryViewModel
+import com.android.snippets.viewmodel.ShotsViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.animation.doOnEnd
-import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.layout.Box
 import dagger.hilt.android.AndroidEntryPoint
@@ -42,7 +39,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: SnippetsViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
-    private val memoryViewModel: MemoryViewModel by viewModels()
+    private val shotsViewModel: ShotsViewModel by viewModels()
     private var pendingNotificationPhotoId by mutableStateOf<String?>(null)
     private var pendingNotificationToken by mutableStateOf(0L)
     private var pendingSharedImageUri by mutableStateOf<android.net.Uri?>(null)
@@ -59,11 +56,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleNotificationIntent(intent: android.content.Intent?) {
-        if (intent?.getBooleanExtra("open_memory", false) == true) {
+        if (intent?.getBooleanExtra("open_shot", false) == true) {
             pendingNotificationPhotoId = intent.getStringExtra("photo_id")
             pendingNotificationToken = System.currentTimeMillis()
-            com.android.snippets.logic.MemoryWorker.cancelSummaryNotification(this)
-            intent.removeExtra("open_memory")
+            intent.removeExtra("open_shot")
             intent.removeExtra("photo_id")
         }
     }
@@ -141,9 +137,9 @@ class MainActivity : ComponentActivity() {
                 (pathSegments.getOrNull(0) == "photo" && pathSegments.size > 1) -> {
                     viewModel.openDetail(pathSegments[1])
                 }
-                host == "memory" || pathSegments.getOrNull(0) == "memory" -> {
-                    val memoryIntent = android.content.Intent(this, com.android.snippets.ui.MemoryActivity::class.java)
-                    startActivity(memoryIntent)
+                host == "shot" || pathSegments.getOrNull(0) == "shot" -> {
+                    val shotIntent = android.content.Intent(this, com.android.snippets.ui.ShotActivity::class.java)
+                    startActivity(shotIntent)
                 }
             }
             intent.data = null
@@ -166,16 +162,6 @@ class MainActivity : ComponentActivity() {
             viewModel.pendingSearchIntentToken = System.currentTimeMillis()
             intent?.removeExtra("search_query")
             intent?.removeExtra(android.app.SearchManager.QUERY)
-        }
-    }
-
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        viewModel.requestNotificationPermission = false
-        viewModel.markNotificationPermissionPrompted()
-        if (isGranted) {
-            viewModel.onNotificationPermissionGranted()
         }
     }
 
@@ -255,11 +241,11 @@ class MainActivity : ComponentActivity() {
                             val notificationToken = pendingNotificationToken
                             androidx.compose.runtime.LaunchedEffect(notificationToken, uiState.isInitialLoading, photos) {
                                 if (!uiState.isInitialLoading && notificationToken != 0L && photos.isNotEmpty()) {
-                                    val intent = android.content.Intent(this@MainActivity, com.android.snippets.ui.MemoryActivity::class.java).apply {
+                                    val intent = android.content.Intent(this@MainActivity, com.android.snippets.ui.ShotActivity::class.java).apply {
                                         if (targetPhotoId != null) {
                                             putExtra("photo_id", targetPhotoId)
-                                        } else if (memoryViewModel.curatedMemories.isNotEmpty()) {
-                                            putExtra("memory_index", 0)
+                                        } else if (shotsViewModel.photos.isNotEmpty()) {
+                                            putExtra("shot_index", 0)
                                         } else {
                                             photos.firstOrNull()?.let { putExtra("photo_id", it.id) }
                                         }
@@ -268,26 +254,6 @@ class MainActivity : ComponentActivity() {
                                     
                                     pendingNotificationToken = 0L
                                     pendingNotificationPhotoId = null
-                                }
-                            }
-
-                            val pendingRecap = uiState.pendingRecapLaunch
-                            androidx.compose.runtime.LaunchedEffect(pendingRecap) {
-                                pendingRecap?.let { recap ->
-                                    when (recap) {
-                                        is com.android.snippets.viewmodel.SnippetsViewModel.RecapLaunchEvent.Monthly -> {
-                                            startActivity(android.content.Intent(this@MainActivity, com.android.snippets.ui.MonthlyRecapActivity::class.java).apply {
-                                                putExtra("month", recap.month)
-                                                putExtra("year", recap.year)
-                                            })
-                                        }
-                                        is com.android.snippets.viewmodel.SnippetsViewModel.RecapLaunchEvent.Yearly -> {
-                                            startActivity(android.content.Intent(this@MainActivity, com.android.snippets.ui.YearlyRecapActivity::class.java).apply {
-                                                putExtra("year", recap.year)
-                                            })
-                                        }
-                                    }
-                                    viewModel.pendingRecapLaunch = null
                                 }
                             }
 
@@ -321,43 +287,6 @@ class MainActivity : ComponentActivity() {
                                 if (!uiState.isInitialLoading && historyToken != 0L) {
                                     viewModel.homeCurrentTab = "Box"
                                     pendingHistoryIntentToken = 0L
-                                }
-                            }
-
-                            val hasPromptedPermission = uiState.hasPromptedNotificationPermission
-                            androidx.compose.runtime.LaunchedEffect(uiState.isInitialLoading, hasPromptedPermission) {
-                                if (!uiState.isInitialLoading) {
-                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                                        val permissionGranted = ContextCompat.checkSelfPermission(
-                                            this@MainActivity,
-                                            android.Manifest.permission.POST_NOTIFICATIONS
-                                        ) == PackageManager.PERMISSION_GRANTED
-                                        if (!permissionGranted && !hasPromptedPermission) {
-                                            viewModel.requestNotificationPermission = true
-                                        }
-                                    }
-                                }
-                            }
-
-                            val requestPermission = uiState.requestNotificationPermission
-                            androidx.compose.runtime.LaunchedEffect(requestPermission) {
-                                if (requestPermission) {
-                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                                        val permissionState = ContextCompat.checkSelfPermission(
-                                            this@MainActivity,
-                                            android.Manifest.permission.POST_NOTIFICATIONS
-                                        )
-                                        if (permissionState != PackageManager.PERMISSION_GRANTED) {
-                                            requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                        } else {
-                                            viewModel.requestNotificationPermission = false
-                                            viewModel.markNotificationPermissionPrompted()
-                                            viewModel.onNotificationPermissionGranted()
-                                        }
-                                    } else {
-                                        viewModel.requestNotificationPermission = false
-                                        viewModel.onNotificationPermissionGranted()
-                                    }
                                 }
                             }
                             val windowSizeClass = calculateWindowSizeClass(this@MainActivity)
