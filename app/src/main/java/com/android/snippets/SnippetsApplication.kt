@@ -35,7 +35,6 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
         initThemePreference()
         reconcileAutoBackupSchedule()
     }
@@ -105,30 +104,5 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
             .allowHardware(true)
             .crossfade(false)
             .build()
-    }
-
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val notificationManager: NotificationManager =
-                getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-            val memoryChannel = NotificationChannel("new_memory_channel", "New memory", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Notifications when a new memory is ready"
-                enableVibration(true)
-                setShowBadge(true)
-            }
-            notificationManager.createNotificationChannel(memoryChannel)
-
-            val recapChannel = NotificationChannel(
-                com.android.snippets.logic.RecapManager.CHANNEL_ID,
-                "Recaps",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Notifications for monthly and yearly photo recaps"
-                enableVibration(true)
-                setShowBadge(true)
-            }
-            notificationManager.createNotificationChannel(recapChannel)
-        }
     }
 }
