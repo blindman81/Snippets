@@ -51,6 +51,11 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri != null) {
+            Toast.makeText(
+                context,
+                "Backing up... please wait.",
+                Toast.LENGTH_SHORT
+            ).show()
             viewModel.exportBackupToFile(context, uri)
         }
     }
