@@ -167,7 +167,7 @@ fun SnippetsTheme(
 
     if (!view.isInEditMode) {
         val activity = (view.context as? ComponentActivity) ?: (context as? ComponentActivity)
-        if (activity != null && activity !is com.android.snippets.ui.MemoryActivity) {
+        if (activity != null && activity !is com.android.snippets.ui.ShotActivity) {
             val argbColor = colorScheme.surfaceContainer.toArgb()
             LaunchedEffect(activity, darkTheme, argbColor) {
                 val window = activity.window
