@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -20,7 +19,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.Close
@@ -41,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,7 +69,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.LocationUtils
-import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
@@ -101,8 +99,6 @@ fun EditPhotoDialog(
     val clipboard = LocalClipboard.current
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
-    val scrollState = rememberScrollState()
-    val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
 
     // --- Photo Name State ---
     val nameState = rememberTextFieldState(initialName ?: "")
@@ -338,41 +334,44 @@ fun EditPhotoDialog(
             decorFitsSystemWindows = false
         )
     ) {
-        Scaffold(
+        Surface(
             modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            topBar = {
-                SmallFlexibleAppBar(
-                    title = "Edit photo",
-                    navigationIcon = Icons.Rounded.Close,
-                    navigationContentDescription = "Close",
-                    onNavigationClick = requestDismiss,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    actions = {
-                        TextButton(
-                            enabled = isRatingInputValid,
-                            onClick = saveAll,
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            Text(
-                                text = "Save",
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.SemiBold
-                            )
+            color = MaterialTheme.colorScheme.surfaceContainer
+        ) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                topBar = {
+                    SmallFlexibleAppBar(
+                        title = "Edit photo",
+                        navigationIcon = Icons.Rounded.Close,
+                        navigationContentDescription = "Close",
+                        onNavigationClick = requestDismiss,
+                        useStandardNavigationIconButton = true,
+                        actions = {
+                            TextButton(
+                                enabled = isRatingInputValid,
+                                onClick = saveAll,
+                                modifier = Modifier.padding(end = 8.dp)
+                            ) {
+                                Text(
+                                    text = "Save",
+                                    fontFamily = LocalAppFontFamily.current,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
-                    }
-                )
-            }
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .imePadding()
-                    .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
+                    )
+                }
+            ) { innerPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .imePadding()
+                        .padding(horizontal = 16.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
                 // Photo name
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -763,6 +762,7 @@ fun EditPhotoDialog(
                     }
                 }
             )
+        }
         }
     }
 }
