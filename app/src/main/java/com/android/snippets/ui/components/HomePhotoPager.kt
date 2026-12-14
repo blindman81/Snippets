@@ -105,8 +105,7 @@ fun HomePhotoPager(
                     PhotoSearchHelper.matchesTab(photo, tabForPage, uiState.boxIcons)
                 }
             }
-            val effectiveRawSort = uiState.currentSearchSortType ?: uiState.photoSortType
-            if (isBoxTab && tabSortType == effectiveRawSort) {
+            if (isBoxTab && tabSortType == uiState.photoSortType) {
                 filtered
             } else {
                 viewModel.sortPhotos(filtered, tabSortType)
