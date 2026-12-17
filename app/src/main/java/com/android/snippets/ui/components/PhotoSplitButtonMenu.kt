@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TextSnippet
-import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
@@ -46,7 +44,7 @@ fun PhotoSplitButtonMenu(
     onShare: () -> Unit,
     onToggleFavorite: () -> Unit,
     onEditPhoto: () -> Unit,
-    onSnippets: () -> Unit,
+    onChangePhoto: () -> Unit,
     onDelete: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
@@ -84,11 +82,28 @@ fun PhotoSplitButtonMenu(
                     onEditPhoto()
                 },
                 text = { Text("Edit photo") },
-                shape = MenuDefaults.itemShape(0, 1).shape,
+                shape = MenuDefaults.itemShape(0, 2).shape,
                 colors = itemColors,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(MenuDefaults.LeadingIconSize)
+                    )
+                }
+            )
+            DropdownMenuItem(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onDismissRequest()
+                    onChangePhoto()
+                },
+                text = { Text("Change photo") },
+                shape = MenuDefaults.itemShape(1, 2).shape,
+                colors = itemColors,
+                leadingIcon = {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_replace_image),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
@@ -175,28 +190,10 @@ fun PhotoSplitButtonMenu(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onDismissRequest()
-                    onSnippets()
-                },
-                text = { Text("Snippets") },
-                shape = MenuDefaults.itemShape(0, 2).shape,
-                enabled = hasSnippets,
-                colors = itemColors,
-                leadingIcon = {
-                    Icon(
-                        imageVector = if (hasSnippets) Icons.AutoMirrored.Rounded.TextSnippet else Icons.AutoMirrored.Outlined.TextSnippet,
-                        contentDescription = null,
-                        modifier = Modifier.size(MenuDefaults.LeadingIconSize)
-                    )
-                }
-            )
-            DropdownMenuItem(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onDismissRequest()
                     onDelete()
                 },
                 text = { Text("Delete") },
-                shape = MenuDefaults.itemShape(1, 2).shape,
+                shape = MenuDefaults.itemShape(0, 1).shape,
                 colors = itemColors,
                 leadingIcon = {
                     Icon(
