@@ -113,9 +113,14 @@ object PhotoSearchHelper {
                     }
                     val customMainBoxName = boxNames["Box"]?.trim()?.takeIf { it.isNotBlank() }
                         ?: boxNames["Home"]?.trim()?.takeIf { it.isNotBlank() }
+                    val customMainBoxIcon = boxIcons["Box"]?.trim()?.takeIf { it.isNotBlank() }
+                        ?: boxIcons["Home"]?.trim()?.takeIf { it.isNotBlank() }
                     val matchesBoxName = activeCollections.any { col ->
                         BoxManager.getBoxDisplayName(col, userBoxes, boxNames).contains(part, ignoreCase = true)
                     } || (customMainBoxName?.contains(part, ignoreCase = true) == true)
+                    val matchesBoxIcon = activeCollections.any { col ->
+                        boxIcons[col]?.trim()?.takeIf { it.isNotBlank() }?.contains(part, ignoreCase = true) == true
+                    } || (customMainBoxIcon?.contains(part, ignoreCase = true) == true)
 
                     photo.snippets.any { s ->
                         val index = s.indexOf(part, ignoreCase = true)
@@ -125,6 +130,7 @@ object PhotoSearchHelper {
                         !isPrecededByNot
                     } ||
                     matchesBoxName ||
+                    matchesBoxIcon ||
                     (photo.name?.contains(part, ignoreCase = true) == true) ||
                     matchesLocation ||
                     run {
@@ -141,7 +147,8 @@ object PhotoSearchHelper {
                     is SearchDirective.MostSnippets, is SearchDirective.LeastSnippets, is SearchDirective.Snippets -> photo.snippets.isNotEmpty()
                     is SearchDirective.SnippetCount -> photo.snippets.size == directive.count
                     is SearchDirective.MostStars, is SearchDirective.LeastStars, is SearchDirective.Stars -> photo.rating > 0
-                    is SearchDirective.StarRating -> photo.rating == directive.rating
+                    is SearchDirective.FullStar -> photo.rating >= 4
+                    is SearchDirective.HalfStar -> photo.rating in 1..3
                 }
             }
 
