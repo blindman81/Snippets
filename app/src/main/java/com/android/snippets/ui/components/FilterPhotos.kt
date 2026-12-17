@@ -7,7 +7,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.automirrored.rounded.StarHalf
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -29,7 +30,7 @@ import com.android.snippets.viewmodel.SnippetsViewModel
 enum class FilterPhotoTab(val label: String) {
     SNIPPETS("Snippets"),
     RATINGS("Ratings"),
-    LOCATION("Location"),
+    LOCATION("Locations"),
     NAMES("Names")
 }
 
@@ -55,9 +56,10 @@ fun rememberFilterPhotosData(
         PhotoSearchHelper.filterPhotosByTab(photos, activeCategory, boxIcons)
     }
     val ratingChips = remember(photosInBox) {
-        (5 downTo 1)
-            .filter { rating -> photosInBox.any { it.rating == rating } }
-            .map { rating -> if (rating == 1) "1 Star" else "$rating Stars" }
+        buildList {
+            if (photosInBox.any { it.rating >= 4 }) add("star")
+            if (photosInBox.any { it.rating in 1..3 }) add("half star")
+        }
     }
     val locationChips = remember(photosInBox) {
         repeatedChips(
@@ -139,10 +141,15 @@ fun FilterPhotosPager(
                     listState = ratingsListState,
                     topPadding = topPadding,
                     bottomPadding = bottomPadding,
-                    leadingIcon = {
+                    showLabelText = false,
+                    leadingIcon = { item ->
                         Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = null,
+                            imageVector = if (item == "star") {
+                                Icons.Rounded.Star
+                            } else {
+                                Icons.AutoMirrored.Rounded.StarHalf
+                            },
+                            contentDescription = item,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
                     },
@@ -155,7 +162,7 @@ fun FilterPhotosPager(
                     listState = locationListState,
                     topPadding = topPadding,
                     bottomPadding = bottomPadding,
-                    leadingIcon = {
+                    leadingIcon = { _ ->
                         Icon(
                             painter = painterResource(R.drawable.ic_location_on_filled),
                             contentDescription = null,
@@ -171,7 +178,7 @@ fun FilterPhotosPager(
                     listState = photoNameListState,
                     topPadding = topPadding,
                     bottomPadding = bottomPadding,
-                    leadingIcon = {
+                    leadingIcon = { _ ->
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Label,
                             contentDescription = null,
