@@ -1,16 +1,18 @@
 package com.android.snippets.ui.components.modals
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,19 +20,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import com.android.snippets.ui.components.rememberTonalToggleButtonHighlightColors
+import androidx.compose.ui.unit.dp
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.ExportFormat
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SaveShareFormatDialog(
     isShare: Boolean,
@@ -39,7 +39,6 @@ fun SaveShareFormatDialog(
     onDismiss: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val layoutDirection = LocalLayoutDirection.current
     var selectedFormat by remember(requestKey) { mutableStateOf(ExportFormat.PNG) }
 
     val options = listOf(
@@ -53,66 +52,42 @@ fun SaveShareFormatDialog(
             Text(
                 text = if (isShare) "Share as" else "Save as",
                 fontFamily = LocalAppFontFamily.current,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
         },
         text = {
-            ButtonGroup(
-                overflowIndicator = { menuState ->
-                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-            ) {
-                options.forEachIndexed { index, (format, label) ->
-                    customItem(
-                        buttonGroupContent = {
-                            val interactionSource = remember { MutableInteractionSource() }
-                            val shapes = when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            }
-                            val contentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
-                                buttonSize = FilledTonalToggleButtonDefaults.size,
-                                hasStartIcon = false
-                            )
-                            val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
-                            val isSelected = selectedFormat == format
-
-                            FilledTonalToggleButton(
-                                checked = isSelected,
-                                onCheckedChange = {
+            Column(modifier = Modifier.selectableGroup()) {
+                options.forEach { (format, label) ->
+                    val isSelected = selectedFormat == format
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .selectable(
+                                selected = isSelected,
+                                onClick = {
                                     if (!isSelected) {
                                         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                         selectedFormat = format
                                     }
                                 },
-                                interactionSource = interactionSource,
-                                colors = rememberTonalToggleButtonHighlightColors(
-                                    interactionSource = interactionSource,
-                                    isSelected = isSelected
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .animateWidth(
-                                        interactionSource = interactionSource,
-                                        compressionLimit = compressionLimit
-                                    )
-                                    .semantics { role = Role.RadioButton },
-                                shapes = shapes,
-                                contentPadding = contentPadding
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = LocalAppFontFamily.current,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                )
-                            }
-                        },
-                        menuContent = {}
-                    )
+                                role = Role.RadioButton
+                            )
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = isSelected,
+                            onClick = null
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontFamily = LocalAppFontFamily.current
+                        )
+                    }
                 }
             }
         },
