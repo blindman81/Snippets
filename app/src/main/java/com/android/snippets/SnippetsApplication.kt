@@ -1,9 +1,7 @@
 package com.android.snippets
 
 import android.app.Application
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.content.Context
 import android.os.Build
 import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.logic.AutoBackupWorker
@@ -35,8 +33,18 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        removeLegacyNotificationChannels()
         initThemePreference()
         reconcileAutoBackupSchedule()
+    }
+
+    private fun removeLegacyNotificationChannels() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationManager = getSystemService(NotificationManager::class.java) ?: return
+            notificationManager.deleteNotificationChannel("new_memory_channel")
+            notificationManager.deleteNotificationChannel("new_shot_channel")
+            notificationManager.deleteNotificationChannel("recap_channel")
+        }
     }
 
     private fun reconcileAutoBackupSchedule() {
