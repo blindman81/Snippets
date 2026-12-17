@@ -3,9 +3,6 @@ package com.android.snippets.ui
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -46,19 +43,15 @@ import com.android.snippets.ui.theme.getAppColorScheme
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.viewmodel.ShotsViewModel
 import kotlinx.coroutines.delay
-import kotlin.math.PI
 
 @OptIn(
-    ExperimentalSharedTransitionApi::class,
     ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun ShotScreen(
     viewModel: ShotsViewModel,
-    playlistKey: String? = null,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    playlistKey: String? = null
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -149,7 +142,6 @@ fun ShotScreen(
     }
 
     val currentShotProgressState = remember { mutableFloatStateOf(0f) }
-    val wavePhaseState = remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(pagerState.settledPage, isOpeningTransition) {
         if (!isOpeningTransition) {
@@ -168,8 +160,6 @@ fun ShotScreen(
                             val deltaSec = ((frameTime - lastTime) / 1_000_000_000f).coerceAtMost(0.05f)
                             currentShotProgressState.floatValue =
                                 (currentShotProgressState.floatValue + deltaSec / 10f).coerceAtMost(1f)
-                            wavePhaseState.floatValue =
-                                (wavePhaseState.floatValue + deltaSec * 8f) % (2f * PI.toFloat())
                         }
                     }
                     lastTime = frameTime
@@ -226,7 +216,6 @@ fun ShotScreen(
                 isOpeningTransition = isOpeningTransition,
                 uiAlpha = uiAlpha,
                 progressProvider = { currentShotProgressState.floatValue },
-                wavePhaseProvider = { wavePhaseState.floatValue },
                 rotationAngleProvider = { rotationAngleState.floatValue },
                 shotColorScheme = shotColorScheme,
                 useDynamicColors = viewModel.useDynamicColors,
