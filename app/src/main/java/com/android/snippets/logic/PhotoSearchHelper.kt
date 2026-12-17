@@ -1,7 +1,6 @@
 package com.android.snippets.logic
 
 import com.android.snippets.model.Photo
-import com.android.snippets.ui.util.LocationUtils
 import com.android.snippets.viewmodel.PhotoSortType
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -37,12 +36,10 @@ object PhotoSearchHelper {
 
     fun matchesTab(photo: Photo, tab: String, boxIcons: Map<String, String> = emptyMap()): Boolean = when (tab) {
         "Box", "Home" -> true
-        "Box 1", "Favorites" -> photo.isFavorite || (photo.collections.contains("Box 1") && photo.isFavorite) || photo.collections.contains("Favorites")
         else -> {
             val emoji = boxIcons[tab]?.takeIf { it.isNotBlank() }
             photo.collections.contains(tab) ||
-                (emoji != null && photo.collections.contains(emoji)) ||
-                (tab == "Box 2" && photo.collections.contains("Box 1") && !photo.isFavorite)
+                (emoji != null && photo.collections.contains(emoji))
         }
     }
 
@@ -55,7 +52,6 @@ object PhotoSearchHelper {
         photos: List<Photo>,
         parsed: ParsedSearchQuery,
         selectedFilterSnippets: List<String>,
-        locationNameMap: Map<String, String> = emptyMap(),
         tab: String? = null,
         boxIcons: Map<String, String> = emptyMap(),
         boxNames: Map<String, String> = emptyMap(),
@@ -95,18 +91,14 @@ object PhotoSearchHelper {
                 }
 
                 val locCandidates = listOfNotNull(
-                    photo.locationName?.trim()?.takeIf { it.isNotBlank() },
-                    photo.locationLink?.let { locationNameMap[it]?.trim()?.takeIf { name -> name.isNotBlank() } },
-                    photo.locationLink?.let { LocationUtils.extractPlaceNameFromLink(it)?.trim()?.takeIf { name -> name.isNotBlank() } },
-                    photo.locationLink?.trim()?.takeIf { !it.startsWith("http://", ignoreCase = true) && !it.startsWith("https://", ignoreCase = true) && it.isNotBlank() }
+                    photo.locationName?.trim()?.takeIf { it.isNotBlank() }
                 )
 
                 val matchesLocation = if (isLocationQuery && searchTerm.isEmpty()) {
                     locCandidates.isNotEmpty()
                 } else {
                     locCandidates.any { loc ->
-                        loc.contains(searchTerm, ignoreCase = true) ||
-                        LocationUtils.cleanLocationName(loc).contains(searchTerm, ignoreCase = true)
+                        loc.contains(searchTerm, ignoreCase = true)
                     }
                 }
 
@@ -123,8 +115,7 @@ object PhotoSearchHelper {
                         ?: boxNames["Home"]?.trim()?.takeIf { it.isNotBlank() }
                     val matchesBoxName = activeCollections.any { col ->
                         BoxManager.getBoxDisplayName(col, userBoxes, boxNames).contains(part, ignoreCase = true)
-                    } || (photo.isFavorite && BoxManager.getBoxDisplayName("Box 1", userBoxes, boxNames).contains(part, ignoreCase = true)) ||
-                        (customMainBoxName?.contains(part, ignoreCase = true) == true)
+                    } || (customMainBoxName?.contains(part, ignoreCase = true) == true)
 
                     photo.snippets.any { s ->
                         val index = s.indexOf(part, ignoreCase = true)
