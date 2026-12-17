@@ -13,12 +13,3 @@ Play a 10 second Live Shot of the food you ate in a month with Shots.
 Rate food, check your Stats and more.
 
 UI and UX ideas by me, code by Antigravity with Codex and Claude sparsely used.
-
-<p align="center">
-  <img src="assets/HomeScreen.png" width="48%" />
-  <img src="assets/ShotsScreen.png" width="48%" />
-</p>
-<p align="center">
-  <img src="assets/ShotScreen.png" width="48%" />
-  <img src="assets/Stats.png" width="48%" />
-</p>
