@@ -64,15 +64,12 @@ private val PhotoCardShape = RoundedCornerShape(
     bottomStart = 4.dp
 )
 
-private val CollectionBadgeTabs = setOf("Box", "Home", "Box 1", "Favorites")
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PhotoCard(
     photo: Photo,
     isSelected: Boolean = false,
     userBoxes: List<String> = emptyList(),
-    locationNameMap: Map<String, String> = emptyMap(),
     boxIcons: Map<String, String> = emptyMap(),
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
@@ -82,6 +79,7 @@ fun PhotoCard(
     expandLocationIcon: Boolean = false,
     expandLabelIcon: Boolean = false,
     expandCalendarIcon: Boolean = false,
+    alwaysShowCardBadges: Boolean = true,
     showAddSnippetButton: Boolean = false,
     isExpanded: Boolean = false,
     onAddSnippet: () -> Unit = {},
@@ -89,7 +87,7 @@ fun PhotoCard(
     onShare: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
     onEditPhoto: () -> Unit = {},
-    onViewSnippets: () -> Unit = {},
+    onChangePhoto: () -> Unit = {},
     onDeletePhoto: () -> Unit = {}
 ) {
     val animatedScale by animateFloatAsState(
@@ -156,19 +154,19 @@ fun PhotoCard(
                     isSelected = isSelected,
                     isExpanded = isExpanded,
                     userBoxes = userBoxes,
-                    locationNameMap = locationNameMap,
                     boxIcons = boxIcons,
                     showFavoriteIcon = showFavoriteIcon,
                     tab = tab,
                     expandLocationIcon = expandLocationIcon,
                     expandLabelIcon = expandLabelIcon,
                     expandCalendarIcon = expandCalendarIcon,
+                    alwaysShowCardBadges = alwaysShowCardBadges,
                     onAddSnippet = onAddSnippet,
                     onDownload = onDownload,
                     onShare = onShare,
                     onToggleFavorite = onToggleFavorite,
                     onEditPhoto = onEditPhoto,
-                    onViewSnippets = onViewSnippets,
+                    onChangePhoto = onChangePhoto,
                     onDeletePhoto = onDeletePhoto
                 )
             }
@@ -253,19 +251,19 @@ private fun PhotoMediaContent(
     isSelected: Boolean,
     isExpanded: Boolean,
     userBoxes: List<String>,
-    locationNameMap: Map<String, String>,
     boxIcons: Map<String, String>,
     showFavoriteIcon: Boolean,
     tab: String?,
     expandLocationIcon: Boolean,
     expandLabelIcon: Boolean,
     expandCalendarIcon: Boolean,
+    alwaysShowCardBadges: Boolean,
     onAddSnippet: () -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
     onToggleFavorite: () -> Unit,
     onEditPhoto: () -> Unit,
-    onViewSnippets: () -> Unit,
+    onChangePhoto: () -> Unit,
     onDeletePhoto: () -> Unit
 ) {
     val selectionBlurRadius by animateDpAsState(
@@ -280,11 +278,7 @@ private fun PhotoMediaContent(
     )
     val expansionProgress by animateFloatAsState(
         targetValue = if (isExpanded) 1f else 0f,
-        animationSpec = if (isExpanded) {
-            MaterialTheme.motionScheme.slowSpatialSpec()
-        } else {
-            MaterialTheme.motionScheme.defaultSpatialSpec()
-        },
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "photoExpandProgress"
     )
     val circleBadgesAlpha by animateFloatAsState(
@@ -367,21 +361,11 @@ private fun PhotoMediaContent(
             )
         }
 
-        val showCollectionBadges = tab in CollectionBadgeTabs
-        val validCollections = remember(photo.collections, userBoxes, showCollectionBadges) {
-            if (showCollectionBadges) {
-                photo.collections.filter { userBoxes.isEmpty() || it in userBoxes }
-            } else {
-                emptyList()
-            }
+        val validCollections = remember(photo.collections, userBoxes) {
+            photo.collections.filter { userBoxes.isEmpty() || it in userBoxes }
         }
-        val locationName = remember(photo.locationName, photo.locationLink, locationNameMap) {
-            val rawName = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
-                ?: photo.locationLink?.let { locationNameMap[it] }
-            rawName?.takeIf {
-                !it.startsWith("http://", ignoreCase = true) &&
-                    !it.startsWith("https://", ignoreCase = true)
-            }
+        val locationName = remember(photo.locationName) {
+            photo.locationName?.trim()?.takeIf { it.isNotBlank() }
         }
 
         PhotoCardIcons(
@@ -389,10 +373,11 @@ private fun PhotoMediaContent(
             validCollections = validCollections,
             boxIcons = boxIcons,
             locationName = locationName,
-            showFavoriteIcon = showFavoriteIcon,
+            showFavoriteIcon = true,
             expandLocationIcon = expandLocationIcon,
             expandLabelIcon = expandLabelIcon,
             expandCalendarIcon = expandCalendarIcon,
+            alwaysShowCardBadges = alwaysShowCardBadges,
             alpha = circleBadgesAlpha
         )
 
@@ -411,7 +396,7 @@ private fun PhotoMediaContent(
                 onShare = onShare,
                 onToggleFavorite = onToggleFavorite,
                 onEditPhoto = onEditPhoto,
-                onSnippets = onViewSnippets,
+                onChangePhoto = onChangePhoto,
                 onDelete = onDeletePhoto
             )
         }
