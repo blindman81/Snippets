@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -40,10 +41,10 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LocalRippleConfiguration
@@ -447,13 +448,14 @@ fun EditPhotoDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SectionHeader(title = "Rate photo")
-                    val isHalfStarSelected = selectedRating in 1..3
-                    val isStarSelected = selectedRating in 4..MAX_RATING
-                    val ratingButtonSize = IconButtonDefaults.mediumContainerSize(
-                        IconButtonDefaults.IconButtonWidthOption.Wide
+                    val ratingOptions = listOf(
+                        Triple("Half star", Icons.AutoMirrored.Rounded.StarHalf, 3),
+                        Triple("Full star", Icons.Rounded.Star, MAX_RATING)
                     )
-                    val ratingButtonShapes = IconButtonDefaults.toggleableShapes()
-                    val ratingButtonColors = IconButtonDefaults.filledTonalIconToggleButtonColors()
+                    val ratingContentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
+                        buttonSize = FilledTonalToggleButtonDefaults.size,
+                        hasStartIcon = true
+                    )
 
                     ButtonGroup(
                         overflowIndicator = { menuState ->
@@ -461,97 +463,68 @@ fun EditPhotoDialog(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        customItem(
-                            buttonGroupContent = {
-                                val halfStarInteractionSource = remember { MutableInteractionSource() }
-                                FilledTonalIconToggleButton(
-                                    checked = isHalfStarSelected,
-                                    onCheckedChange = { checked ->
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        selectedRating = if (checked) 3 else 0
-                                    },
-                                    shapes = ratingButtonShapes,
-                                    colors = ratingButtonColors,
-                                    interactionSource = halfStarInteractionSource,
-                                    modifier = Modifier
-                                        .size(ratingButtonSize)
-                                        .animateWidth(halfStarInteractionSource)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.StarHalf,
-                                        contentDescription = "Half star rating",
-                                        modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
+                        ratingOptions.forEach { (label, icon, targetRating) ->
+                            val isSelected = if (targetRating == MAX_RATING) {
+                                selectedRating in 4..MAX_RATING
+                            } else {
+                                selectedRating in 1..3
+                            }
+                            customItem(
+                                buttonGroupContent = {
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    FilledTonalToggleButton(
+                                        checked = isSelected,
+                                        onCheckedChange = { checked ->
+                                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                            selectedRating = if (checked) targetRating else 0
+                                        },
+                                        contentPadding = ratingContentPadding,
+                                        interactionSource = interactionSource,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .animateWidth(interactionSource)
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(ButtonDefaults.IconSize)
+                                        )
+                                        Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontFamily = LocalAppFontFamily.current,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                },
+                                menuContent = { state ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = label,
+                                                fontFamily = LocalAppFontFamily.current
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = null
+                                            )
+                                        },
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                            selectedRating = if (isSelected) 0 else targetRating
+                                            state.dismiss()
+                                        }
                                     )
                                 }
-                            },
-                            menuContent = { state ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = "Half star",
-                                            fontFamily = LocalAppFontFamily.current
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.StarHalf,
-                                            contentDescription = null
-                                        )
-                                    },
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        selectedRating = if (isHalfStarSelected) 0 else 3
-                                        state.dismiss()
-                                    }
-                                )
-                            }
-                        )
-
-                        customItem(
-                            buttonGroupContent = {
-                                val starInteractionSource = remember { MutableInteractionSource() }
-                                FilledTonalIconToggleButton(
-                                    checked = isStarSelected,
-                                    onCheckedChange = { checked ->
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        selectedRating = if (checked) MAX_RATING else 0
-                                    },
-                                    shapes = ratingButtonShapes,
-                                    colors = ratingButtonColors,
-                                    interactionSource = starInteractionSource,
-                                    modifier = Modifier
-                                        .size(ratingButtonSize)
-                                        .animateWidth(starInteractionSource)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Star,
-                                        contentDescription = "Star rating",
-                                        modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-                                    )
-                                }
-                            },
-                            menuContent = { state ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = "Star",
-                                            fontFamily = LocalAppFontFamily.current
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Star,
-                                            contentDescription = null
-                                        )
-                                    },
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        selectedRating = if (isStarSelected) 0 else MAX_RATING
-                                        state.dismiss()
-                                    }
-                                )
-                            }
-                        )
+                            )
+                        }
                     }
                 }
 
