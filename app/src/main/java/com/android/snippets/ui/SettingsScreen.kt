@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -34,8 +33,6 @@ import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.components.SectionHeader
-import com.android.snippets.ui.components.rememberTonalButtonHighlightColors
-import com.android.snippets.ui.components.rememberTonalToggleButtonHighlightColors
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.SettingsViewModel
@@ -77,6 +74,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
     val onExpandCalendarToggle = remember(viewModel) { viewModel::updateExpandCalendarIcon }
     val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
+    val onAlwaysShowCardBadgesToggle = remember(viewModel) { viewModel::updateAlwaysShowCardBadges }
     val onShowAddSnippetButtonToggle = remember(viewModel) { viewModel::updateShowAddSnippetButton }
     val onHideNavigationBarOnScrollToggle = remember(viewModel) { viewModel::updateHideNavigationBarOnScroll }
     val onUseSystemFontToggle = remember(viewModel) { viewModel::updateUseSystemFont }
@@ -103,6 +101,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val expandLabelCheckedProvider = remember(viewModel) { { viewModel.expandLabelIcon } }
     val expandCalendarCheckedProvider = remember(viewModel) { { viewModel.expandCalendarIcon } }
     val expandLocationCheckedProvider = remember(viewModel) { { viewModel.expandLocationIcon } }
+    val alwaysShowCardBadgesCheckedProvider = remember(viewModel) { { viewModel.alwaysShowCardBadges } }
     val showAddSnippetButtonCheckedProvider = remember(viewModel) { { viewModel.showAddSnippetButton } }
     val hideNavigationBarOnScrollCheckedProvider = remember(viewModel) { { viewModel.hideNavigationBarOnScroll } }
     val useSystemFontCheckedProvider = remember(viewModel) { { viewModel.useSystemFont } }
@@ -156,22 +155,24 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
             )
 
-            ThemeConnectedButtonGroupItem(
+            ThemeConnectedButtonGroup(
                 selectedTheme = viewModel.themePreference,
                 onSelectTheme = onThemeSelect
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
             SettingsSwitchItem(
-                index = 1,
-                count = 6,
+                index = 0,
+                count = 5,
                 label = "Dynamic Colors",
                 checkedProvider = dynamicColorsCheckedProvider,
                 onCheckedChange = onDynamicColorsToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 2,
-                count = 6,
+                index = 1,
+                count = 5,
                 label = "Add a Snippet button",
                 labelContent = {
                     Row(
@@ -201,24 +202,24 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 3,
-                count = 6,
+                index = 2,
+                count = 5,
                 label = "Hide navigation bar on scroll",
                 checkedProvider = hideNavigationBarOnScrollCheckedProvider,
                 onCheckedChange = onHideNavigationBarOnScrollToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 4,
-                count = 6,
+                index = 3,
+                count = 5,
                 label = "System font",
                 checkedProvider = useSystemFontCheckedProvider,
                 onCheckedChange = onUseSystemFontToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 5,
-                count = 6,
+                index = 4,
+                count = 5,
                 label = "Haptic feedback",
                 checkedProvider = hapticFeedbackCheckedProvider,
                 onCheckedChange = onHapticFeedbackToggle,
@@ -233,7 +234,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsCheckboxItem(
                 index = 0,
-                count = 3,
+                count = 4,
                 label = "Always show photo name",
                 checkedProvider = expandLabelCheckedProvider,
                 onCheckedChange = onExpandLabelToggle,
@@ -241,7 +242,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
             SettingsCheckboxItem(
                 index = 1,
-                count = 3,
+                count = 4,
                 label = "Always show day, date and month",
                 checkedProvider = expandCalendarCheckedProvider,
                 onCheckedChange = onExpandCalendarToggle,
@@ -249,10 +250,18 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
             SettingsCheckboxItem(
                 index = 2,
-                count = 3,
+                count = 4,
                 label = "Always show location name",
                 checkedProvider = expandLocationCheckedProvider,
                 onCheckedChange = onExpandLocationToggle,
+                labelMaxLines = 2
+            )
+            SettingsCheckboxItem(
+                index = 3,
+                count = 4,
+                label = "Always show box, favorite, and star",
+                checkedProvider = alwaysShowCardBadgesCheckedProvider,
+                onCheckedChange = onAlwaysShowCardBadgesToggle,
                 labelMaxLines = 2
             )
 
@@ -264,7 +273,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 0,
-                count = 2,
+                count = 1,
                 label = "Auto backup",
                 subtext = "Backup occurs at 9 PM when you add a new Snippet or photo",
                 checkedProvider = autoBackupCheckedProvider,
@@ -272,7 +281,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 subtextMaxLines = 3
             )
 
-            BackupActionsConnectedButtonGroup(
+            Spacer(modifier = Modifier.height(8.dp))
+
+            BackupActionsButtonGroup(
                 onExportClick = onExportClick,
                 onImportClick = onImportClick
             )
@@ -282,7 +293,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 }
 
 @Composable
-private fun ThemeConnectedButtonGroupItem(
+private fun ThemeConnectedButtonGroup(
     selectedTheme: ThemePreference,
     onSelectTheme: (ThemePreference) -> Unit
 ) {
@@ -296,123 +307,86 @@ private fun ThemeConnectedButtonGroupItem(
         )
     }
 
-    val topSegmentedShape = remember {
-        RoundedCornerShape(
-            topStart = 16.dp,
-            topEnd = 16.dp,
-            bottomStart = 4.dp,
-            bottomEnd = 4.dp
-        )
-    }
-
-    Surface(
-        shape = topSegmentedShape,
-        color = MaterialTheme.colorScheme.surfaceBright,
-        modifier = Modifier.fillMaxWidth()
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "Theme",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-            ButtonGroup(
-                overflowIndicator = { menuState ->
-                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-            ) {
-                options.forEachIndexed { index, (pref, label) ->
-                    customItem(
-                        buttonGroupContent = {
-                            val interactionSource = remember { MutableInteractionSource() }
-                            val shapes = when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            }
-                            val contentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
-                                buttonSize = FilledTonalToggleButtonDefaults.size,
-                                hasStartIcon = false
-                            )
-                            val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
-                            val isSelected = selectedTheme == pref
+        options.forEachIndexed { index, (pref, label) ->
+            customItem(
+                buttonGroupContent = {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    }
+                    val contentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
+                        buttonSize = FilledTonalToggleButtonDefaults.size,
+                        hasStartIcon = false
+                    )
+                    val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
+                    val isSelected = selectedTheme == pref
 
-                            FilledTonalToggleButton(
-                                checked = isSelected,
-                                onCheckedChange = {
-                                    if (!isSelected) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        onSelectTheme(pref)
-                                    }
-                                },
-                                interactionSource = interactionSource,
-                                colors = rememberTonalToggleButtonHighlightColors(
-                                    interactionSource = interactionSource,
-                                    isSelected = isSelected
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .animateWidth(
-                                        interactionSource = interactionSource,
-                                        compressionLimit = compressionLimit
-                                    )
-                                    .semantics { role = Role.RadioButton },
-                                shapes = shapes,
-                                contentPadding = contentPadding
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = LocalAppFontFamily.current,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                    FilledTonalToggleButton(
+                        checked = isSelected,
+                        onCheckedChange = {
+                            if (!isSelected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onSelectTheme(pref)
                             }
                         },
-                        menuContent = { state ->
-                            val isSelected = selectedTheme == pref
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = label,
-                                        fontFamily = LocalAppFontFamily.current,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                },
-                                onClick = {
-                                    if (!isSelected) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        onSelectTheme(pref)
-                                    }
-                                    state.dismiss()
-                                }
+                        interactionSource = interactionSource,
+                        modifier = Modifier
+                            .weight(1f)
+                            .animateWidth(
+                                interactionSource = interactionSource,
+                                compressionLimit = compressionLimit
                             )
+                            .semantics { role = Role.RadioButton },
+                        shapes = shapes,
+                        contentPadding = contentPadding
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = LocalAppFontFamily.current,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
+                menuContent = { state ->
+                    val isSelected = selectedTheme == pref
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = label,
+                                fontFamily = LocalAppFontFamily.current,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        },
+                        onClick = {
+                            if (!isSelected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onSelectTheme(pref)
+                            }
+                            state.dismiss()
                         }
                     )
                 }
-            }
+            )
         }
     }
 }
 
 @Composable
-private fun BackupActionsConnectedButtonGroup(
+private fun BackupActionsButtonGroup(
     onExportClick: () -> Unit,
     onImportClick: () -> Unit
 ) {
@@ -425,111 +399,64 @@ private fun BackupActionsConnectedButtonGroup(
         )
     }
 
-    val bottomSegmentedShape = remember {
-        RoundedCornerShape(
-            topStart = 4.dp,
-            topEnd = 4.dp,
-            bottomStart = 16.dp,
-            bottomEnd = 16.dp
-        )
-    }
-
-    Surface(
-        shape = bottomSegmentedShape,
-        color = MaterialTheme.colorScheme.surfaceBright,
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "Manual",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-            ButtonGroup(
-                overflowIndicator = { menuState ->
-                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-            ) {
-                actions.forEachIndexed { index, (label, onClick) ->
-                    customItem(
-                        buttonGroupContent = {
-                            val interactionSource = remember { MutableInteractionSource() }
-                            val shapes = if (index == 0) {
-                                ButtonDefaults.shapes(
-                                    shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                                    pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
-                                )
-                            } else {
-                                ButtonDefaults.shapes(
-                                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                                    pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
-                                )
-                            }
-                            val contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
-                            val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
+        actions.forEach { (label, onClick) ->
+            customItem(
+                buttonGroupContent = {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val shapes = ButtonDefaults.shapes()
+                    val contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
+                    val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
 
-                            FilledTonalButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onClick()
-                                },
-                                shapes = shapes,
-                                colors = rememberTonalButtonHighlightColors(
-                                    interactionSource = interactionSource
-                                ),
-                                interactionSource = interactionSource,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .animateWidth(
-                                        interactionSource = interactionSource,
-                                        compressionLimit = compressionLimit
-                                    ),
-                                contentPadding = contentPadding
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = LocalAppFontFamily.current,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onClick()
                         },
-                        menuContent = { state ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = label,
-                                        fontFamily = LocalAppFontFamily.current,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                },
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onClick()
-                                    state.dismiss()
-                                }
+                        shapes = shapes,
+                        interactionSource = interactionSource,
+                        modifier = Modifier
+                            .weight(1f)
+                            .animateWidth(
+                                interactionSource = interactionSource,
+                                compressionLimit = compressionLimit
+                            ),
+                        contentPadding = contentPadding
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = LocalAppFontFamily.current,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
+                menuContent = { state ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = label,
+                                fontFamily = LocalAppFontFamily.current,
+                                fontWeight = FontWeight.SemiBold
                             )
+                        },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onClick()
+                            state.dismiss()
                         }
                     )
                 }
-            }
+            )
         }
     }
 }
