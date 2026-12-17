@@ -58,7 +58,6 @@ fun SearchResultsList(
                 isSelected = isSelected,
                 userBoxes = uiState.userBoxes,
                 boxIcons = uiState.boxIcons,
-                showFavoriteIcon = true,
                 tab = activeCategory,
                 expandLocationIcon = settingsViewModel.expandLocationIcon,
                 expandLabelIcon = settingsViewModel.expandLabelIcon,
