@@ -97,14 +97,6 @@ class ShotsViewModel @Inject constructor(
         currentShotIndex = startIndex.coerceIn(0, (resolved.size - 1).coerceAtLeast(0))
     }
 
-    fun advanceToNextShot(): Boolean {
-        if (activePhotoId == null && currentShotIndex + 1 < activeShotsSnapshot.size) {
-            currentShotIndex += 1
-            return true
-        }
-        return false
-    }
-
     fun onShotViewed(photoId: String) {
         markAsViewed(photoId)
     }
