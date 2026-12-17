@@ -12,7 +12,6 @@ import com.android.snippets.data.repository.PhotoRepository
 import com.android.snippets.logic.SnippetManager
 import com.android.snippets.model.Photo
 import com.android.snippets.model.ThemePreference
-import com.android.snippets.ui.util.LocationUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +24,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import java.util.Calendar
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /**
@@ -34,12 +32,16 @@ import javax.inject.Inject
 data class StatsUiState(
     val totalPhotos: Int = 0,
     val uniqueSnippetsCount: Int = 0,
+    val mostUsedSnippet: String? = null,
     val currentStreakDays: Int = 0,
     val photosThisMonthCount: Int = 0,
     val newSnippetsThisMonthCount: Int = 0,
+    val mostUsedSnippetThisMonth: String? = null,
     val longestStreakDays: Int = 0,
     val ratingCounts: List<Int> = List(6) { 0 },
-    val topLocations: List<Pair<String, Int>> = emptyList()
+    val topLocations: List<Pair<String, Int>> = emptyList(),
+    val profileName: String = "",
+    val profilePhotoUri: String = ""
 )
 
 @HiltViewModel
@@ -57,6 +59,12 @@ class StatsViewModel @Inject constructor(
     var useDynamicColors by mutableStateOf(true)
         private set
 
+    var profileName by mutableStateOf("")
+        private set
+
+    var profilePhotoUri by mutableStateOf("")
+        private set
+
     private val _uiState = MutableStateFlow(buildInitialUiState())
     val uiState: StateFlow<StatsUiState> = _uiState.asStateFlow()
 
@@ -69,6 +77,8 @@ class StatsViewModel @Inject constructor(
                     else -> ThemePreference.SYSTEM
                 }
                 useDynamicColors = prefs.useDynamicColors
+                profileName = prefs.profileName
+                profilePhotoUri = prefs.profilePhotoUri
             }
         }
 
@@ -190,6 +200,8 @@ class StatsViewModel @Inject constructor(
         val today = Day(currentYear, cal.get(Calendar.DAY_OF_YEAR))
 
         val uniqueSnippets = HashSet<String>()
+        val snippetCounts = LinkedHashMap<String, Int>()
+        val snippetCountsThisMonth = LinkedHashMap<String, Int>()
         val photoDaysSet = HashSet<Day>()
         val ratingCounts = IntArray(6)
         val locationCounts = LinkedHashMap<String, Int>()
@@ -197,6 +209,19 @@ class StatsViewModel @Inject constructor(
 
         for (photo in photos) {
             uniqueSnippets.addAll(photo.snippets)
+            for (snippet in photo.snippets) {
+                snippetCounts[snippet] = (snippetCounts[snippet] ?: 0) + 1
+            }
+
+            if (photo.snippets.isNotEmpty()) {
+                val snippetTime = if (photo.snippetsAddedTime != 0L) photo.snippetsAddedTime else photo.date
+                cal.timeInMillis = snippetTime
+                if (cal.get(Calendar.MONTH) == currentMonth && cal.get(Calendar.YEAR) == currentYear) {
+                    for (snippet in photo.snippets) {
+                        snippetCountsThisMonth[snippet] = (snippetCountsThisMonth[snippet] ?: 0) + 1
+                    }
+                }
+            }
 
             cal.timeInMillis = photo.date
             val photoYear = cal.get(Calendar.YEAR)
@@ -210,7 +235,7 @@ class StatsViewModel @Inject constructor(
 
             ratingCounts[photo.rating.coerceIn(0, 5)]++
 
-            val loc = resolvePhotoLocation(photo, context, resolveExif)
+            val loc = photo.locationName?.trim()?.takeIf { it.isNotEmpty() }
             if (!loc.isNullOrEmpty()) {
                 locationCounts[loc] = (locationCounts[loc] ?: 0) + 1
             }
@@ -237,45 +262,33 @@ class StatsViewModel @Inject constructor(
             .sortedByDescending { it.value }
             .map { it.key to it.value }
 
+        val mostUsedSnippet = findMostUsedSnippet(snippetCounts)
+        val mostUsedSnippetThisMonth = findMostUsedSnippet(snippetCountsThisMonth)
+
         return StatsUiState(
             totalPhotos = photos.size,
             uniqueSnippetsCount = uniqueSnippets.size,
+            mostUsedSnippet = mostUsedSnippet,
             currentStreakDays = currentStreakDays,
             photosThisMonthCount = photosThisMonthCount,
             newSnippetsThisMonthCount = newSnippetsThisMonthCount,
+            mostUsedSnippetThisMonth = mostUsedSnippetThisMonth,
             longestStreakDays = longestStreakDays,
             ratingCounts = ratingCounts.toList(),
             topLocations = topLocations
         )
     }
 
-    private fun resolvePhotoLocation(
-        photo: Photo,
-        context: Context?,
-        resolveExif: Boolean
-    ): String? {
-        val inMemoryLoc = LocationUtils.getLocationFromExif(context = null, photo = photo)?.trim()
-        if (!inMemoryLoc.isNullOrEmpty()) {
-            return inMemoryLoc
+    private fun findMostUsedSnippet(counts: Map<String, Int>): String? {
+        var bestSnippet: String? = null
+        var bestCount = 0
+        for ((snippet, count) in counts) {
+            if (count > bestCount || (count == bestCount && bestSnippet != null && snippet < bestSnippet)) {
+                bestSnippet = snippet
+                bestCount = count
+            }
         }
-
-        val cacheKey = Triple(photo.id, photo.uriString, photo.locationLink.orEmpty())
-        cachedExifLocations[cacheKey]?.let { return it }
-
-        if (!resolveExif || context == null || cacheKey in cachedNoExifKeys) {
-            return null
-        }
-
-        val resolved = LocationUtils.getLocationFromExif(context, photo)?.trim()
-        if (!resolved.isNullOrEmpty()) {
-            cachedExifLocations[cacheKey] = resolved
-            return resolved
-        }
-
-        if (photo.locationLink.isNullOrBlank() && LocationUtils.extractCoordinates(context, photo) == null) {
-            cachedNoExifKeys.add(cacheKey)
-        }
-        return null
+        return bestSnippet
     }
 
     private fun computeCurrentStreak(photoDaysSet: Set<Day>, today: Day, cal: Calendar): Int {
@@ -329,7 +342,6 @@ class StatsViewModel @Inject constructor(
         snippets = snippets,
         effectiveSnippetsAddedTime = if (snippetsAddedTime != 0L) snippetsAddedTime else date,
         rating = rating,
-        locationLink = locationLink,
         locationName = locationName
     )
 
@@ -340,7 +352,6 @@ class StatsViewModel @Inject constructor(
         val snippets: List<String>,
         val effectiveSnippetsAddedTime: Long,
         val rating: Int,
-        val locationLink: String?,
         val locationName: String?
     )
 
@@ -389,8 +400,5 @@ class StatsViewModel @Inject constructor(
 
         @Volatile
         private var cachedWithFullExif: Boolean = false
-
-        private val cachedExifLocations = ConcurrentHashMap<Triple<String, String, String>, String>()
-        private val cachedNoExifKeys = ConcurrentHashMap.newKeySet<Triple<String, String, String>>()
     }
 }
