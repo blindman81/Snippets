@@ -50,10 +50,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.AppTab
 import com.android.snippets.ui.components.BusyOverlay
@@ -110,10 +107,10 @@ fun SnippetsApp(
     ) { uris ->
         if (uris.isNotEmpty()) {
             val pendingBox = pendingBoxForPicker
-            if (pendingBox != null && pendingBox != "Box" && pendingBox != "Home" && pendingBox != "Box 1" && pendingBox != "Favorites") {
+            if (pendingBox != null && pendingBox != "Box" && pendingBox != "Home") {
                 viewModel.addPhotosToBox(uris, pendingBox)
             } else {
-                viewModel.addPhotos(uris, isFavorite = uiState.pendingFavoriteIntent || pendingBox == "Box 1" || pendingBox == "Favorites")
+                viewModel.addPhotos(uris, isFavorite = uiState.pendingFavoriteIntent)
             }
             pendingBoxForPicker = null
         }
@@ -127,7 +124,6 @@ fun SnippetsApp(
                     pendingBoxForPicker = null
                     photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
-                "Box 1", "Favorites" -> viewModel.startBoxAssignment("Box 1")
                 else -> viewModel.startBoxAssignment(tab)
             }
         }
@@ -243,7 +239,7 @@ fun SnippetsApp(
     val navBarTopOffsetTarget = if (showNavigationBar) measuredNavBarHeightDp else navBarBottomInset
     val animatedNavBarTopOffset by animateDpAsState(
         targetValue = navBarTopOffsetTarget,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "nav_bar_top_offset"
     )
     val selectionToolbarBottomPadding = maxOf(navBarBottomInset, imeBottomInset) + 16.dp
@@ -258,8 +254,7 @@ fun SnippetsApp(
             modifier = Modifier.fillMaxSize()
         ) {
                 val appTabFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-                val appTabEnterSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
-                val appTabExitSpatialSpec = MaterialTheme.motionScheme.fastEffectsSpec<androidx.compose.ui.unit.IntOffset>()
+                val appTabSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
                 AnimatedContent(
                     targetState = currentAppTab,
                     modifier = Modifier.fillMaxSize(),
@@ -270,12 +265,12 @@ fun SnippetsApp(
                             val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
                             (slideInHorizontally(
                                 initialOffsetX = { width -> direction * width / 5 },
-                                animationSpec = appTabEnterSpatialSpec
+                                animationSpec = appTabSpatialSpec
                             ) + fadeIn(
                                 animationSpec = appTabFadeSpec
                             )) togetherWith (slideOutHorizontally(
                                 targetOffsetX = { width -> -direction * width / 5 },
-                                animationSpec = appTabExitSpatialSpec
+                                animationSpec = appTabSpatialSpec
                             ) + fadeOut(
                                 animationSpec = appTabFadeSpec
                             ))
@@ -366,6 +361,8 @@ fun SnippetsApp(
                         AppTab.MORE -> {
                             MoreScreen(
                                 userBoxes = uiState.userBoxes,
+                                profileName = uiState.profileName,
+                                profilePhotoUri = uiState.profilePhotoUri,
                                 bottomPadding = animatedNavBarTopOffset,
                                 onCreateBox = {
                                     viewModel.createNewBox()
