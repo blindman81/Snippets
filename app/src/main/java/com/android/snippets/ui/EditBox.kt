@@ -25,14 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.StatusBarBrush
-import com.android.snippets.ui.theme.ExpressiveGlyphSeeds
-import com.android.snippets.ui.theme.rememberPastelGlyphColors
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 
 enum class EditBoxAction {
@@ -48,7 +45,6 @@ private data class EditBoxActionData(
     val label: String,
     val subtext: String? = null,
     val icon: Any,
-    val seedColor: Color,
     val onClick: () -> Unit
 )
 
@@ -65,7 +61,6 @@ fun EditBoxScreen(
     val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
 
     val isHome = box == "Box" || box == "Home"
-    val isBox1 = box == "Box 1" || box == "Favorites"
 
     val boxDisplayName = remember(box, userBoxes, boxNames) {
         BoxManager.getBoxDisplayName(box, userBoxes, boxNames)
@@ -74,7 +69,7 @@ fun EditBoxScreen(
         BoxManager.getBoxDisplayName("Box", userBoxes, boxNames)
     }
 
-    val actions = remember(box, boxDisplayName, homeDisplayName, isHome, isBox1, hasEmoji) {
+    val actions = remember(box, boxDisplayName, homeDisplayName, isHome, hasEmoji) {
         val addSubtext = if (isHome) "To $boxDisplayName" else "From $homeDisplayName"
         val removeSubtext = "From $boxDisplayName"
 
@@ -84,7 +79,6 @@ fun EditBoxScreen(
                 label = "Add photos",
                 subtext = addSubtext,
                 icon = Icons.Rounded.AddAPhoto,
-                seedColor = ExpressiveGlyphSeeds.SkyBlue,
                 onClick = { onAction(EditBoxAction.ADD_PHOTOS) }
             ),
             EditBoxActionData(
@@ -92,7 +86,6 @@ fun EditBoxScreen(
                 label = "Edit name",
                 subtext = "Of $boxDisplayName",
                 icon = Icons.AutoMirrored.Rounded.Label,
-                seedColor = ExpressiveGlyphSeeds.SkyBlue,
                 onClick = { onAction(EditBoxAction.EDIT_NAME) }
             ),
             EditBoxActionData(
@@ -100,7 +93,6 @@ fun EditBoxScreen(
                 label = if (hasEmoji) "Edit emoji" else "Add emoji",
                 subtext = if (hasEmoji) "Of $boxDisplayName" else "To $boxDisplayName",
                 icon = if (hasEmoji) Icons.Rounded.Edit else Icons.Rounded.AddReaction,
-                seedColor = ExpressiveGlyphSeeds.Yellow,
                 onClick = { onAction(EditBoxAction.EDIT_EMOJI) }
             ),
             if (!isHome) EditBoxActionData(
@@ -108,15 +100,13 @@ fun EditBoxScreen(
                 label = "Remove photos",
                 subtext = removeSubtext,
                 icon = Icons.Rounded.Remove,
-                seedColor = ExpressiveGlyphSeeds.Red,
                 onClick = { onAction(EditBoxAction.REMOVE_PHOTOS) }
             ) else null,
-            if (!isHome && !isBox1) EditBoxActionData(
+            if (!isHome) EditBoxActionData(
                 id = EditBoxAction.DELETE_BOX,
                 label = "Delete $boxDisplayName",
                 subtext = "Your photos will still be in $homeDisplayName",
                 icon = Icons.Rounded.Delete,
-                seedColor = ExpressiveGlyphSeeds.Gray,
                 onClick = { onAction(EditBoxAction.DELETE_BOX) }
             ) else null
         )
@@ -146,15 +136,12 @@ fun EditBoxScreen(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 actions.forEachIndexed { index, action ->
-                    val glyphColors = rememberPastelGlyphColors(seedColor = action.seedColor)
                     ExpressiveSegmentedListItem(
                         index = index,
                         count = actions.size,
                         label = action.label,
                         subtext = action.subtext,
                         icon = action.icon,
-                        iconContainerColor = glyphColors.container,
-                        iconColor = glyphColors.glyph,
                         onClick = action.onClick
                     )
                 }
