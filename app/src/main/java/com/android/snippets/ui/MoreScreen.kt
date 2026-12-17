@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
@@ -23,15 +25,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.StatusBarBrush
-import com.android.snippets.ui.theme.ExpressiveGlyphSeeds
-import com.android.snippets.ui.theme.rememberPastelGlyphColors
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
 
@@ -39,13 +41,15 @@ private data class MoreItemData(
     val label: String,
     val icon: Any,
     val subtext: String? = null,
-    val seedColor: Color,
+    val leadingContent: (@Composable () -> Unit)? = null,
     val onClick: () -> Unit
 )
 
 @Composable
 fun MoreScreen(
     userBoxes: List<String> = emptyList(),
+    profileName: String = "",
+    profilePhotoUri: String = "",
     bottomPadding: Dp = 0.dp,
     onCreateBox: () -> Unit
 ) {
@@ -58,46 +62,79 @@ fun MoreScreen(
     }
 
     val totalBoxesCount = remember(userBoxes) {
-        BoxManager.computeOrderedBoxes(emptyList(), userBoxes).size
+        1 + BoxManager.computeOrderedBoxes(emptyList(), userBoxes).size
     }
     val boxesCountSubtext = if (totalBoxesCount == 1) "1 box" else "$totalBoxesCount boxes"
+    val trimmedProfileName = remember(profileName) { profileName.trim() }
 
-    val moreItems = remember(context, nextBoxName, boxesCountSubtext, onCreateBox) {
+    val moreSections = remember(
+        context,
+        nextBoxName,
+        boxesCountSubtext,
+        onCreateBox,
+        trimmedProfileName,
+        profilePhotoUri
+    ) {
+        val profileLabel = trimmedProfileName.ifBlank { "Profile" }
+        val profileSubtext = if (trimmedProfileName.isNotBlank()) "Profile" else "Set profile picture and name"
+        val profileLeadingContent: (@Composable () -> Unit)? = if (profilePhotoUri.isNotBlank()) {
+            {
+                AsyncImage(
+                    model = profilePhotoUri,
+                    contentDescription = profileLabel,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        } else {
+            null
+        }
+
         listOf(
-            MoreItemData(
-                label = "Add box",
-                icon = R.drawable.ic_box_add_filled,
-                subtext = nextBoxName,
-                seedColor = ExpressiveGlyphSeeds.SkyBlue,
-                onClick = onCreateBox
+            listOf(
+                MoreItemData(
+                    label = profileLabel,
+                    icon = R.drawable.ic_person_filled,
+                    subtext = profileSubtext,
+                    leadingContent = profileLeadingContent,
+                    onClick = { context.startActivity(Intent(context, ProfileActivity::class.java)) }
+                ),
+                MoreItemData(
+                    label = "Stats",
+                    icon = Icons.Rounded.QueryStats,
+                    subtext = "Insights, ratings, location",
+                    onClick = { context.startActivity(Intent(context, StatsActivity::class.java)) }
+                )
             ),
-            MoreItemData(
-                label = "Reorder",
-                icon = R.drawable.ic_reorder,
-                subtext = boxesCountSubtext,
-                seedColor = ExpressiveGlyphSeeds.SkyBlue,
-                onClick = { context.startActivity(Intent(context, ReorderBoxesActivity::class.java)) }
+            listOf(
+                MoreItemData(
+                    label = "Add box",
+                    icon = R.drawable.ic_box_add_filled,
+                    subtext = nextBoxName,
+                    onClick = onCreateBox
+                ),
+                MoreItemData(
+                    label = "Reorder",
+                    icon = R.drawable.ic_reorder,
+                    subtext = boxesCountSubtext,
+                    onClick = { context.startActivity(Intent(context, ReorderBoxesActivity::class.java)) }
+                )
             ),
-            MoreItemData(
-                label = "Stats",
-                icon = Icons.Rounded.QueryStats,
-                subtext = "Insights, ratings, location",
-                seedColor = ExpressiveGlyphSeeds.Orange,
-                onClick = { context.startActivity(Intent(context, StatsActivity::class.java)) }
-            ),
-            MoreItemData(
-                label = "Settings",
-                icon = Icons.Rounded.Settings,
-                subtext = "Theme, customization, backup",
-                seedColor = ExpressiveGlyphSeeds.Gray,
-                onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }
-            ),
-            MoreItemData(
-                label = "About",
-                icon = Icons.Rounded.Info,
-                subtext = "Credits, licenses, contact mail",
-                seedColor = ExpressiveGlyphSeeds.Gray,
-                onClick = { context.startActivity(Intent(context, AboutActivity::class.java)) }
+            listOf(
+                MoreItemData(
+                    label = "Settings",
+                    icon = Icons.Rounded.Settings,
+                    subtext = "Theme, customization, backup",
+                    onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }
+                ),
+                MoreItemData(
+                    label = "About",
+                    icon = Icons.Rounded.Info,
+                    subtext = "Credits, licenses, contact mail",
+                    onClick = { context.startActivity(Intent(context, AboutActivity::class.java)) }
+                )
             )
         )
     }
@@ -123,20 +160,25 @@ fun MoreScreen(
                         start = 16.dp,
                         end = 16.dp
                     ),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                moreItems.forEachIndexed { index, item ->
-                    val glyphColors = rememberPastelGlyphColors(seedColor = item.seedColor)
-                    ExpressiveSegmentedListItem(
-                        index = index,
-                        count = moreItems.size,
-                        label = item.label,
-                        subtext = item.subtext,
-                        icon = item.icon,
-                        iconContainerColor = glyphColors.container,
-                        iconColor = glyphColors.glyph,
-                        onClick = item.onClick
-                    )
+                moreSections.forEach { sectionItems ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        sectionItems.forEachIndexed { index, item ->
+                            ExpressiveSegmentedListItem(
+                                index = index,
+                                count = sectionItems.size,
+                                label = item.label,
+                                subtext = item.subtext,
+                                icon = item.icon,
+                                leadingContent = item.leadingContent,
+                                onClick = item.onClick
+                            )
+                        }
+                    }
                 }
             }
 
