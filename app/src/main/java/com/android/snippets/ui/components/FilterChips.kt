@@ -229,7 +229,6 @@ fun PhotoFilterChips(
     topPadding: Dp = 0.dp,
     bottomPadding: Dp = 0.dp,
     leadingIcon: (@Composable (String) -> Unit)? = null,
-    showLabelText: Boolean = true,
     onChipClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -275,19 +274,15 @@ fun PhotoFilterChips(
                                 onChipClick(item)
                             },
                             label = {
-                                if (showLabelText) {
-                                    Text(
-                                        text = item,
-                                        style = chipTextStyle,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                } else {
-                                    leadingIcon?.invoke(item)
-                                }
+                                Text(
+                                    text = item,
+                                    style = chipTextStyle,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             },
                             shapes = FilterChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
-                            leadingIcon = if (showLabelText) leadingIcon?.let { icon -> { icon(item) } } else null
+                            leadingIcon = leadingIcon?.let { icon -> { icon(item) } }
                         )
                     }
                 }
