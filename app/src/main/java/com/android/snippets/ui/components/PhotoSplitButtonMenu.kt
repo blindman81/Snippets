@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -42,7 +39,6 @@ fun PhotoSplitButtonMenu(
     photo: Photo,
     onDownload: () -> Unit,
     onShare: () -> Unit,
-    onToggleFavorite: () -> Unit,
     onEditPhoto: () -> Unit,
     onChangePhoto: () -> Unit,
     onDelete: () -> Unit
@@ -50,7 +46,6 @@ fun PhotoSplitButtonMenu(
     val haptic = LocalHapticFeedback.current
 
     val hasSnippets = photo.snippets.isNotEmpty()
-    val isFavorite = photo.isFavorite
 
     // Compensate for minimumInteractiveComponentSize touch padding around the Small split button
     // so the menu sits with a 2dp visual gap below the button.
@@ -69,7 +64,6 @@ fun PhotoSplitButtonMenu(
     ) {
         val groupCount = 3
         val itemColors = MenuDefaults.itemVibrantColors()
-        val selectableColors = MenuDefaults.selectableItemVibrantColors()
 
         DropdownMenuGroup(
             shapes = MenuDefaults.groupShape(0, groupCount),
@@ -124,7 +118,7 @@ fun PhotoSplitButtonMenu(
                     onDownload()
                 },
                 text = { Text("Save") },
-                shape = MenuDefaults.itemShape(0, 3).shape,
+                shape = MenuDefaults.itemShape(0, 2).shape,
                 enabled = hasSnippets,
                 colors = itemColors,
                 leadingIcon = {
@@ -142,37 +136,12 @@ fun PhotoSplitButtonMenu(
                     onShare()
                 },
                 text = { Text("Share") },
-                shape = MenuDefaults.itemShape(1, 3).shape,
+                shape = MenuDefaults.itemShape(1, 2).shape,
                 enabled = hasSnippets,
                 colors = itemColors,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(MenuDefaults.LeadingIconSize)
-                    )
-                }
-            )
-            CheckableDropdownMenuItem(
-                checked = isFavorite,
-                onCheckedChange = {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onDismissRequest()
-                    onToggleFavorite()
-                },
-                text = { Text(if (isFavorite) "Unfavorite" else "Favorite") },
-                shapes = MenuDefaults.itemShape(2, 3),
-                colors = selectableColors,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.FavoriteBorder,
-                        contentDescription = null,
-                        modifier = Modifier.size(MenuDefaults.LeadingIconSize)
-                    )
-                },
-                checkedLeadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Favorite,
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
