@@ -23,20 +23,22 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.StarHalf
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,7 +52,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,17 +65,14 @@ import coil3.size.Size as CoilSize
 import coil3.size.pxOrElse
 import coil3.transform.Transformation
 import com.android.snippets.model.Photo
-import com.android.snippets.ui.shapes.CookieShape
+import com.android.snippets.ui.shapes.cookieShape
+import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.android.snippets.ui.util.BitmapBlurHelper
-import com.android.snippets.ui.util.LocationUtils
-import com.ln.android.snippets.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShotPageContent(
     photo: Photo,
@@ -82,7 +80,6 @@ fun ShotPageContent(
     isOpeningTransition: Boolean,
     uiAlpha: Float,
     progressProvider: () -> Float,
-    wavePhaseProvider: () -> Float,
     rotationAngleProvider: () -> Float,
     shotColorScheme: ColorScheme,
     useDynamicColors: Boolean,
@@ -128,14 +125,13 @@ fun ShotPageContent(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .graphicsLayer { alpha = uiAlpha }
         ) {
-            ShotStoryProgressBar(
-                progressProvider = { if (isCurrentPage) progressProvider() else 0f },
-                wavePhaseProvider = { if (isCurrentPage) wavePhaseProvider() else 0f },
+            LinearWavyProgressIndicator(
+                progress = { if (isCurrentPage) progressProvider() else 0f },
                 color = shotColorScheme.surface,
+                trackColor = shotColorScheme.surface.copy(alpha = 0.35f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 14.dp)
-                    .height(8.dp)
             )
 
             if (photo.rating > 0) {
@@ -147,19 +143,14 @@ fun ShotPageContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_star_rating),
-                        contentDescription = null,
+                        imageVector = if (photo.rating >= 4) {
+                            Icons.Rounded.Star
+                        } else {
+                            Icons.AutoMirrored.Rounded.StarHalf
+                        },
+                        contentDescription = "Rating ${photo.rating}",
                         tint = shotColorScheme.surface,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Text(
-                        text = photo.rating.toString(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        color = shotColorScheme.onSurface,
-                        modifier = Modifier.padding(top = 1.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -180,12 +171,13 @@ fun ShotPageContent(
         ) {
             Spacer(modifier = Modifier.height(156.dp))
 
+            val shape = cookieShape()
             Card(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onCookieClick()
                 },
-                shape = CookieShape,
+                shape = shape,
                 border = BorderStroke(4.dp, shotColorScheme.surface),
                 colors = CardDefaults.cardColors(containerColor = shotColorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -196,7 +188,7 @@ fun ShotPageContent(
                     .graphicsLayer {
                         rotationZ = if (isCurrentPage && !isOpeningTransition) rotationAngleProvider() else 0f
                     }
-                    .clip(CookieShape)
+                    .clip(shape)
             ) {
                 val imageRequest = remember(photo.uriString) {
                     ImageRequest.Builder(context)
@@ -258,21 +250,9 @@ private fun ShotMetadataRow(
     val is24Hour = DateFormat.is24HourFormat(context)
     val dateString = remember(photo.id, photo.date, is24Hour) {
         val timeFormat = if (is24Hour) "HH:mm" else "h:mm a"
-        SimpleDateFormat("EEE, d MMM • $timeFormat", Locale.getDefault()).format(Date(photo.date))
+        SimpleDateFormat("EEE, d MMM, $timeFormat", Locale.getDefault()).format(Date(photo.date))
     }
-    var locationText by remember(photo.id, photo.locationName, photo.locationLink) {
-        mutableStateOf(LocationUtils.getLocationFromExif(context = null, photo = photo))
-    }
-    LaunchedEffect(photo.id, photo.locationName, photo.locationLink) {
-        if (locationText.isNullOrBlank()) {
-            val resolved = withContext(Dispatchers.IO) {
-                LocationUtils.getLocationFromExif(context, photo)
-            }
-            if (!resolved.isNullOrBlank()) {
-                locationText = resolved
-            }
-        }
-    }
+    val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
     val photoName = photo.name?.takeIf { it.isNotBlank() }
 
     Row(
@@ -318,6 +298,7 @@ private fun ShotMetadataRow(
                 Text(
                     text = dateString.uppercase(),
                     style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFlexRound,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
@@ -378,6 +359,7 @@ private fun MetadataPill(
                 Text(
                     text = text,
                     style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFlexRound,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
