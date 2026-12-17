@@ -109,7 +109,6 @@ fun AboutScreen() {
             LicenseData("AndroidX Room", "Apache License 2.0", "2017–2026"),
             LicenseData("AndroidX DataStore", "Apache License 2.0", "2020–2026"),
             LicenseData("AndroidX WorkManager", "Apache License 2.0", "2018–2026"),
-            LicenseData("AndroidX Paging", "Apache License 2.0", "2017–2026"),
             LicenseData("AndroidX Navigation Compose", "Apache License 2.0", "2020–2026"),
             LicenseData("AndroidX ExifInterface", "Apache License 2.0", "2016–2026"),
             LicenseData("AndroidX Core SplashScreen", "Apache License 2.0", "2021–2026"),
