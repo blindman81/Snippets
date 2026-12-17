@@ -57,8 +57,8 @@ fun rememberFilterPhotosData(
     }
     val ratingChips = remember(photosInBox) {
         buildList {
-            if (photosInBox.any { it.rating >= 4 }) add("star")
-            if (photosInBox.any { it.rating in 1..3 }) add("half star")
+            if (photosInBox.any { it.rating >= 4 }) add("Full star")
+            if (photosInBox.any { it.rating in 1..3 }) add("Half star")
         }
     }
     val locationChips = remember(photosInBox) {
@@ -141,15 +141,14 @@ fun FilterPhotosPager(
                     listState = ratingsListState,
                     topPadding = topPadding,
                     bottomPadding = bottomPadding,
-                    showLabelText = false,
                     leadingIcon = { item ->
                         Icon(
-                            imageVector = if (item == "star") {
+                            imageVector = if (item == "Full star") {
                                 Icons.Rounded.Star
                             } else {
                                 Icons.AutoMirrored.Rounded.StarHalf
                             },
-                            contentDescription = item,
+                            contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
                     },
