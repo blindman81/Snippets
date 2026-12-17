@@ -1,5 +1,6 @@
 package com.android.snippets.ui.util
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -24,7 +25,7 @@ object PhotoCardExporter {
         bgColor: Int,
         format: ExportFormat = ExportFormat.PNG
     ): Boolean {
-        val locationText = LocationUtils.getLocationFromExif(context, photo)
+        val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
         val success = when (format) {
             ExportFormat.PNG -> PNGMediaSaver.saveStaticShotToGallery(
                 context = context,
@@ -61,7 +62,7 @@ object PhotoCardExporter {
         bgColor: Int,
         format: ExportFormat = ExportFormat.PNG
     ) {
-        val locationText = LocationUtils.getLocationFromExif(context, photo)
+        val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
         val uri = when (format) {
             ExportFormat.PNG -> PNGMediaSaver.getShareableStaticShotUri(
                 context = context,
@@ -89,7 +90,7 @@ object PhotoCardExporter {
                 clipData = ClipData.newRawUri("", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, "Share Snippets"))
+            launchShareChooser(context, intent)
         } else if (format == ExportFormat.MP4) {
             Toast.makeText(context, "Failed to share Live Shot MP4", Toast.LENGTH_SHORT).show()
         }
@@ -107,7 +108,7 @@ object PhotoCardExporter {
         val uris = mutableListOf<Uri>()
 
         for ((photo, pureSnippets) in photosToShare) {
-            val locationText = LocationUtils.getLocationFromExif(context, photo)
+            val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
             val uri = when (format) {
                 ExportFormat.PNG -> PNGMediaSaver.getShareableStaticShotUri(
                     context = context,
@@ -153,9 +154,26 @@ object PhotoCardExporter {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }
-            context.startActivity(Intent.createChooser(intent, "Share Snippets"))
+            launchShareChooser(context, intent)
             return true
         }
+        if (format == ExportFormat.MP4) {
+            Toast.makeText(context, "Failed to share Live Shot MP4", Toast.LENGTH_SHORT).show()
+        }
         return false
+    }
+
+    private fun launchShareChooser(context: Context, intent: Intent) {
+        val chooser = Intent.createChooser(intent, "Share Snippets").apply {
+            if (context !is Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        try {
+            context.startActivity(chooser)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(context, "Unable to open share sheet", Toast.LENGTH_SHORT).show()
+        }
     }
 }
