@@ -33,11 +33,6 @@ object BoxManager {
         if (box == "Box" || box == "Home") {
             val customName = boxNames["Box"]?.trim()?.takeIf { it.isNotBlank() }
                 ?: boxNames["Home"]?.trim()?.takeIf { it.isNotBlank() }
-            return customName ?: "Box"
-        }
-        if (box == "Box 1" || box == "Favorites") {
-            val customName = boxNames["Box 1"]?.trim()?.takeIf { it.isNotBlank() }
-                ?: boxNames["Favorites"]?.trim()?.takeIf { it.isNotBlank() }
             return customName ?: "Box 1"
         }
 
@@ -56,7 +51,7 @@ object BoxManager {
 
     fun generateNextBoxName(userBoxes: List<String>): String {
         val existingNumbers = mutableSetOf<Int>()
-        // Favorites is Box 1
+        // "Box" is Box 1
         existingNumbers.add(1)
         userBoxes.forEachIndexed { idx, name ->
             val match = Regex("^Box (\\d+)$", RegexOption.IGNORE_CASE).find(name.trim())
@@ -74,7 +69,7 @@ object BoxManager {
     }
 
     /**
-     * Resolves the ordered list of user-reorderable boxes ("Box 1" and all created boxes)
+     * Resolves the ordered list of user-reorderable boxes (all created boxes)
      * by applying the persisted [boxOrder] while keeping newly created boxes appended and
      * deleted boxes excluded.
      */
@@ -85,20 +80,15 @@ object BoxManager {
         val validUserBoxSet = validUserBoxes.toSet()
 
         if (boxOrder.isEmpty()) {
-            return listOf("Box 1") + validUserBoxes
+            return validUserBoxes
         }
 
         val ordered = mutableListOf<String>()
         val seen = mutableSetOf<String>()
         boxOrder.forEach { raw ->
-            val normalized = if (raw == "Favorites") "Box 1" else raw
-            if ((normalized == "Box 1" || normalized in validUserBoxSet) && seen.add(normalized)) {
-                ordered.add(normalized)
+            if (raw in validUserBoxSet && seen.add(raw)) {
+                ordered.add(raw)
             }
-        }
-        if ("Box 1" !in seen) {
-            ordered.add(0, "Box 1")
-            seen.add("Box 1")
         }
         validUserBoxes.forEach { box ->
             if (seen.add(box)) {
@@ -123,17 +113,6 @@ object BoxManager {
                 finalName = "Box",
                 updatedBoxes = userBoxes.filter { it != "Box" && it != "Home" && it != "Box 1" && it != "Favorites" },
                 updatedIcons = (boxIcons - "Home") + ("Box" to cleanEmoji),
-                updatedPhotos = photos,
-                photosChanged = false,
-                oldIndex = -1
-            )
-        }
-
-        if (box == "Box 1" || box == "Favorites") {
-            return FinalizeBoxEmojiResult(
-                finalName = "Box 1",
-                updatedBoxes = userBoxes.filter { it != "Box 1" && it != "Favorites" },
-                updatedIcons = boxIcons + ("Box 1" to cleanEmoji) + ("Favorites" to cleanEmoji),
                 updatedPhotos = photos,
                 photosChanged = false,
                 oldIndex = -1
@@ -226,16 +205,12 @@ object BoxManager {
     ): List<Photo> {
         return photos.map { photo ->
             if (selectedPhotoIds.contains(photo.id)) {
-                if (box == "Box 1" || box == "Favorites") {
-                    photo.copy(isFavorite = true)
-                } else {
-                    if (!photo.collections.contains(box)) {
-                        photo.copy(
-                            collections = photo.collections + box,
-                            snippetsAddedTime = if (photo.snippetsAddedTime == 0L) now else photo.snippetsAddedTime
-                        )
-                    } else photo
-                }
+                if (!photo.collections.contains(box)) {
+                    photo.copy(
+                        collections = photo.collections + box,
+                        snippetsAddedTime = if (photo.snippetsAddedTime == 0L) now else photo.snippetsAddedTime
+                    )
+                } else photo
             } else photo
         }
     }
@@ -247,19 +222,13 @@ object BoxManager {
     ): List<Photo> {
         return photos.map { photo ->
             if (selectedPhotoIds.contains(photo.id)) {
-                if (box == "Box 1" || box == "Favorites") {
-                    photo.copy(isFavorite = false)
-                } else {
-                    photo.copy(collections = photo.collections - box)
-                }
+                photo.copy(collections = photo.collections - box)
             } else photo
         }
     }
 
     fun hasBoxEmoji(box: String, boxIcons: Map<String, String>): Boolean {
-        val iconName = if (box == "Box 1" || box == "Favorites") {
-            boxIcons["Box 1"] ?: boxIcons["Favorites"] ?: return false
-        } else if (box == "Box" || box == "Home") {
+        val iconName = if (box == "Box" || box == "Home") {
             boxIcons["Box"] ?: boxIcons["Home"] ?: return false
         } else {
             boxIcons[box] ?: return false
@@ -273,15 +242,6 @@ object BoxManager {
         editingEmojiPreview: String?,
         boxIcons: Map<String, String>
     ): Any {
-        if (box == "Box 1" || box == "Favorites") {
-            if ((box == editingBoxEmoji || editingBoxEmoji == "Box 1" || editingBoxEmoji == "Favorites") && editingEmojiPreview != null) {
-                if (editingEmojiPreview.isNotBlank() && editingEmojiPreview.none { it in 'a'..'z' || it in 'A'..'Z' }) {
-                    return editingEmojiPreview
-                }
-            }
-            val custom = boxIcons["Box 1"] ?: boxIcons["Favorites"]
-            return if (custom != null && custom.isNotBlank() && custom != "Box 1" && custom != "Favorites" && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else R.drawable.ic_box
-        }
 
         val normalizedBox = if (box == "Home") "Box" else box
         val iconName = if ((normalizedBox == editingBoxEmoji || (normalizedBox == "Box" && editingBoxEmoji == "Home")) && editingEmojiPreview != null) {
