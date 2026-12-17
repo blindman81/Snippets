@@ -44,6 +44,8 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         const val BACKUP_FOLDER_NAME = "SnippetsBackups"
         const val BACKUP_FILE_NAME = "SnippetsAutoBackup.zip"
         private const val TEMP_BACKUP_FILE_NAME = "SnippetsAutoBackup.zip.tmp"
+        private val BACKUP_FILE_STEM = BACKUP_FILE_NAME.removeSuffix(".zip")
+        private val DUPLICATE_BACKUP_NAME_REGEX = Regex("""^${Regex.escape(BACKUP_FILE_STEM)} \(\d+\)\.zip$""")
         const val SCHEDULE_DISABLED = "Disabled"
         const val SCHEDULE_9PM = "Daily at 9:00 PM"
         const val BACKUP_HOUR = 21
@@ -218,12 +220,15 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             }
         }
 
+        private fun isAutoBackupDisplayName(displayName: String?): Boolean =
+            displayName == BACKUP_FILE_NAME || (displayName != null && DUPLICATE_BACKUP_NAME_REGEX.matches(displayName))
+
         private fun findPublishedBackups(context: Context): List<Uri> {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
             val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/$BACKUP_FOLDER_NAME/"
-            val projection = arrayOf(MediaStore.Downloads._ID)
-            val selection = "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} = ?"
-            val args = arrayOf(BACKUP_FILE_NAME, relativePath)
+            val projection = arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME)
+            val selection = "${MediaStore.Downloads.RELATIVE_PATH} = ? AND ${MediaStore.Downloads.DISPLAY_NAME} LIKE ?"
+            val args = arrayOf(relativePath, "$BACKUP_FILE_STEM%.zip")
             return context.contentResolver.query(
                 MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                 projection,
@@ -233,13 +238,17 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             )?.use { cursor ->
                 buildList {
                     val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+                    val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME)
                     while (cursor.moveToNext()) {
-                        add(
-                            ContentUris.withAppendedId(
-                                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                            cursor.getLong(idColumn)
+                        val displayName = cursor.getString(nameColumn)
+                        if (isAutoBackupDisplayName(displayName)) {
+                            add(
+                                ContentUris.withAppendedId(
+                                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                    cursor.getLong(idColumn)
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }.orEmpty()
@@ -294,18 +303,19 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
                     tempFile.inputStream().buffered().use { it.copyTo(output) }
                 } ?: throw IOException("Unable to write backup in Downloads")
 
+                // Delete previous backups before publishing so MediaStore does not auto-rename to " (1)", " (2)", etc.
+                previousBackups.forEach { previousUri ->
+                    if (previousUri != temporaryUri) {
+                        runCatching { resolver.delete(previousUri, null, null) }
+                    }
+                }
+
                 val published = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, BACKUP_FILE_NAME)
                     put(MediaStore.Downloads.IS_PENDING, 0)
                 }
                 if (resolver.update(temporaryUri, published, null, null) == 0) {
                     throw IOException("Unable to publish backup in Downloads")
-                }
-
-                previousBackups.forEach { previousUri ->
-                    if (previousUri != temporaryUri) {
-                        runCatching { resolver.delete(previousUri, null, null) }
-                    }
                 }
             } catch (e: Exception) {
                 resolver.delete(temporaryUri, null, null)
