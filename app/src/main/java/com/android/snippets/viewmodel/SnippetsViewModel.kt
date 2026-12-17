@@ -21,15 +21,11 @@ import com.android.snippets.ui.util.PhotoCardExporter
 import com.android.snippets.model.Photo
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.util.Calendar
-import java.util.Locale
-import java.text.SimpleDateFormat
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import android.app.backup.BackupManager
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -80,8 +76,6 @@ class SnippetsViewModel @Inject constructor(
         @Volatile
         var cachedSnippetFirstSeenTimes: Map<String, Long> = emptyMap()
         @Volatile
-        var cachedLocationNameMap: Map<String, String> = emptyMap()
-        @Volatile
         var cachedUniqueLocations: List<String> = emptyList()
         @Volatile
         var cachedAllUniqueSnippets: List<String> = emptyList()
@@ -111,11 +105,6 @@ class SnippetsViewModel @Inject constructor(
                     cachedSnippetFirstSeenTimes
                 )
             }
-            val locMap = if (cachedLocationNameMap.isNotEmpty()) {
-                cachedLocationNameMap
-            } else {
-                com.android.snippets.ui.util.LocationUtils.buildLocationNameMap(cachedPhotos)
-            }
             val uniqueLocs = if (cachedUniqueLocations.isNotEmpty()) {
                 cachedUniqueLocations
             } else {
@@ -124,7 +113,6 @@ class SnippetsViewModel @Inject constructor(
             SnippetsUiState(
                 photos = cachedPhotos,
                 snippetFirstSeenTimes = cachedSnippetFirstSeenTimes,
-                locationNameMap = locMap,
                 allUniqueLocations = uniqueLocs,
                 allUniqueSnippets = initialSnippets,
                 isInitialLoading = false
@@ -193,20 +181,17 @@ class SnippetsViewModel @Inject constructor(
             val firstSeen = _uiState.value.snippetFirstSeenTimes
             derivedRecomputeJob?.cancel()
             derivedRecomputeJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                val locMap = com.android.snippets.ui.util.LocationUtils.buildLocationNameMap(value)
                 val uniqueLocs = com.android.snippets.ui.util.LocationUtils.buildUniqueLocations(value)
                 val allSnippets = com.android.snippets.logic.SnippetManager.extractAllUniqueSnippets(
                     value,
                     sortType,
                     firstSeen
                 )
-                cachedLocationNameMap = locMap
                 cachedUniqueLocations = uniqueLocs
                 cachedAllUniqueSnippets = allSnippets
                 _uiState.update {
                     if (it.photos === value) {
                         it.copy(
-                            locationNameMap = locMap,
                             allUniqueLocations = uniqueLocs,
                             allUniqueSnippets = allSnippets
                         )
@@ -216,20 +201,17 @@ class SnippetsViewModel @Inject constructor(
                 }
             }
         } else {
-            val locMap = com.android.snippets.ui.util.LocationUtils.buildLocationNameMap(value)
             val uniqueLocs = com.android.snippets.ui.util.LocationUtils.buildUniqueLocations(value)
             val allSnippets = com.android.snippets.logic.SnippetManager.extractAllUniqueSnippets(
                 value,
                 _uiState.value.snippetSortType,
                 _uiState.value.snippetFirstSeenTimes
             )
-            cachedLocationNameMap = locMap
             cachedUniqueLocations = uniqueLocs
             cachedAllUniqueSnippets = allSnippets
             _uiState.update {
                 it.copy(
                     photos = value,
-                    locationNameMap = locMap,
                     allUniqueLocations = uniqueLocs,
                     allUniqueSnippets = allSnippets
                 )
@@ -423,23 +405,14 @@ class SnippetsViewModel @Inject constructor(
     @Volatile
     private var pendingHomeBoxIconSaves = 0
 
-    @Volatile
-    private var pendingBox1IconSaves = 0
-
     fun renameBox(box: String, newName: String?) {
-        val normalizedBox = when (box) {
-            "Home" -> "Box"
-            "Favorites" -> "Box 1"
-            else -> box
-        }
-        if (normalizedBox != "Box" && normalizedBox != "Box 1" && !userBoxes.contains(normalizedBox)) return
+        val normalizedBox = if (box == "Home") "Box" else box
+        if (normalizedBox != "Box" && !userBoxes.contains(normalizedBox)) return
 
         val trimmed = newName?.trim()?.take(15)?.takeIf { it.isNotBlank() }
         val updatedNames = _uiState.value.boxNames.toMutableMap()
         if (normalizedBox == "Box") {
             updatedNames.remove("Home")
-        } else if (normalizedBox == "Box 1") {
-            updatedNames.remove("Favorites")
         }
         if (trimmed != null) {
             updatedNames[normalizedBox] = trimmed
@@ -468,9 +441,7 @@ class SnippetsViewModel @Inject constructor(
 
     fun startEditingBoxEmoji(box: String) {
         editingBoxEmoji = box
-        editingEmojiPreview = if (box == "Box 1" || box == "Favorites") {
-            ""
-        } else if (box == "Box" || box == "Home") {
+        editingEmojiPreview = if (box == "Box" || box == "Home") {
             val custom = boxIcons["Box"] ?: boxIcons["Home"]
             if (custom != null && custom.none { it in 'a'..'z' || it in 'A'..'Z' }) custom else ""
         } else {
@@ -518,8 +489,6 @@ class SnippetsViewModel @Inject constructor(
 
         if (finalName == "Box") {
             saveHomeBoxIcon(result.updatedIcons["Box"] ?: emoji.trim())
-        } else if (finalName == "Box 1" || finalName == "Favorites") {
-            saveBox1Icon(result.updatedIcons["Box 1"] ?: emoji.trim())
         } else {
             viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 storageMutex.withLock {
@@ -551,7 +520,7 @@ class SnippetsViewModel @Inject constructor(
             homeCurrentTab = finalName
         }
 
-        if (finalName != "Box" && finalName != "Box 1" && finalName != "Favorites") {
+        if (finalName != "Box") {
             saveCollections()
         }
         editingBoxEmoji = null
@@ -569,22 +538,6 @@ class SnippetsViewModel @Inject constructor(
             } finally {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     pendingHomeBoxIconSaves = (pendingHomeBoxIconSaves - 1).coerceAtLeast(0)
-                }
-            }
-        }
-    }
-
-    private fun saveBox1Icon(icon: String) {
-        pendingBox1IconSaves++
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            try {
-                userPreferencesRepository.updateBox1Icon(icon)
-                BackupManager(getApplication()).dataChanged()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            } finally {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    pendingBox1IconSaves = (pendingBox1IconSaves - 1).coerceAtLeast(0)
                 }
             }
         }
@@ -749,12 +702,13 @@ class SnippetsViewModel @Inject constructor(
         val boxOrderJson: String,
         val boxNamesJson: String,
         val homeBoxIcon: String,
-        val box1Icon: String,
         val snippetSortType: String,
         val hasRequestedTileService: Boolean,
         val isSortAscending: Boolean,
         val selectedFilterSnippets: Set<String>,
-        val photoSortType: String
+        val photoSortType: String,
+        val profileName: String,
+        val profilePhotoUri: String
     )
 
     private data class DecodedUiPrefsSlice(
@@ -780,12 +734,13 @@ class SnippetsViewModel @Inject constructor(
                         boxOrderJson = userPrefs.boxOrderJson,
                         boxNamesJson = userPrefs.boxNamesJson,
                         homeBoxIcon = userPrefs.homeBoxIcon,
-                        box1Icon = userPrefs.box1Icon,
                         snippetSortType = userPrefs.snippetSortType,
                         hasRequestedTileService = userPrefs.hasRequestedTileService,
                         isSortAscending = userPrefs.isSortAscending,
                         selectedFilterSnippets = userPrefs.selectedFilterSnippets,
-                        photoSortType = userPrefs.photoSortType
+                        photoSortType = userPrefs.photoSortType,
+                        profileName = userPrefs.profileName,
+                        profilePhotoUri = userPrefs.profilePhotoUri
                     )
                 }
                 .distinctUntilChanged()
@@ -835,7 +790,7 @@ class SnippetsViewModel @Inject constructor(
                         } else {
                             current.allUniqueSnippets
                         }
-                        var updatedBoxIcons = if (
+                        val updatedBoxIcons = if (
                             pendingHomeBoxIconSaves == 0 &&
                             current.editingBoxEmoji != "Box" &&
                             current.editingBoxEmoji != "Home"
@@ -851,20 +806,6 @@ class SnippetsViewModel @Inject constructor(
                         } else {
                             current.boxIcons
                         }
-                        if (
-                            pendingBox1IconSaves == 0 &&
-                            current.editingBoxEmoji != "Box 1" &&
-                            current.editingBoxEmoji != "Favorites"
-                        ) {
-                            val cleanBox1Icon = slice.box1Icon.trim().takeIf {
-                                it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' }
-                            }
-                            updatedBoxIcons = if (cleanBox1Icon != null) {
-                                updatedBoxIcons + ("Box 1" to cleanBox1Icon) + ("Favorites" to cleanBox1Icon)
-                            } else {
-                                updatedBoxIcons - "Box 1" - "Favorites"
-                            }
-                        }
                         current.copy(
                             hasRequestedTileService = slice.hasRequestedTileService,
                             snippetSortType = resolvedSnippetSort,
@@ -875,7 +816,9 @@ class SnippetsViewModel @Inject constructor(
                             boxOrder = decodedBoxOrder,
                             boxNames = if (pendingBoxNameSaves == 0) decodedBoxNames else current.boxNames,
                             boxIcons = updatedBoxIcons,
-                            allUniqueSnippets = allSnippets
+                            allUniqueSnippets = allSnippets,
+                            profileName = slice.profileName,
+                            profilePhotoUri = slice.profilePhotoUri
                         )
                     }
                 }
@@ -899,8 +842,8 @@ class SnippetsViewModel @Inject constructor(
                     val match = Regex("^Box (\\d+)$", RegexOption.IGNORE_CASE).find(entity.name)
                     val boxNum = match?.groupValues?.get(1)?.toIntOrNull()
 
-                    if (entity.name == "Favorites") {
-                        entity.icon?.takeIf { it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }?.let { mappedIcons["Favorites"] = it }
+                    if (entity.name == "Favorites" || entity.name == "Box 1") {
+                        // Legacy Box 1 / Favorites entities are handled by one-time migration in loadAllData()
                     } else if (boxNum != null && boxNum >= 2) {
                         mappedNames.add(entity.name)
                         entity.icon?.takeIf { it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }?.let { mappedIcons[entity.name] = it }
@@ -937,13 +880,9 @@ class SnippetsViewModel @Inject constructor(
                         userBoxes = mappedNames
                     }
                     val preservedHomeIcon = boxIcons["Box"]?.takeIf { it.isNotBlank() }
-                    val preservedBox1Icon = (boxIcons["Box 1"] ?: boxIcons["Favorites"])?.takeIf { it.isNotBlank() }
                     var mergedIcons: Map<String, String> = mappedIcons
                     if (preservedHomeIcon != null) {
                         mergedIcons = mergedIcons + ("Box" to preservedHomeIcon)
-                    }
-                    if (preservedBox1Icon != null) {
-                        mergedIcons = mergedIcons + ("Box 1" to preservedBox1Icon) + ("Favorites" to preservedBox1Icon)
                     }
                     if (boxIcons != mergedIcons) {
                         boxIcons = mergedIcons
@@ -954,9 +893,15 @@ class SnippetsViewModel @Inject constructor(
 
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             photoRepository.allPhotosFlow.collect { roomPhotos ->
+                val isLegacyBox1Migrated = getApplication<Application>()
+                    .getSharedPreferences("snippets_prefs", Context.MODE_PRIVATE)
+                    .getBoolean("legacy_box1_migrated_v1", false)
+                if (!isLegacyBox1Migrated) {
+                    return@collect
+                }
                 val currentBoxes = _uiState.value.userBoxes
                 val currentIcons = _uiState.value.boxIcons
-                val targetFirstBox = currentBoxes.firstOrNull() ?: "Box 2"
+                val targetFirstBox = currentBoxes.firstOrNull()
                 val iconToBoxMap = currentIcons.filter { (_, v) -> v.isNotBlank() && v.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }
                     .entries.associate { (k, v) -> v to k }
 
@@ -972,8 +917,8 @@ class SnippetsViewModel @Inject constructor(
                     }
                     if (cols.contains("Box 1")) {
                         cols.remove("Box 1")
-                        if (!isFav) {
-                            if (!cols.contains(targetFirstBox)) cols.add(targetFirstBox)
+                        if (!isFav && targetFirstBox != null && !cols.contains(targetFirstBox)) {
+                            cols.add(targetFirstBox)
                         }
                         changed = true
                     }
@@ -982,7 +927,7 @@ class SnippetsViewModel @Inject constructor(
                         emojis.forEach { em ->
                             cols.remove(em)
                             val b = iconToBoxMap[em] ?: targetFirstBox
-                            if (!cols.contains(b)) cols.add(b)
+                            if (b != null && !cols.contains(b)) cols.add(b)
                         }
                         changed = true
                     }
@@ -1032,7 +977,6 @@ class SnippetsViewModel @Inject constructor(
                 }.sortedByDescending { it.date }
 
                 val rebuiltFirstSeen = rebuildSnippetFirstSeenTimes(processedPhotos)
-                val locMap = com.android.snippets.ui.util.LocationUtils.buildLocationNameMap(processedPhotos)
                 val uniqueLocs = com.android.snippets.ui.util.LocationUtils.buildUniqueLocations(processedPhotos)
                 val allSnippets = com.android.snippets.logic.SnippetManager.extractAllUniqueSnippets(
                     processedPhotos,
@@ -1043,7 +987,6 @@ class SnippetsViewModel @Inject constructor(
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     cachedPhotos = processedPhotos
                     cachedSnippetFirstSeenTimes = rebuiltFirstSeen
-                    cachedLocationNameMap = locMap
                     cachedUniqueLocations = uniqueLocs
                     cachedAllUniqueSnippets = allSnippets
                     if (photos != processedPhotos) {
@@ -1051,7 +994,6 @@ class SnippetsViewModel @Inject constructor(
                             it.copy(
                                 photos = processedPhotos,
                                 snippetFirstSeenTimes = rebuiltFirstSeen,
-                                locationNameMap = locMap,
                                 allUniqueLocations = uniqueLocs,
                                 allUniqueSnippets = allSnippets
                             )
@@ -1093,11 +1035,18 @@ class SnippetsViewModel @Inject constructor(
             val migratedIcons = collectionEntities.mapNotNull { it.icon?.let { icon -> it.name to icon } }.toMap().toMutableMap()
             val oldToNewNameMap = mutableMapOf<String, String>()
 
-            collectionEntities.sortedBy { it.orderIndex }.forEachIndexed { idx, entity ->
+            val sortedEntities = collectionEntities.sortedBy { it.orderIndex }
+            var nextLegacyIdx = 0
+            sortedEntities.forEach { entity ->
                 val oldName = entity.name
+                if (oldName == "Favorites" || oldName == "Box 1") {
+                    needsMigration = true
+                    return@forEach
+                }
                 val match = Regex("^Box (\\d+)$", RegexOption.IGNORE_CASE).find(oldName)
                 val boxNum = match?.groupValues?.get(1)?.toIntOrNull()
-                val expectedName = "Box ${idx + 2}"
+                val expectedName = "Box ${nextLegacyIdx + 2}"
+                nextLegacyIdx++
                 val newName = if (boxNum != null && boxNum >= 2) {
                     oldName
                 } else {
@@ -1115,6 +1064,7 @@ class SnippetsViewModel @Inject constructor(
 
             val roomCollections = (if (needsMigration) migratedNames else collectionEntities.map { it.name })
                 .filter { it != "Box" && it != "Home" && it != "Box 1" && it != "Favorites" }
+                .toMutableList()
             val loadedIcons = (if (needsMigration) migratedIcons else collectionEntities.mapNotNull { it.icon?.let { icon -> it.name to icon } }.toMap()).toMutableMap()
             loadedIcons.remove("Box 1")
             loadedIcons.remove("Favorites")
@@ -1128,13 +1078,94 @@ class SnippetsViewModel @Inject constructor(
             if (currentHomeIcon != null) {
                 loadedIcons["Box"] = currentHomeIcon
             }
-            val currentBox1Icon = (_uiState.value.boxIcons["Box 1"] ?: _uiState.value.boxIcons["Favorites"])?.takeIf { it.isNotBlank() }
-            if (currentBox1Icon != null) {
-                loadedIcons["Box 1"] = currentBox1Icon
-                loadedIcons["Favorites"] = currentBox1Icon
+
+            val sharedPrefs = app.getSharedPreferences("snippets_prefs", Context.MODE_PRIVATE)
+            val isLegacyBox1Migrated = sharedPrefs.getBoolean("legacy_box1_migrated_v1", false)
+            var migratedLegacyBox1Target: String? = null
+            if (!isLegacyBox1Migrated) {
+                val currentPrefs = try {
+                    userPreferencesRepository.userPreferencesFlow.first()
+                } catch (_: Exception) {
+                    null
+                }
+                val legacyBox1Icon = currentPrefs?.box1Icon?.trim()?.takeIf {
+                    it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' }
+                } ?: ""
+                val legacyEntity = collectionEntities.firstOrNull {
+                    it.name == "Box 1" || it.name == "Favorites"
+                }
+                val legacyEntityIcon = legacyEntity?.icon?.trim()?.takeIf {
+                    it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' }
+                } ?: ""
+                val decodedBoxNames = currentPrefs?.boxNamesJson?.takeIf { it.isNotBlank() && it != "{}" }?.let {
+                    try { json.decodeFromString<Map<String, String>>(it) } catch (_: Exception) { emptyMap() }
+                } ?: emptyMap()
+                val decodedBoxOrder = currentPrefs?.boxOrderJson?.takeIf { it.isNotBlank() && it != "[]" }?.let {
+                    try { json.decodeFromString<List<String>>(it) } catch (_: Exception) { emptyList() }
+                } ?: emptyList()
+                val oldBox1CustomName = (decodedBoxNames["Box 1"] ?: decodedBoxNames["Favorites"])
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+                val hasFavoritePhotos = workingPhotos.any {
+                    it.isFavorite || it.collections.contains("Box 1") || it.collections.contains("Favorites")
+                }
+                val hasLegacyBox1 = hasFavoritePhotos ||
+                    legacyEntity != null ||
+                    legacyBox1Icon.isNotBlank() ||
+                    oldBox1CustomName != null
+
+                if (hasLegacyBox1) {
+                    val migratedBoxName = com.android.snippets.logic.BoxManager.generateNextBoxName(roomCollections)
+                    migratedLegacyBox1Target = migratedBoxName
+                    val resolvedIcon = legacyBox1Icon.ifBlank { legacyEntityIcon }
+
+                    val legacyOrderIdx = decodedBoxOrder.indexOfFirst { it == "Box 1" || it == "Favorites" }
+                    val insertIdx = if (legacyOrderIdx >= 0) legacyOrderIdx.coerceAtMost(roomCollections.size) else 0
+                    roomCollections.add(insertIdx, migratedBoxName)
+                    needsMigration = true
+
+                    if (resolvedIcon.isNotBlank()) {
+                        loadedIcons[migratedBoxName] = resolvedIcon
+                    }
+
+                    if (oldBox1CustomName != null || decodedBoxNames.containsKey("Box 1") || decodedBoxNames.containsKey("Favorites")) {
+                        val updatedNames = decodedBoxNames.toMutableMap()
+                        updatedNames.remove("Box 1")
+                        updatedNames.remove("Favorites")
+                        if (oldBox1CustomName != null) {
+                            updatedNames[migratedBoxName] = oldBox1CustomName
+                        }
+                        try {
+                            userPreferencesRepository.updateBoxNamesJson(json.encodeToString(updatedNames))
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                    }
+
+                    if (decodedBoxOrder.isNotEmpty()) {
+                        val updatedOrder = decodedBoxOrder.map {
+                            if (it == "Box 1" || it == "Favorites") migratedBoxName else it
+                        }.distinct()
+                        try {
+                            userPreferencesRepository.updateBoxOrderJson(json.encodeToString(updatedOrder))
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                    }
+
+                    if (!currentPrefs?.box1Icon.isNullOrBlank()) {
+                        try {
+                            userPreferencesRepository.updateBox1Icon("")
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                    }
+                }
+
+                sharedPrefs.edit().putBoolean("legacy_box1_migrated_v1", true).apply()
             }
 
-            val targetFirstBox = roomCollections.firstOrNull() ?: "Box 2"
+            val targetFirstBox = roomCollections.firstOrNull()
             val iconToBoxMap = loadedIcons.filter { (_, v) -> v.isNotBlank() && v.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }
                 .entries.associate { (k, v) -> v to k }
 
@@ -1142,19 +1173,29 @@ class SnippetsViewModel @Inject constructor(
             workingPhotos = workingPhotos.map { photo ->
                 val cols = photo.collections.toMutableList()
                 var pChanged = false
-                var isFav = photo.isFavorite
+                val isFav = photo.isFavorite
 
-                if (cols.contains("Favorites")) {
+                if (migratedLegacyBox1Target != null &&
+                    (isFav || cols.contains("Box 1") || cols.contains("Favorites"))
+                ) {
                     cols.remove("Favorites")
-                    isFav = true
-                    pChanged = true
-                }
-                if (cols.contains("Box 1")) {
                     cols.remove("Box 1")
-                    if (!isFav) {
-                        if (!cols.contains(targetFirstBox)) cols.add(targetFirstBox)
+                    if (!cols.contains(migratedLegacyBox1Target)) {
+                        cols.add(migratedLegacyBox1Target)
                     }
                     pChanged = true
+                } else {
+                    if (cols.contains("Favorites")) {
+                        cols.remove("Favorites")
+                        pChanged = true
+                    }
+                    if (cols.contains("Box 1")) {
+                        cols.remove("Box 1")
+                        if (!isFav && targetFirstBox != null && !cols.contains(targetFirstBox)) {
+                            cols.add(targetFirstBox)
+                        }
+                        pChanged = true
+                    }
                 }
                 oldToNewNameMap.forEach { (oldName, newName) ->
                     if (cols.contains(oldName)) {
@@ -1168,7 +1209,7 @@ class SnippetsViewModel @Inject constructor(
                     emojis.forEach { em ->
                         cols.remove(em)
                         val b = iconToBoxMap[em] ?: targetFirstBox
-                        if (!cols.contains(b)) cols.add(b)
+                        if (b != null && !cols.contains(b)) cols.add(b)
                     }
                     pChanged = true
                 }
@@ -1224,7 +1265,6 @@ class SnippetsViewModel @Inject constructor(
             val mergedFirstSeen = rebuiltFirstSeen.mapValues { (snippet, rebuiltTime) ->
                 loadedFirstSeen[snippet] ?: rebuiltTime
             }
-            val locMap = com.android.snippets.ui.util.LocationUtils.buildLocationNameMap(processedPhotos)
             val uniqueLocs = com.android.snippets.ui.util.LocationUtils.buildUniqueLocations(processedPhotos)
             val allSnippets = com.android.snippets.logic.SnippetManager.extractAllUniqueSnippets(
                 processedPhotos,
@@ -1249,7 +1289,6 @@ class SnippetsViewModel @Inject constructor(
             lastPersistedPhotosById = processedPhotos.associateBy { it.id }
             cachedPhotos = processedPhotos
             cachedSnippetFirstSeenTimes = mergedFirstSeen
-            cachedLocationNameMap = locMap
             cachedUniqueLocations = uniqueLocs
             cachedAllUniqueSnippets = allSnippets
 
@@ -1260,7 +1299,6 @@ class SnippetsViewModel @Inject constructor(
                     userBoxes = roomCollections,
                     boxIcons = loadedIcons,
                     snippetFirstSeenTimes = mergedFirstSeen,
-                    locationNameMap = locMap,
                     allUniqueLocations = uniqueLocs,
                     allUniqueSnippets = allSnippets,
                     isInitialLoading = false
@@ -1284,41 +1322,8 @@ class SnippetsViewModel @Inject constructor(
         val (contentHealedPhotos, contentHealingNeeded) = com.android.snippets.logic.PhotoStorageManager.healContentUris(app, fileHealedPhotos)
         val (dimensionHealedPhotos, dimensionsHealingNeeded) = com.android.snippets.logic.PhotoStorageManager.backfillMissingDimensions(app, contentHealedPhotos)
 
-        var healedList = dimensionHealedPhotos
-        var dbNeedsUpdate = fileHealingNeeded || contentHealingNeeded || dimensionsHealingNeeded
-
-        val needsLocationResolution = healedList.filter { !it.locationLink.isNullOrBlank() && it.locationName.isNullOrBlank() }
-        if (needsLocationResolution.isNotEmpty()) {
-            val locationDispatcher = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(4)
-            val resolvedEntries = coroutineScope {
-                needsLocationResolution.map { p ->
-                    async(locationDispatcher) {
-                        val link = p.locationLink ?: return@async null
-                        val name = com.android.snippets.ui.util.LocationUtils.extractPlaceNameFromLink(link, app)
-                            ?: try {
-                                withTimeoutOrNull(1500L) {
-                                    com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(link, app)
-                                }
-                            } catch (_: Exception) {
-                                null
-                            }
-                        if (!name.isNullOrBlank()) {
-                            p.id to com.android.snippets.ui.util.LocationUtils.cleanLocationName(name)
-                        } else null
-                    }
-                }.awaitAll().filterNotNull().toMap()
-            }
-
-            if (resolvedEntries.isNotEmpty()) {
-                healedList = healedList.map { p ->
-                    val resolvedName = resolvedEntries[p.id]
-                    if (resolvedName != null && p.locationName.isNullOrBlank()) {
-                        p.copy(locationName = resolvedName)
-                    } else p
-                }
-                dbNeedsUpdate = true
-            }
-        }
+        val healedList = dimensionHealedPhotos
+        val dbNeedsUpdate = fileHealingNeeded || contentHealingNeeded || dimensionsHealingNeeded
 
         if (!dbNeedsUpdate) return
 
@@ -1493,15 +1498,12 @@ class SnippetsViewModel @Inject constructor(
     fun addPhotos(
         uris: List<Uri>,
         isFavorite: Boolean = false,
-        locationLink: String? = null,
         locationName: String? = null,
         collection: String? = null
     ) {
         if (uris.isEmpty()) return
         isAddingPhotos = true
-        val targetLocation = locationLink?.trim()?.takeIf { it.isNotBlank() }
-        val immediateName = locationName?.trim()?.takeIf { it.isNotBlank() }
-            ?: targetLocation?.let { com.android.snippets.ui.util.LocationUtils.extractPlaceNameFromLink(it, getApplication()) }
+        val cleanLocationName = locationName?.trim()?.takeIf { it.isNotBlank() }
 
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
@@ -1538,10 +1540,9 @@ class SnippetsViewModel @Inject constructor(
                                         heightPx = newH
                                     )
                                 }
-                                if (!targetLocation.isNullOrBlank() && updatedPhoto.locationLink.isNullOrBlank()) {
+                                if (!cleanLocationName.isNullOrBlank() && updatedPhoto.locationName.isNullOrBlank()) {
                                     updatedPhoto = updatedPhoto.copy(
-                                        locationLink = targetLocation,
-                                        locationName = immediateName ?: updatedPhoto.locationName
+                                        locationName = cleanLocationName
                                     )
                                 }
                                 if (updatedPhoto != duplicate) {
@@ -1562,8 +1563,7 @@ class SnippetsViewModel @Inject constructor(
                                     isLibraryUpload = true,
                                     widthPx = widthPx,
                                     heightPx = heightPx,
-                                    locationLink = targetLocation,
-                                    locationName = immediateName,
+                                    locationName = cleanLocationName,
                                     rating = 0
                                 )
                                 ImportOutcome.NewPhoto(newPhoto)
@@ -1603,7 +1603,7 @@ class SnippetsViewModel @Inject constructor(
                     photos = finalPhotos
                     savePhotos()
 
-                    if (uris.size == 1 && !targetLocation.isNullOrBlank() && singleDetailToOpen != null) {
+                    if (uris.size == 1 && !cleanLocationName.isNullOrBlank() && singleDetailToOpen != null) {
                         openDetail(singleDetailToOpen, tab = collection ?: "Box")
                     } else if (newPhotosList.isNotEmpty() && uris.size > 1) {
                         showSnackbar("${newPhotosList.size} photos added")
@@ -1617,22 +1617,6 @@ class SnippetsViewModel @Inject constructor(
                         showRequestTileDialog = true
                     }
                 }
-
-                if (uris.size == 1 && !targetLocation.isNullOrBlank() && immediateName == null &&
-                    (targetLocation.startsWith("http://", ignoreCase = true) || targetLocation.startsWith("https://", ignoreCase = true))) {
-                    val resolved = com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(targetLocation, app)
-                    if (!resolved.isNullOrBlank()) {
-                        val clean = com.android.snippets.ui.util.LocationUtils.cleanLocationName(resolved)
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                            photos = photos.map {
-                                if (it.id == singleDetailToOpen && it.locationName.isNullOrBlank()) {
-                                    it.copy(locationName = clean)
-                                } else it
-                            }
-                            savePhotos()
-                        }
-                    }
-                }
             } catch (e: Exception) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     isAddingPhotos = false
@@ -1641,16 +1625,16 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
-    fun addPhotosToHome(uris: List<Uri>, locationLink: String? = null, locationName: String? = null) {
-        addPhotos(uris = uris, locationLink = locationLink, locationName = locationName)
+    fun addPhotosToHome(uris: List<Uri>, locationName: String? = null) {
+        addPhotos(uris = uris, locationName = locationName)
     }
 
-    fun addPhotosToBox(uris: List<Uri>, box: String, locationLink: String? = null, locationName: String? = null) {
-        addPhotos(uris = uris, collection = box, locationLink = locationLink, locationName = locationName)
+    fun addPhotosToBox(uris: List<Uri>, box: String, locationName: String? = null) {
+        addPhotos(uris = uris, collection = box, locationName = locationName)
     }
 
     fun deleteBox(box: String) {
-        if (box == "Box" || box == "Home" || box == "Box 1" || box == "Favorites" || !userBoxes.contains(box)) return
+        if (box == "Box" || box == "Home" || !userBoxes.contains(box)) return
 
         val result = com.android.snippets.logic.BoxManager.deleteBox(
             userBoxes = userBoxes,
@@ -1823,85 +1807,54 @@ class SnippetsViewModel @Inject constructor(
         updateSinglePhoto(photoId) { it.copy(isFavorite = !it.isFavorite) }
     }
 
-    fun setPhotoRating(photoId: String, rating: Int) {
-        updateSinglePhoto(photoId) { it.copy(rating = rating) }
-    }
-
-    fun updateLocationLink(photoId: String, link: String?, name: String? = null) {
-        val trimmedLink = link?.trim()?.takeIf { it.isNotBlank() }
-        val immediateName = name?.trim()?.takeIf { it.isNotBlank() }
-            ?: trimmedLink?.let { com.android.snippets.ui.util.LocationUtils.extractPlaceNameFromLink(it, getApplication()) }
-
-        photos = photos.map {
-            if (it.id == photoId) it.copy(locationLink = trimmedLink, locationName = immediateName) else it
-        }
-        savePhotos()
-
-        if (trimmedLink != null && immediateName == null && (trimmedLink.startsWith("http://", ignoreCase = true) || trimmedLink.startsWith("https://", ignoreCase = true))) {
-            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                val resolved = com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(trimmedLink, getApplication())
-                if (!resolved.isNullOrBlank()) {
-                    val clean = com.android.snippets.ui.util.LocationUtils.cleanLocationName(resolved)
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        photos = photos.map {
-                            if (it.id == photoId && it.locationName.isNullOrBlank()) {
-                                it.copy(locationName = clean)
-                            } else it
-                        }
-                        savePhotos()
-                    }
-                }
-            }
-        }
-    }
-
-    fun updatePhotoName(photoId: String, name: String?) {
-        val trimmed = name?.trim()?.takeIf { it.isNotBlank() }?.take(25)
-        updateSinglePhoto(photoId) { it.copy(name = trimmed) }
-    }
-
     fun updatePhotoDetails(
         photoId: String,
         name: String?,
-        link: String?,
         locationName: String?,
-        rating: Int
+        rating: Int,
+        snippets: List<String>? = null
     ) {
         val trimmedName = name?.trim()?.takeIf { it.isNotBlank() }?.take(25)
-        val trimmedLink = link?.trim()?.takeIf { it.isNotBlank() }
-        val immediateLocationName = locationName?.trim()?.takeIf { it.isNotBlank() }
-            ?: trimmedLink?.let { com.android.snippets.ui.util.LocationUtils.extractPlaceNameFromLink(it, getApplication()) }
+        val trimmedLocationName = locationName?.trim()?.takeIf { it.isNotBlank() }
         val coercedRating = rating.coerceIn(0, 5)
 
         updateSinglePhoto(photoId) {
             it.copy(
                 name = trimmedName,
-                locationLink = trimmedLink,
-                locationName = immediateLocationName,
-                rating = coercedRating
+                locationName = trimmedLocationName,
+                rating = coercedRating,
+                snippets = snippets ?: it.snippets
             )
         }
         setPhotosInternal(photos, recomputeDerived = true)
+    }
 
-        if (
-            trimmedLink != null &&
-            immediateLocationName == null &&
-            (trimmedLink.startsWith("http://", ignoreCase = true) || trimmedLink.startsWith("https://", ignoreCase = true))
-        ) {
-            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                val resolved = com.android.snippets.ui.util.LocationUtils.resolveUrlLocation(trimmedLink, getApplication())
-                if (!resolved.isNullOrBlank()) {
-                    val clean = com.android.snippets.ui.util.LocationUtils.cleanLocationName(resolved)
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        updateSinglePhoto(photoId) {
-                            if (it.locationName.isNullOrBlank()) it.copy(locationName = clean) else it
-                        }
-                        setPhotosInternal(photos, recomputeDerived = true)
-                    }
+    fun replacePhotoImage(photoId: String, newUri: Uri) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val app = getApplication<Application>()
+            val existing = _uiState.value.photos.find { it.id == photoId } ?: return@launch
+            val internalUri = com.android.snippets.logic.PhotoStorageManager.saveToInternalStorage(app, newUri)
+                ?: return@launch
+            val (widthPx, heightPx) = com.android.snippets.logic.PhotoStorageManager.extractImageDimensions(
+                app,
+                Uri.parse(internalUri)
+            )
+            val oldUri = existing.uriString
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                updateSinglePhoto(photoId) {
+                    it.copy(
+                        uriString = internalUri,
+                        widthPx = widthPx,
+                        heightPx = heightPx
+                    )
                 }
+            }
+            if (oldUri != internalUri) {
+                com.android.snippets.logic.PhotoStorageManager.deletePhotoFile(oldUri)
             }
         }
     }
+
     fun deletePhoto(photoId: String, unpublish: Boolean = true) {
         val deletedPhoto = photos.find { it.id == photoId }
         deletedPhoto?.let { com.android.snippets.logic.PhotoStorageManager.deletePhotoFile(it.uriString) }
@@ -2147,9 +2100,6 @@ class SnippetsViewModel @Inject constructor(
 
     val allUniqueSnippets: List<String>
         get() = _uiState.value.allUniqueSnippets
-
-    val locationNameMap: Map<String, String>
-        get() = _uiState.value.locationNameMap
 
     val allUniqueLocations: List<String>
         get() = _uiState.value.allUniqueLocations
