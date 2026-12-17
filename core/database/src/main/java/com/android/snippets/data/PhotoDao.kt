@@ -1,6 +1,5 @@
 package com.android.snippets.data
 
-import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -13,9 +12,6 @@ import kotlinx.coroutines.flow.Flow
 interface PhotoDao {
     @Query("SELECT * FROM photos ORDER BY date DESC")
     fun getAllPhotos(): Flow<List<PhotoEntity>>
-
-    @Query("SELECT * FROM photos ORDER BY dateAdded DESC")
-    fun getPagingPhotos(): PagingSource<Int, PhotoEntity>
 
     @Query("SELECT * FROM photos ORDER BY date DESC")
     suspend fun getAllPhotosSync(): List<PhotoEntity>
