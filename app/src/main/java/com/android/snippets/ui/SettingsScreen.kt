@@ -259,7 +259,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             SettingsCheckboxItem(
                 index = 3,
                 count = 4,
-                label = "Always show box, favorite, and star",
+                label = "Always show box and star",
                 checkedProvider = alwaysShowCardBadgesCheckedProvider,
                 onCheckedChange = onAlwaysShowCardBadgesToggle,
                 labelMaxLines = 2
