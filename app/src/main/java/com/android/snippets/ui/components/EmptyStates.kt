@@ -5,8 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,19 +15,15 @@ import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.android.snippets.ui.shapes.CookieShape
-import com.android.snippets.ui.theme.LocalAppFontFamily
+import com.android.snippets.ui.shapes.cookieShape
 import com.ln.android.snippets.R
 
 @Composable
@@ -77,6 +71,7 @@ fun PremiumEmptyState(
             modifier = Modifier.size(cookieSize),
             contentAlignment = Alignment.Center
         ) {
+            val shape = cookieShape()
             if (onClick != null) {
                 Surface(
                     onClick = {
@@ -84,7 +79,7 @@ fun PremiumEmptyState(
                         onClick()
                     },
                     modifier = Modifier.size(cookieSize),
-                    shape = CookieShape,
+                    shape = shape,
                     color = containerColor,
                     border = borderStroke,
                     content = iconContent
@@ -92,7 +87,7 @@ fun PremiumEmptyState(
             } else {
                 Surface(
                     modifier = Modifier.size(cookieSize),
-                    shape = CookieShape,
+                    shape = shape,
                     color = containerColor,
                     border = borderStroke,
                     content = iconContent
@@ -104,16 +99,6 @@ fun PremiumEmptyState(
 
 @Composable
 fun EmptyHomeState(
-    modifier: Modifier = Modifier
-) {
-    PremiumEmptyState(
-        modifier = modifier,
-        icon = ImageVector.vectorResource(R.drawable.ic_box_add)
-    )
-}
-
-@Composable
-fun EmptyBox1State(
     modifier: Modifier = Modifier
 ) {
     PremiumEmptyState(
