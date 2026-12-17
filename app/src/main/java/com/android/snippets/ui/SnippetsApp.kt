@@ -110,7 +110,7 @@ fun SnippetsApp(
             if (pendingBox != null && pendingBox != "Box" && pendingBox != "Home") {
                 viewModel.addPhotosToBox(uris, pendingBox)
             } else {
-                viewModel.addPhotos(uris, isFavorite = uiState.pendingFavoriteIntent)
+                viewModel.addPhotos(uris)
             }
             pendingBoxForPicker = null
         }
@@ -120,7 +120,6 @@ fun SnippetsApp(
         { tab: String ->
             when (tab) {
                 "Box", "Home" -> {
-                    viewModel.pendingFavoriteIntent = false
                     pendingBoxForPicker = null
                     photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
@@ -140,7 +139,6 @@ fun SnippetsApp(
     LaunchedEffect(uiState.pendingAddPhotoIntentToken) {
         if (uiState.pendingAddPhotoIntentToken != 0L) {
             currentAppTab = AppTab.HOME
-            viewModel.pendingFavoriteIntent = false
             pendingBoxForPicker = null
             photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             viewModel.pendingAddPhotoIntentToken = 0L
