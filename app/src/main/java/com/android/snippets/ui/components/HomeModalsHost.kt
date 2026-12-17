@@ -36,8 +36,6 @@ fun HomeModalsHost(
     modalPhoto: Photo? = null,
     showAddModal: Boolean = false,
     onCloseAddModal: () -> Unit = {},
-    showSnippetsModal: Boolean = false,
-    onCloseSnippetsModal: () -> Unit = {},
     showDeleteModal: Boolean = false,
     onCloseDeleteModal: () -> Unit = {},
     showEditPhotoDialog: Boolean = false,
@@ -122,7 +120,6 @@ fun HomeModalsHost(
     namingBox?.let { box ->
         val initialName = when (box) {
             "Box", "Home" -> viewModel.boxNames["Box"] ?: viewModel.boxNames["Home"]
-            "Box 1", "Favorites" -> viewModel.boxNames["Box 1"] ?: viewModel.boxNames["Favorites"]
             else -> viewModel.boxNames[box]
         }
         NameBoxDialog(
@@ -140,7 +137,7 @@ fun HomeModalsHost(
     }
     val targetPhoto = modalPhoto ?: lastModalPhoto
     val currentModalPhoto = targetPhoto?.let { p -> viewModel.photos.find { it.id == p.id } ?: p }
-    val isModalActive = modalPhoto != null && (showAddModal || showSnippetsModal || showDeleteModal || showEditPhotoDialog)
+    val isModalActive = modalPhoto != null && (showAddModal || showDeleteModal || showEditPhotoDialog)
 
     CapturedAnimatedVisibility(
         visible = isModalActive,
@@ -155,14 +152,6 @@ fun HomeModalsHost(
                     photo = currentModalPhoto,
                     onAdd = { name -> viewModel.updateSnippets(currentModalPhoto.id, name) },
                     onClose = onCloseAddModal,
-                    viewModel = viewModel
-                )
-            }
-            if (showSnippetsModal) {
-                SnippetsDialog(
-                    photo = currentModalPhoto,
-                    onRemove = { snippet -> viewModel.removeSnippet(currentModalPhoto.id, snippet) },
-                    onClose = onCloseSnippetsModal,
                     viewModel = viewModel
                 )
             }
@@ -196,19 +185,18 @@ fun HomeModalsHost(
                 EditPhotoDialog(
                     initialName = currentModalPhoto.name,
                     nameSuggestions = nameSuggestions,
-                    initialLink = currentModalPhoto.locationLink,
                     initialLocationName = currentModalPhoto.locationName,
                     locationSuggestions = viewModel.allUniqueLocations,
-                    locationNames = viewModel.locationNameMap,
                     initialRating = currentModalPhoto.rating,
+                    initialSnippets = currentModalPhoto.snippets,
                     onDismiss = onCloseEditPhotoDialog,
-                    onSave = { name, link, locationName, rating ->
+                    onSave = { name, locationName, rating, snippets ->
                         viewModel.updatePhotoDetails(
                             photoId = currentModalPhoto.id,
                             name = name,
-                            link = link.takeIf { it.isNotBlank() },
                             locationName = locationName,
-                            rating = rating
+                            rating = rating,
+                            snippets = snippets
                         )
                         onCloseEditPhotoDialog()
                     }
