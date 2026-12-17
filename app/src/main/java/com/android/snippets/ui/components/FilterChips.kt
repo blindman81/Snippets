@@ -72,7 +72,6 @@ fun SnippetsChips(
     FilterSnippetContent(
         viewModel = viewModel,
         uiState = uiState,
-        onDismiss = {},
         showDisplay = true,
         showSort = false,
         lazyListState = lazyListState,
@@ -193,10 +192,6 @@ private fun SnippetsSortButtonGroup(
                                 item.onClick?.invoke()
                             },
                             shapes = shapes,
-                            colors = rememberTonalToggleButtonHighlightColors(
-                                interactionSource = interactionSource,
-                                isSelected = isSelected
-                            ),
                             contentPadding = contentPadding,
                             interactionSource = interactionSource,
                             modifier = buttonModifier.semantics {
