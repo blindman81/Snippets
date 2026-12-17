@@ -92,6 +92,42 @@ object PhotoStorageManager {
         } catch (_: Exception) {}
     }
 
+    fun saveProfilePhotoToInternalStorage(context: Context, uri: Uri): String? {
+        val profileDir = File(context.filesDir, "profile")
+        if (!profileDir.exists()) profileDir.mkdirs()
+
+        val fileName = "profile_${System.currentTimeMillis()}_${fileCounter.getAndIncrement()}.jpg"
+        val localFile = File(profileDir, fileName)
+
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(localFile).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            localFile.absolutePath.let { if (it.startsWith("/")) "file://$it" else it }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    fun deleteProfilePhotoFile(uriString: String) {
+        try {
+            if (uriString.startsWith("file://") || uriString.contains("/files/profile/")) {
+                val path = if (uriString.startsWith("file://")) {
+                    uriString.substring(7)
+                } else {
+                    uriString
+                }
+                val file = File(path)
+                if (file.exists()) {
+                    file.delete()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
     fun extractImageDimensions(context: Context, uri: Uri): Pair<Int, Int> {
         return try {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
