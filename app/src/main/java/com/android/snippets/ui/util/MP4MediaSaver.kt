@@ -37,6 +37,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.graphics.shapes.toPath
 import coil3.imageLoader
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.size.Precision
@@ -57,6 +58,7 @@ import java.nio.FloatBuffer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -73,19 +75,26 @@ object MP4MediaSaver {
     private const val BIT_RATE = 4_000_000
     private const val I_FRAME_INTERVAL = 1
 
-    private val cachedFonts = mutableMapOf<String, Typeface>()
+    private val cachedFonts = ConcurrentHashMap<String, Typeface>()
+    private val fontFileLock = Any()
 
     private fun getCustomTypeface(context: Context, variationSettings: String): Typeface? {
-        val cached = cachedFonts[variationSettings]
-        if (cached != null) return cached
+        cachedFonts[variationSettings]?.let { return it }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             try {
                 val cacheFile = File(context.cacheDir, "google_sans_flex_temp.ttf")
-                if (!cacheFile.exists()) {
-                    context.resources.openRawResource(R.font.google_sans_flex).use { input ->
-                        FileOutputStream(cacheFile).use { output ->
-                            input.copyTo(output)
+                synchronized(fontFileLock) {
+                    if (!cacheFile.exists() || cacheFile.length() == 0L) {
+                        val tempFontFile = File(context.cacheDir, "google_sans_flex_temp.ttf.tmp")
+                        context.resources.openRawResource(R.font.google_sans_flex).use { input ->
+                            FileOutputStream(tempFontFile).use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        if (!tempFontFile.renameTo(cacheFile)) {
+                            tempFontFile.copyTo(cacheFile, overwrite = true)
+                            tempFontFile.delete()
                         }
                     }
                 }
@@ -146,8 +155,8 @@ object MP4MediaSaver {
                 resolver.update(videoUri, contentValues, null, null)
             }
             true
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (t: Throwable) {
+            t.printStackTrace()
             false
         } finally {
             tempFile.delete()
@@ -169,11 +178,14 @@ object MP4MediaSaver {
             val file = File(cachePath, "share_live_shot_$safeId.mp4")
 
             val encoded = encodeLiveShotMp4(context, photo, snippets, bgColor, showTime, locationText, file)
-            if (!encoded) return@withContext null
+            if (!encoded) {
+                file.delete()
+                return@withContext null
+            }
 
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (t: Throwable) {
+            t.printStackTrace()
             null
         }
     }
@@ -192,24 +204,31 @@ object MP4MediaSaver {
         val dp = width / 360f // 2.0f
         val s = width / 1440f // 0.5f
 
-        val photoBitmap = runCoil(context, photo.uri)
-        val staticBackdrop = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val frameBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        var photoBitmap: Bitmap? = null
+        var staticBackdrop: Bitmap? = null
+        var frameBitmap: Bitmap? = null
 
         var codec: MediaCodec? = null
+        var codecStarted = false
         var inputSurface: Surface? = null
         var eglRenderer: EglBitmapRenderer? = null
         var muxer: MediaMuxer? = null
         var muxerStarted = false
 
         return try {
+            photoBitmap = runCoil(context, photo.uri)
+            val backdrop = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            staticBackdrop = backdrop
+            val frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            frameBitmap = frame
+
             val colorScheme = getAppColorScheme(context, isDark = false)
             val surfaceColor = colorScheme.surface.toArgb()
             val onSurfaceColor = colorScheme.onSurface.toArgb()
             val primaryColor = colorScheme.primary.toArgb()
 
             // Pre-render static backdrop, star, metadata pills, and snippets cloud
-            val staticCanvas = Canvas(staticBackdrop)
+            val staticCanvas = Canvas(backdrop)
             staticCanvas.drawColor(bgColor)
 
             if (photoBitmap != null) {
@@ -292,13 +311,14 @@ object MP4MediaSaver {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             inputSurface = codec.createInputSurface()
             codec.start()
+            codecStarted = true
 
             eglRenderer = EglBitmapRenderer(inputSurface, width, height)
             muxer = MediaMuxer(outputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             var trackIndex = -1
             val bufferInfo = MediaCodec.BufferInfo()
 
-            val frameCanvas = Canvas(frameBitmap)
+            val frameCanvas = Canvas(frame)
             val rotatedPath = Path()
             val rotMatrix = Matrix()
 
@@ -308,10 +328,11 @@ object MP4MediaSaver {
                 if (endOfStream) {
                     activeCodec.signalEndOfInputStream()
                 }
+                var eosRetries = 0
                 while (true) {
                     val outIdx = activeCodec.dequeueOutputBuffer(bufferInfo, 10_000L)
                     if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                        if (!endOfStream) break
+                        if (!endOfStream || ++eosRetries >= 100) break
                     } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                         if (!muxerStarted) {
                             trackIndex = activeMuxer.addTrack(activeCodec.outputFormat)
@@ -319,6 +340,7 @@ object MP4MediaSaver {
                             muxerStarted = true
                         }
                     } else if (outIdx >= 0) {
+                        eosRetries = 0
                         val encodedData = activeCodec.getOutputBuffer(outIdx)
                         if (encodedData != null && bufferInfo.size > 0 && (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
                             if (muxerStarted) {
@@ -339,7 +361,7 @@ object MP4MediaSaver {
                 val timeSec = frameIndex.toFloat() / FRAME_RATE
                 val cookieAngle = timeSec * 6f // 360° / 60s matching ShotScreen
 
-                frameCanvas.drawBitmap(staticBackdrop, 0f, 0f, null)
+                frameCanvas.drawBitmap(backdrop, 0f, 0f, null)
 
                 rotMatrix.setRotate(cookieAngle, cx, cy)
                 basePath.transform(rotMatrix, rotatedPath)
@@ -355,22 +377,27 @@ object MP4MediaSaver {
                 frameCanvas.drawPath(rotatedPath, borderPaint)
 
                 val ptsNs = frameIndex * 1_000_000_000L / FRAME_RATE
-                eglRenderer.drawBitmap(frameBitmap, ptsNs)
+                eglRenderer.drawBitmap(frame, ptsNs)
                 drainEncoder(endOfStream = false)
             }
 
             drainEncoder(endOfStream = true)
             true
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (t: Throwable) {
+            t.printStackTrace()
             false
         } finally {
             try {
                 eglRenderer?.release()
             } catch (_: Exception) {
             }
+            if (codecStarted) {
+                try {
+                    codec?.stop()
+                } catch (_: Exception) {
+                }
+            }
             try {
-                codec?.stop()
                 codec?.release()
             } catch (_: Exception) {
             }
@@ -378,13 +405,18 @@ object MP4MediaSaver {
                 inputSurface?.release()
             } catch (_: Exception) {
             }
+            if (muxerStarted) {
+                try {
+                    muxer?.stop()
+                } catch (_: Exception) {
+                }
+            }
             try {
-                if (muxerStarted) muxer?.stop()
                 muxer?.release()
             } catch (_: Exception) {
             }
-            staticBackdrop.recycle()
-            frameBitmap.recycle()
+            staticBackdrop?.recycle()
+            frameBitmap?.recycle()
             photoBitmap?.recycle()
         }
     }
@@ -406,9 +438,9 @@ object MP4MediaSaver {
     ) {
         val is24Hour = DateFormat.is24HourFormat(context)
         val timeFormat = if (is24Hour) "HH:mm" else "h:mm a"
-        val datePattern = if (showTime) "EEE, d MMM • $timeFormat" else "EEE, d MMM"
+        val datePattern = if (showTime) "EEE, d MMM, $timeFormat" else "EEE, d MMM"
         val dateString = SimpleDateFormat(datePattern, Locale.getDefault()).format(Date(photo.date)).uppercase()
-        val locationText = overrideLocationText ?: LocationUtils.getLocationFromExif(context, photo) ?: photo.locationName
+        val locationText = overrideLocationText ?: photo.locationName?.trim()?.takeIf { it.isNotBlank() }
         val photoName = photo.name?.takeIf { it.isNotBlank() }
 
         val hasRating = photo.rating > 0
@@ -418,21 +450,13 @@ object MP4MediaSaver {
             val starSize = 28f * dp
             val starLeft = (width - starSize) / 2f
             val starTop = 42f * s
-            val starDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_star_rating, null)
+            val starRes = if (photo.rating >= 4) R.drawable.ic_star_filled else R.drawable.ic_star_half
+            val starDrawable = ResourcesCompat.getDrawable(context.resources, starRes, null)
             if (starDrawable != null) {
                 starDrawable.setBounds(starLeft.toInt(), starTop.toInt(), (starLeft + starSize).toInt(), (starTop + starSize).toInt())
                 val tinted = starDrawable.mutate()
                 DrawableCompat.setTint(tinted, surfaceColor)
                 tinted.draw(canvas)
-
-                val ratingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = onSurfaceColor
-                    textSize = 10f * dp
-                    textAlign = Paint.Align.CENTER
-                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                }
-                val textY = starTop + starSize / 2f + (ratingPaint.textSize / 3f)
-                canvas.drawText(photo.rating.toString(), starLeft + starSize / 2f, textY, ratingPaint)
             }
         }
 
@@ -671,6 +695,7 @@ object MP4MediaSaver {
                 .size(Size(VIDEO_WIDTH, VIDEO_HEIGHT))
                 .precision(Precision.INEXACT)
                 .allowHardware(false)
+                .memoryCachePolicy(CachePolicy.DISABLED)
                 .build()
             val result = context.imageLoader.execute(request)
             result.image?.toBitmap()
@@ -692,16 +717,19 @@ object MP4MediaSaver {
         private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
         private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
         private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
-        private val program: Int
-        private val positionHandle: Int
-        private val texCoordHandle: Int
-        private val textureId: Int
+        private var eglInitialized = false
+        private var program: Int = 0
+        private var positionHandle: Int = -1
+        private var texCoordHandle: Int = -1
+        private var textureId: Int = 0
         private val vertexBuffer: FloatBuffer
 
         init {
             eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+            check(eglDisplay != EGL14.EGL_NO_DISPLAY) { "eglGetDisplay failed" }
             val version = IntArray(2)
-            EGL14.eglInitialize(eglDisplay, version, 0, version, 1)
+            check(EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) { "eglInitialize failed" }
+            eglInitialized = true
 
             val attribList = intArrayOf(
                 EGL14.EGL_RED_SIZE, 8,
@@ -714,14 +742,18 @@ object MP4MediaSaver {
             )
             val configs = arrayOfNulls<EGLConfig>(1)
             val numConfigs = IntArray(1)
-            EGL14.eglChooseConfig(eglDisplay, attribList, 0, configs, 0, 1, numConfigs, 0)
+            check(EGL14.eglChooseConfig(eglDisplay, attribList, 0, configs, 0, 1, numConfigs, 0) && numConfigs[0] > 0 && configs[0] != null) {
+                "eglChooseConfig failed"
+            }
 
             val contextAttribs = intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE)
             eglContext = EGL14.eglCreateContext(eglDisplay, configs[0], EGL14.EGL_NO_CONTEXT, contextAttribs, 0)
+            check(eglContext != EGL14.EGL_NO_CONTEXT) { "eglCreateContext failed" }
 
             val surfaceAttribs = intArrayOf(EGL14.EGL_NONE)
             eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, configs[0], surface, surfaceAttribs, 0)
-            EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+            check(eglSurface != EGL14.EGL_NO_SURFACE) { "eglCreateWindowSurface failed" }
+            check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "eglMakeCurrent failed" }
 
             val quadData = floatArrayOf(
                 -1f, -1f, 0f, 1f,
@@ -780,15 +812,29 @@ object MP4MediaSaver {
         }
 
         fun release() {
-            if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
+            if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglInitialized) {
+                if (eglSurface != EGL14.EGL_NO_SURFACE && eglContext != EGL14.EGL_NO_CONTEXT) {
+                    EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+                    if (textureId != 0) {
+                        GLES20.glDeleteTextures(1, intArrayOf(textureId), 0)
+                        textureId = 0
+                    }
+                    if (program != 0) {
+                        GLES20.glDeleteProgram(program)
+                        program = 0
+                    }
+                }
                 EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
-                GLES20.glDeleteTextures(1, intArrayOf(textureId), 0)
-                GLES20.glDeleteProgram(program)
-                EGL14.eglDestroySurface(eglDisplay, eglSurface)
-                EGL14.eglDestroyContext(eglDisplay, eglContext)
+                if (eglSurface != EGL14.EGL_NO_SURFACE) {
+                    EGL14.eglDestroySurface(eglDisplay, eglSurface)
+                }
+                if (eglContext != EGL14.EGL_NO_CONTEXT) {
+                    EGL14.eglDestroyContext(eglDisplay, eglContext)
+                }
                 EGL14.eglReleaseThread()
                 EGL14.eglTerminate(eglDisplay)
             }
+            eglInitialized = false
             eglDisplay = EGL14.EGL_NO_DISPLAY
             eglContext = EGL14.EGL_NO_CONTEXT
             eglSurface = EGL14.EGL_NO_SURFACE
