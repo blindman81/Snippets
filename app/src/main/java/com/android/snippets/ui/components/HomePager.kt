@@ -22,7 +22,6 @@ import com.android.snippets.model.Photo
 import com.android.snippets.ui.theme.LocalIsDarkTheme
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
-import com.android.snippets.viewmodel.PhotoSortType
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SettingsViewModel
@@ -53,7 +52,7 @@ private fun topRecentPhotoIdsByDate(photos: List<Photo>, limit: Int): Set<String
 }
 
 @Composable
-fun HomePhotoPager(
+fun HomePager(
     pagerState: PagerState,
     pageTabs: List<String>,
     flatPhotosRaw: List<Photo>,
@@ -63,14 +62,11 @@ fun HomePhotoPager(
     listStates: MutableMap<String, LazyStaggeredGridState>,
     topGridPadding: Dp = 0.dp,
     bottomGridPadding: Dp = 140.dp,
-    statusBarTop: Dp = 0.dp,
-    showAddModal: Boolean,
-    modalPhotoId: String?,
     onPhotoClick: (Photo) -> Unit,
     onPhotoLongClick: (Photo) -> Unit,
     onAddSnippet: (Photo) -> Unit,
     onEditPhoto: (Photo) -> Unit,
-    onViewSnippets: (Photo) -> Unit,
+    onChangePhoto: (Photo) -> Unit,
     onDeletePhoto: (Photo) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -96,33 +92,24 @@ fun HomePhotoPager(
     ) { page ->
         val tabForPage = pageTabs.getOrNull(page) ?: "Box"
         val isBoxTab = tabForPage == "Box" || tabForPage == "Home"
-        val tabSortType = if (isBoxTab) uiState.photoSortType else uiState.boxPhotoSortTypes[tabForPage] ?: PhotoSortType.DateNewest
-        val pageFilteredPhotos = remember(flatPhotosRaw, tabForPage, tabSortType, uiState.boxIcons) {
-            val filtered = if (isBoxTab) {
+        val pageFilteredPhotos = remember(flatPhotosRaw, tabForPage, uiState.boxIcons) {
+            if (isBoxTab) {
                 flatPhotosRaw
             } else {
                 flatPhotosRaw.filter { photo ->
                     PhotoSearchHelper.matchesTab(photo, tabForPage, uiState.boxIcons)
                 }
             }
-            if (isBoxTab && tabSortType == uiState.photoSortType) {
-                filtered
-            } else {
-                viewModel.sortPhotos(filtered, tabSortType)
-            }
         }
-
-        val effectiveTopPadding = topGridPadding
 
         if (pageFilteredPhotos.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = effectiveTopPadding, bottom = bottomGridPadding),
+                    .padding(top = topGridPadding, bottom = bottomGridPadding),
                 contentAlignment = Alignment.Center
             ) {
                 when (tabForPage) {
-                    "Box 1", "Favorites" -> EmptyBox1State()
                     "Box", "Home" -> EmptyHomeState()
                     else -> {
                         if (!uiState.isSearching) {
@@ -155,7 +142,7 @@ fun HomePhotoPager(
                     contentPadding = PaddingValues(
                         start = 0.dp,
                         end = 0.dp,
-                        top = effectiveTopPadding,
+                        top = topGridPadding,
                         bottom = bottomGridPadding
                     ),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -173,13 +160,13 @@ fun HomePhotoPager(
                             photo = photo,
                             isSelected = isSelected,
                             userBoxes = uiState.userBoxes,
-                            locationNameMap = uiState.locationNameMap,
                             boxIcons = uiState.boxIcons,
-                            showFavoriteIcon = tabForPage != "Box 1" && tabForPage != "Favorites",
+                            showFavoriteIcon = true,
                             tab = tabForPage,
                             expandLocationIcon = settingsViewModel.expandLocationIcon,
                             expandLabelIcon = settingsViewModel.expandLabelIcon,
                             expandCalendarIcon = settingsViewModel.expandCalendarIcon,
+                            alwaysShowCardBadges = settingsViewModel.alwaysShowCardBadges,
                             showAddSnippetButton = showAddSnippetSetting && photo.id in recentPhotoIdsForAddSnippet,
                             isExpanded = uiState.activePhotoId == photo.id &&
                                 (uiState.activePhotoTab == null || uiState.activePhotoTab == tabForPage),
@@ -206,7 +193,7 @@ fun HomePhotoPager(
                                 viewModel.toggleFavorite(photo.id)
                             },
                             onEditPhoto = { onEditPhoto(photo) },
-                            onViewSnippets = { onViewSnippets(photo) },
+                            onChangePhoto = { onChangePhoto(photo) },
                             onDeletePhoto = { onDeletePhoto(photo) },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -225,7 +212,7 @@ fun HomePhotoPager(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(
-                            top = effectiveTopPadding + 4.dp,
+                            top = topGridPadding + 4.dp,
                             bottom = bottomGridPadding + 4.dp,
                             end = 2.dp
                         )
