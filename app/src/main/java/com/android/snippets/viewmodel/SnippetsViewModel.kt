@@ -692,6 +692,8 @@ class SnippetsViewModel @Inject constructor(
         set(value) { _uiState.update { it.copy(pendingSearchIntentToken = value) } }
 
     private val storageMutex = Mutex()
+    @Volatile
+    private var isInitialDataLoaded = false
 
     private data class UiPrefsSlice(
         val collectionPhotoSortTypesJson: String,
@@ -822,52 +824,29 @@ class SnippetsViewModel @Inject constructor(
         observeRepositoryFlows()
         if (cachedPhotos.isEmpty()) {
             loadAllData()
+        } else {
+            isInitialDataLoaded = true
         }
     }
 
     private fun observeRepositoryFlows() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             collectionRepository.allCollectionsFlow.collect { entities ->
+                if (!isInitialDataLoaded) return@collect
+
                 val sorted = entities.sortedBy { it.orderIndex }
                 val mappedNames = mutableListOf<String>()
                 val mappedIcons = mutableMapOf<String, String>()
-                var hasLegacyBox1 = false
 
-                sorted.forEachIndexed { idx, entity ->
-                    val expectedName = "Box ${idx + 2}"
+                sorted.forEach { entity ->
+                    if (entity.name == "Favorites" || entity.name == "Box 1") {
+                        return@forEach
+                    }
                     val match = Regex("^Box (\\d+)$", RegexOption.IGNORE_CASE).find(entity.name)
                     val boxNum = match?.groupValues?.get(1)?.toIntOrNull()
-
-                    if (entity.name == "Favorites" || entity.name == "Box 1") {
-                        // Legacy Box 1 / Favorites entities are handled by one-time migration in loadAllData()
-                    } else if (boxNum != null && boxNum >= 2) {
+                    if (boxNum != null && boxNum >= 2 && entity.name !in mappedNames) {
                         mappedNames.add(entity.name)
                         entity.icon?.takeIf { it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }?.let { mappedIcons[entity.name] = it }
-                    } else {
-                        hasLegacyBox1 = true
-                        mappedNames.add(expectedName)
-                        val icon = entity.icon?.takeIf { it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }
-                            ?: if (entity.name.none { it in 'a'..'z' || it in 'A'..'Z' }) entity.name else ""
-                        if (icon.isNotBlank()) {
-                            mappedIcons[expectedName] = icon
-                        }
-                    }
-                }
-
-                if (hasLegacyBox1) {
-                    try {
-                        sorted.filter { it.name != "Favorites" }.forEach { collectionRepository.deleteCollection(it) }
-                        mappedNames.forEachIndexed { idx, name ->
-                            collectionRepository.insertCollection(
-                                com.android.snippets.data.CollectionEntity(
-                                    name = name,
-                                    icon = mappedIcons[name] ?: "",
-                                    orderIndex = idx
-                                )
-                            )
-                        }
-                    } catch (e: Exception) {
-                        e.printStackTrace()
                     }
                 }
 
@@ -1058,8 +1037,9 @@ class SnippetsViewModel @Inject constructor(
                 }
             }
 
-            val roomCollections = (if (needsMigration) migratedNames else collectionEntities.map { it.name })
+            val roomCollections = (if (needsMigration) migratedNames else sortedEntities.map { it.name })
                 .filter { it != "Box" && it != "Home" && it != "Box 1" && it != "Favorites" }
+                .distinct()
                 .toMutableList()
             val loadedIcons = (if (needsMigration) migratedIcons else collectionEntities.mapNotNull { it.icon?.let { icon -> it.name to icon } }.toMap()).toMutableMap()
             loadedIcons.remove("Box 1")
@@ -1158,7 +1138,7 @@ class SnippetsViewModel @Inject constructor(
                     }
                 }
 
-                sharedPrefs.edit().putBoolean("legacy_box1_migrated_v1", true).apply()
+                sharedPrefs.edit().putBoolean("legacy_box1_migrated_v1", true).commit()
             }
 
             val targetFirstBox = roomCollections.firstOrNull()
@@ -1225,15 +1205,20 @@ class SnippetsViewModel @Inject constructor(
 
             if (needsMigration) {
                 try {
-                    collectionEntities.forEach { collectionRepository.deleteCollection(it) }
-                    roomCollections.forEachIndexed { idx, name ->
-                        collectionRepository.insertCollection(
-                            com.android.snippets.data.CollectionEntity(
-                                name = name,
-                                icon = loadedIcons[name] ?: "",
-                                orderIndex = idx
+                    storageMutex.withLock {
+                        val distinctCollections = roomCollections.distinct()
+                        collectionRepository.deleteAllCollections()
+                        if (distinctCollections.isNotEmpty()) {
+                            collectionRepository.insertCollections(
+                                distinctCollections.mapIndexed { idx, name ->
+                                    com.android.snippets.data.CollectionEntity(
+                                        name = name,
+                                        icon = loadedIcons[name] ?: "",
+                                        orderIndex = idx
+                                    )
+                                }
                             )
-                        )
+                        }
                     }
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -1289,10 +1274,11 @@ class SnippetsViewModel @Inject constructor(
             cachedAllUniqueSnippets = allSnippets
 
             // 3. Surface UI immediately without artificial startup delay
+            isInitialDataLoaded = true
             _uiState.update {
                 it.copy(
                     photos = processedPhotos,
-                    userBoxes = roomCollections,
+                    userBoxes = roomCollections.distinct(),
                     boxIcons = loadedIcons,
                     snippetFirstSeenTimes = mergedFirstSeen,
                     allUniqueLocations = uniqueLocs,
