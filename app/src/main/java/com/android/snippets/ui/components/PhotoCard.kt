@@ -74,7 +74,6 @@ fun PhotoCard(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    showFavoriteIcon: Boolean = true,
     tab: String? = null,
     expandLocationIcon: Boolean = false,
     expandLabelIcon: Boolean = false,
@@ -85,7 +84,6 @@ fun PhotoCard(
     onAddSnippet: () -> Unit = {},
     onDownload: () -> Unit = {},
     onShare: () -> Unit = {},
-    onToggleFavorite: () -> Unit = {},
     onEditPhoto: () -> Unit = {},
     onChangePhoto: () -> Unit = {},
     onDeletePhoto: () -> Unit = {}
@@ -155,7 +153,6 @@ fun PhotoCard(
                     isExpanded = isExpanded,
                     userBoxes = userBoxes,
                     boxIcons = boxIcons,
-                    showFavoriteIcon = showFavoriteIcon,
                     tab = tab,
                     expandLocationIcon = expandLocationIcon,
                     expandLabelIcon = expandLabelIcon,
@@ -164,7 +161,6 @@ fun PhotoCard(
                     onAddSnippet = onAddSnippet,
                     onDownload = onDownload,
                     onShare = onShare,
-                    onToggleFavorite = onToggleFavorite,
                     onEditPhoto = onEditPhoto,
                     onChangePhoto = onChangePhoto,
                     onDeletePhoto = onDeletePhoto
@@ -252,7 +248,6 @@ private fun PhotoMediaContent(
     isExpanded: Boolean,
     userBoxes: List<String>,
     boxIcons: Map<String, String>,
-    showFavoriteIcon: Boolean,
     tab: String?,
     expandLocationIcon: Boolean,
     expandLabelIcon: Boolean,
@@ -261,7 +256,6 @@ private fun PhotoMediaContent(
     onAddSnippet: () -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
-    onToggleFavorite: () -> Unit,
     onEditPhoto: () -> Unit,
     onChangePhoto: () -> Unit,
     onDeletePhoto: () -> Unit
@@ -373,7 +367,6 @@ private fun PhotoMediaContent(
             validCollections = validCollections,
             boxIcons = boxIcons,
             locationName = locationName,
-            showFavoriteIcon = true,
             expandLocationIcon = expandLocationIcon,
             expandLabelIcon = expandLabelIcon,
             expandCalendarIcon = expandCalendarIcon,
@@ -394,7 +387,6 @@ private fun PhotoMediaContent(
                 onAdd = onAddSnippet,
                 onDownload = onDownload,
                 onShare = onShare,
-                onToggleFavorite = onToggleFavorite,
                 onEditPhoto = onEditPhoto,
                 onChangePhoto = onChangePhoto,
                 onDelete = onDeletePhoto
