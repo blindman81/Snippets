@@ -250,8 +250,7 @@ fun SearchScreen(
     val filterPhotosData = rememberFilterPhotosData(
         photos = uiState.photos,
         activeCategory = activeCategory,
-        boxIcons = uiState.boxIcons,
-        locationNameMap = uiState.locationNameMap
+        boxIcons = uiState.boxIcons
     )
     val onFilterChipClick: (String) -> Unit = { query ->
         suppressAutoKeyboardOnExpand = true
