@@ -50,7 +50,6 @@ data class SnippetsUiState(
     val snippetFirstSeenTimes: Map<String, Long> = emptyMap(),
     val filteringCategory: String? = null,
     val hasRequestedTileService: Boolean = false,
-    val pendingFavoriteIntent: Boolean = false,
     val pendingAddPhotoIntentToken: Long = 0L,
     val pendingSearchIntentToken: Long = 0L,
     val allUniqueLocations: List<String> = emptyList(),
