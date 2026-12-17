@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
@@ -131,10 +132,10 @@ fun m3ButtonItem(
 }
 
 /**
- * Material 3 Expressive wide pill icon button using the default M3 small wide container spec
+ * Material 3 Expressive wide pill tonal icon button using the default M3 small wide container spec
  * (`IconButtonDefaults.smallContainerSize(IconButtonWidthOption.Wide)` and
  * `IconButtonDefaults.shapes()`), with tonal colors (`secondaryContainer` / `onSecondaryContainer`)
- * at rest and transitioning to `primary` when selected, touched, or tapped.
+ * and standard M3 pressed shape morphing and state layer specs.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -144,15 +145,12 @@ fun M3IconButton(
     contentDescription: String? = null,
     modifier: Modifier = Modifier,
     tooltip: String? = null,
-    isSelected: Boolean = false,
     enabled: Boolean = true,
     containerSize: DpSize = IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide),
     iconSize: Dp = IconButtonDefaults.smallIconSize,
     shapes: IconButtonShapes = IconButtonDefaults.shapes(),
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
-    selectedContainerColor: Color = MaterialTheme.colorScheme.primary,
-    selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
     hapticFeedback: HapticFeedbackType? = HapticFeedbackType.ContextClick,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
@@ -160,14 +158,11 @@ fun M3IconButton(
         onClick = onClick,
         modifier = modifier,
         tooltip = tooltip,
-        isSelected = isSelected,
         enabled = enabled,
         containerSize = containerSize,
         shapes = shapes,
         containerColor = containerColor,
         contentColor = contentColor,
-        selectedContainerColor = selectedContainerColor,
-        selectedContentColor = selectedContentColor,
         hapticFeedback = hapticFeedback,
         interactionSource = interactionSource
     ) {
@@ -187,15 +182,12 @@ fun M3IconButton(
     contentDescription: String? = null,
     modifier: Modifier = Modifier,
     tooltip: String? = null,
-    isSelected: Boolean = false,
     enabled: Boolean = true,
     containerSize: DpSize = IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide),
     iconSize: Dp = IconButtonDefaults.smallIconSize,
     shapes: IconButtonShapes = IconButtonDefaults.shapes(),
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
-    selectedContainerColor: Color = MaterialTheme.colorScheme.primary,
-    selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
     hapticFeedback: HapticFeedbackType? = HapticFeedbackType.ContextClick,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
@@ -203,14 +195,11 @@ fun M3IconButton(
         onClick = onClick,
         modifier = modifier,
         tooltip = tooltip,
-        isSelected = isSelected,
         enabled = enabled,
         containerSize = containerSize,
         shapes = shapes,
         containerColor = containerColor,
         contentColor = contentColor,
-        selectedContainerColor = selectedContainerColor,
-        selectedContentColor = selectedContentColor,
         hapticFeedback = hapticFeedback,
         interactionSource = interactionSource
     ) {
@@ -228,14 +217,11 @@ fun M3IconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tooltip: String? = null,
-    isSelected: Boolean = false,
     enabled: Boolean = true,
     containerSize: DpSize = IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide),
     shapes: IconButtonShapes = IconButtonDefaults.shapes(),
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
-    selectedContainerColor: Color = MaterialTheme.colorScheme.primary,
-    selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
     hapticFeedback: HapticFeedbackType? = HapticFeedbackType.ContextClick,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable () -> Unit
@@ -243,19 +229,18 @@ fun M3IconButton(
     val haptic = LocalHapticFeedback.current
 
     ActionTooltipBox(tooltip = tooltip) { _ ->
-        TonalIconButton(
+        FilledTonalIconButton(
             onClick = {
                 hapticFeedback?.let { haptic.performHapticFeedback(it) }
                 onClick()
             },
+            shapes = shapes,
             modifier = modifier.size(containerSize),
             enabled = enabled,
-            isSelected = isSelected,
-            shapes = shapes,
-            containerColor = containerColor,
-            contentColor = contentColor,
-            selectedContainerColor = selectedContainerColor,
-            selectedContentColor = selectedContentColor,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = containerColor,
+                contentColor = contentColor
+            ),
             interactionSource = interactionSource,
             content = content
         )
