@@ -1,7 +1,6 @@
 package com.android.snippets.ui.components
 
 import android.os.Build
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -21,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
@@ -82,44 +80,35 @@ fun SearchTopBar(
                 .windowInsetsPadding(SearchBarDefaults.windowInsets)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         )
-        val baseMotionScheme = MaterialTheme.motionScheme
-        val tabIndicatorMotionScheme = remember(baseMotionScheme) {
-            object : MotionScheme by baseMotionScheme {
-                override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
-                    baseMotionScheme.fastSpatialSpec()
+        SecondaryTabRow(
+            selectedTabIndex = selectedSearchTab,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.primary,
+            divider = {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-        }
-        MaterialTheme(motionScheme = tabIndicatorMotionScheme) {
-            SecondaryTabRow(
-                selectedTabIndex = selectedSearchTab,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.primary,
-                divider = {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-            ) {
-                searchTabs.forEachIndexed { index, tab ->
-                    Tab(
-                        selected = selectedSearchTab == index,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onTabSelected(index)
-                        },
-                        text = {
-                            Text(
-                                text = tab.label,
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = if (selectedSearchTab == index) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    )
-                }
+        ) {
+            searchTabs.forEachIndexed { index, tab ->
+                Tab(
+                    selected = selectedSearchTab == index,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onTabSelected(index)
+                    },
+                    text = {
+                        Text(
+                            text = tab.label,
+                            fontFamily = LocalAppFontFamily.current,
+                            fontWeight = if (selectedSearchTab == index) {
+                                FontWeight.SemiBold
+                            } else {
+                                FontWeight.Normal
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                )
             }
         }
     }
