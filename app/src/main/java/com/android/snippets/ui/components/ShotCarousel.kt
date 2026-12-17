@@ -217,8 +217,10 @@ fun ShotCarousel(
     CompositionLocalProvider(LocalOverscrollFactory provides carouselOverscrollFactory) {
         HorizontalMultiBrowseCarousel(
             state = carouselState,
-            preferredItemWidth = 186.dp,
+            preferredItemWidth = 210.dp,
             itemSpacing = 8.dp,
+            minSmallItemWidth = CarouselDefaults.MinSmallItemSize,
+            maxSmallItemWidth = CarouselDefaults.MaxSmallItemSize,
             flingBehavior = CarouselDefaults.noSnapFlingBehavior(),
             contentPadding = PaddingValues(horizontal = 16.dp),
             modifier = modifier
