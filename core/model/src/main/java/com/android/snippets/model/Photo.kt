@@ -19,7 +19,6 @@ data class Photo(
     val widthPx: Int = 0,
     val heightPx: Int = 0,
     val isPublic: Boolean = false,
-    val locationLink: String? = null,
     val locationName: String? = null,
     val rating: Int = 0,
     val name: String? = null
