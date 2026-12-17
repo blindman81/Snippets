@@ -12,7 +12,8 @@ sealed class SearchDirective {
     object LeastStars : SearchDirective()
     object Snippets : SearchDirective()
     object Stars : SearchDirective()
-    data class StarRating(val rating: Int) : SearchDirective()
+    object FullStar : SearchDirective()
+    object HalfStar : SearchDirective()
     data class SnippetCount(val count: Int) : SearchDirective()
 
     val sortType: PhotoSortType
@@ -21,7 +22,7 @@ sealed class SearchDirective {
             is New -> PhotoSortType.DateNewest
             is MostSnippets, is Snippets, is SnippetCount -> PhotoSortType.MostSnippets
             is LeastSnippets -> PhotoSortType.LeastSnippets
-            is MostStars, is Stars, is StarRating -> PhotoSortType.MostStarred
+            is MostStars, is Stars, is FullStar, is HalfStar -> PhotoSortType.MostStarred
             is LeastStars -> PhotoSortType.LeastStarred
         }
 }
@@ -34,9 +35,8 @@ data class ParsedSearchQuery(
 object SearchQueryParser {
 
     private val WHITESPACE_REGEX = Regex("\\s+")
-    private val STAR_COUNT_REGEX = Regex("^([0-5])\\s*stars?$")
     private val SNIPPET_COUNT_REGEX = Regex("^(\\d+)\\s*snippets?$")
-    private val TRAILING_COUNT_DIRECTIVE_REGEX = Regex("^(.+?)\\s+((?:[0-5]\\s*stars?|\\d+\\s*snippets?))$", RegexOption.IGNORE_CASE)
+    private val TRAILING_COUNT_DIRECTIVE_REGEX = Regex("^(.+?)\\s+(\\d+\\s*snippets?)$", RegexOption.IGNORE_CASE)
 
     fun matchSearchDirective(rawToken: String): SearchDirective? {
         val clean = rawToken.trim().lowercase(Locale.getDefault())
@@ -71,15 +71,11 @@ object SearchQueryParser {
             "stars by least", "starred by least", "lowest stars", "least rating", "lowest rating" -> return SearchDirective.LeastStars
 
             "snippets", "snippet" -> return SearchDirective.Snippets
-            "stars", "star", "starred" -> return SearchDirective.Stars
+            "stars", "starred" -> return SearchDirective.Stars
+            "star", "full star", "full stars" -> return SearchDirective.FullStar
+            "half star", "half stars", "half-star", "half-stars", "halfstar" -> return SearchDirective.HalfStar
             "most", "most or least" -> return SearchDirective.MostSnippets
             "least" -> return SearchDirective.LeastSnippets
-        }
-
-        val starCountMatch = STAR_COUNT_REGEX.matchEntire(clean)
-        if (starCountMatch != null) {
-            val count = starCountMatch.groupValues[1].toIntOrNull()
-            if (count != null) return SearchDirective.StarRating(count)
         }
 
         val snippetCountMatch = SNIPPET_COUNT_REGEX.matchEntire(clean)
@@ -104,6 +100,8 @@ object SearchQueryParser {
         "oldest first", "old first", "newest first", "new first",
         "old / oldest", "old or oldest", "most or least",
         "oldest", "old", "newest", "new",
+        "half stars", "half star", "half-stars", "half-star", "halfstar",
+        "full stars", "full star",
         "snippets", "snippet", "stars", "star", "starred",
         "most", "least"
     )
