@@ -683,10 +683,6 @@ class SnippetsViewModel @Inject constructor(
     fun sortPhotos(baseList: List<Photo>, sort: PhotoSortType): List<Photo> =
         com.android.snippets.logic.PhotoSearchHelper.sortPhotos(baseList, sort)
 
-    var pendingFavoriteIntent: Boolean
-        get() = _uiState.value.pendingFavoriteIntent
-        set(value) { _uiState.update { it.copy(pendingFavoriteIntent = value) } }
-
     var pendingAddPhotoIntentToken: Long
         get() = _uiState.value.pendingAddPhotoIntentToken
         set(value) { _uiState.update { it.copy(pendingAddPhotoIntentToken = value) } }
@@ -1801,10 +1797,6 @@ class SnippetsViewModel @Inject constructor(
             scrollToTop()
             saveFilterState()
         }
-    }
-
-    fun toggleFavorite(photoId: String) {
-        updateSinglePhoto(photoId) { it.copy(isFavorite = !it.isFavorite) }
     }
 
     fun updatePhotoDetails(
