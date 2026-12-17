@@ -20,5 +20,5 @@ UI and UX ideas by me, code by Antigravity with Codex and Claude sparsely used.
 </p>
 <p align="center">
   <img src="assets/ShotScreen.png" width="48%" />
-  <img src="assets/Stats.png" width="48%" />
+  <img src="assets/StatsScreen.png" width="48%" />
 </p>
