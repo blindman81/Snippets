@@ -161,7 +161,6 @@ fun HomePager(
                             isSelected = isSelected,
                             userBoxes = uiState.userBoxes,
                             boxIcons = uiState.boxIcons,
-                            showFavoriteIcon = true,
                             tab = tabForPage,
                             expandLocationIcon = settingsViewModel.expandLocationIcon,
                             expandLabelIcon = settingsViewModel.expandLabelIcon,
@@ -188,9 +187,6 @@ fun HomePager(
                                     isDark,
                                     if (isDark) android.graphics.Color.BLACK else android.graphics.Color.WHITE
                                 )
-                            },
-                            onToggleFavorite = {
-                                viewModel.toggleFavorite(photo.id)
                             },
                             onEditPhoto = { onEditPhoto(photo) },
                             onChangePhoto = { onChangePhoto(photo) },
