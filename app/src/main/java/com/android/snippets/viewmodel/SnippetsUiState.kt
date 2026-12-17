@@ -5,7 +5,6 @@ import com.android.snippets.logic.SearchQueryParser
 import com.android.snippets.model.Photo
 import com.android.snippets.model.PhotoSortType
 import com.android.snippets.model.SnippetSortType
-import java.util.Calendar
 
 /**
  * Immutable UI State for Snippets following Google's Unidirectional Data Flow (UDF) pattern.
@@ -54,9 +53,10 @@ data class SnippetsUiState(
     val pendingFavoriteIntent: Boolean = false,
     val pendingAddPhotoIntentToken: Long = 0L,
     val pendingSearchIntentToken: Long = 0L,
-    val locationNameMap: Map<String, String> = emptyMap(),
     val allUniqueLocations: List<String> = emptyList(),
-    val allUniqueSnippets: List<String> = emptyList()
+    val allUniqueSnippets: List<String> = emptyList(),
+    val profileName: String = "",
+    val profilePhotoUri: String = ""
 ) {
 
     val isSelectionMode: Boolean
@@ -91,7 +91,6 @@ data class SnippetsUiState(
             photos = photos,
             parsed = parsed,
             selectedFilterSnippets = selectedFilterSnippets,
-            locationNameMap = locationNameMap,
             tab = tab,
             boxIcons = boxIcons,
             boxNames = boxNames,
