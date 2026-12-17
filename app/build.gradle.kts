@@ -20,8 +20,8 @@ android {
         applicationId = "com.ln.android.snippets"
         minSdk = 24
         targetSdk = 35
-        versionCode = 39
-        versionName = "8.0.2"
+        versionCode = 40
+        versionName = "8.0.3"
     }
 
     buildTypes {
@@ -86,13 +86,11 @@ dependencies {
     implementation(libs.material)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.androidx.palette)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.exifinterface)
-    implementation(libs.androidx.ui.text.google.fonts)
     implementation(libs.androidx.core.splashscreen)
 
     // Navigation Compose & Serialization
@@ -102,10 +100,6 @@ dependencies {
     // Room
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
-    implementation(libs.androidx.room.paging)
-
-    // Paging 3
-    implementation(libs.androidx.paging.compose)
 
     // DataStore
     implementation(libs.androidx.datastore.preferences)
