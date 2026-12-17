@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.automirrored.rounded.StarHalf
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +62,6 @@ fun PhotoCardIcons(
     validCollections: List<String>,
     boxIcons: Map<String, String>,
     locationName: String?,
-    showFavoriteIcon: Boolean,
     expandLocationIcon: Boolean,
     expandLabelIcon: Boolean,
     expandCalendarIcon: Boolean,
@@ -83,7 +81,7 @@ fun PhotoCardIcons(
     var isBadgesExpanded by remember("${photo.id}_badges", alwaysShowCardBadges) {
         mutableStateOf(alwaysShowCardBadges)
     }
-    val hasExpandableBadges = validCollections.isNotEmpty() || (photo.isFavorite && showFavoriteIcon)
+    val hasExpandableBadges = validCollections.isNotEmpty()
 
     Box(
         modifier = modifier
@@ -125,17 +123,6 @@ fun PhotoCardIcons(
                                     boxIcons = boxIcons,
                                     iconColor = iconColor
                                 )
-                            }
-
-                            if (photo.isFavorite && showFavoriteIcon) {
-                                PhotoCardBadgeSlot {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Favorite,
-                                        contentDescription = "Favorite",
-                                        tint = iconColor,
-                                        modifier = Modifier.size(BadgeIconSize)
-                                    )
-                                }
                             }
                         }
                     }
