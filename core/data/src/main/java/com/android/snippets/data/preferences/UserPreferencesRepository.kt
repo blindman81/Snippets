@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -42,6 +41,7 @@ data class UserPreferences(
     val expandLabelIcon: Boolean = false,
     val expandCalendarIcon: Boolean = false,
     val expandLocationIcon: Boolean = false,
+    val alwaysShowCardBadges: Boolean = true,
     val showAddSnippetButton: Boolean = false,
     val hideNavigationBarOnScroll: Boolean = false,
     val autoBackupSchedule: String = "Disabled",
@@ -60,7 +60,9 @@ data class UserPreferences(
     val boxOrderJson: String = "[]",
     val boxNamesJson: String = "{}",
     val homeBoxIcon: String = "",
-    val box1Icon: String = ""
+    val box1Icon: String = "",
+    val profileName: String = "",
+    val profilePhotoUri: String = ""
 )
 
 /**
@@ -164,6 +166,7 @@ class UserPreferencesRepository(private val context: Context) {
         val EXPAND_CALENDAR_ICON = booleanPreferencesKey("expand_calendar_icon")
         val EXPAND_DAY_AND_DATE_ICON = booleanPreferencesKey("expand_day_and_date_icon")
         val EXPAND_LOCATION_ICON = booleanPreferencesKey("expand_location_icon")
+        val ALWAYS_SHOW_CARD_BADGES = booleanPreferencesKey("always_show_card_badges")
         val SHOW_ADD_SNIPPET_BUTTON = booleanPreferencesKey("show_add_snippet_button")
         val HIDE_NAVIGATION_BAR_ON_SCROLL = booleanPreferencesKey("hide_navigation_bar_on_scroll")
         val AUTO_BACKUP_SCHEDULE = stringPreferencesKey("auto_backup_schedule")
@@ -178,13 +181,13 @@ class UserPreferencesRepository(private val context: Context) {
         val PHOTO_SORT_TYPE = stringPreferencesKey("photo_sort_type")
         val COLLECTION_PHOTO_SORT_TYPES_JSON = stringPreferencesKey("collection_photo_sort_types_json")
         val SNIPPET_FIRST_SEEN_JSON = stringPreferencesKey("snippet_first_seen_json")
-        val MEMORY_POSTED_IDS = stringSetPreferencesKey("posted_ids")
-        val LAST_NOTIFIED_MEMORY_CYCLE_START = longPreferencesKey("last_notified_memory_cycle_start")
         val HAS_REQUESTED_TILE_SERVICE = booleanPreferencesKey("has_requested_tile_service")
         val BOX_ORDER_JSON = stringPreferencesKey("box_order_json")
         val BOX_NAMES_JSON = stringPreferencesKey("box_names_json")
         val HOME_BOX_ICON = stringPreferencesKey("home_box_icon")
         val BOX_1_ICON = stringPreferencesKey("box_1_icon")
+        val PROFILE_NAME = stringPreferencesKey("profile_name")
+        val PROFILE_PHOTO_URI = stringPreferencesKey("profile_photo_uri")
     }
 
     /**
@@ -222,50 +225,6 @@ class UserPreferencesRepository(private val context: Context) {
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled" }
 
-    suspend fun getShotPostedIds(): Set<String> {
-        return dataStore.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .first()[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet()
-    }
-
-    suspend fun addShotPostedId(photoId: String): Set<String> {
-        var updated = emptySet<String>()
-        dataStore.edit { preferences ->
-            val current = preferences[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet()
-            updated = current + photoId
-            preferences[PreferencesKeys.MEMORY_POSTED_IDS] = updated
-        }
-        return updated
-    }
-
-    suspend fun removeShotPostedId(photoId: String): Set<String> {
-        var updated = emptySet<String>()
-        dataStore.edit { preferences ->
-            val current = preferences[PreferencesKeys.MEMORY_POSTED_IDS] ?: emptySet()
-            updated = current - photoId
-            preferences[PreferencesKeys.MEMORY_POSTED_IDS] = updated
-        }
-        return updated
-    }
-
-    suspend fun clearShotPostedIds() {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.MEMORY_POSTED_IDS] = emptySet()
-        }
-    }
-
-    suspend fun getLastNotifiedShotCycleStart(): Long {
-        return dataStore.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .first()[PreferencesKeys.LAST_NOTIFIED_MEMORY_CYCLE_START] ?: 0L
-    }
-
-    suspend fun setLastNotifiedShotCycleStart(cycleStart: Long) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LAST_NOTIFIED_MEMORY_CYCLE_START] = cycleStart
-        }
-    }
-
     private fun mapUserPreferences(preferences: Preferences): UserPreferences {
         val expandLabel = preferences[PreferencesKeys.EXPAND_LABEL_ICON]
             ?: preferences[PreferencesKeys.EXPAND_PHOTO_NAME_ICON] ?: false
@@ -282,6 +241,7 @@ class UserPreferencesRepository(private val context: Context) {
             expandLabelIcon = expandLabel,
             expandCalendarIcon = expandCalendar,
             expandLocationIcon = preferences[PreferencesKeys.EXPAND_LOCATION_ICON] ?: false,
+            alwaysShowCardBadges = preferences[PreferencesKeys.ALWAYS_SHOW_CARD_BADGES] ?: true,
             showAddSnippetButton = preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] ?: false,
             hideNavigationBarOnScroll = preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] ?: false,
             autoBackupSchedule = preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled",
@@ -300,7 +260,9 @@ class UserPreferencesRepository(private val context: Context) {
             boxOrderJson = preferences[PreferencesKeys.BOX_ORDER_JSON] ?: "[]",
             boxNamesJson = preferences[PreferencesKeys.BOX_NAMES_JSON] ?: "{}",
             homeBoxIcon = preferences[PreferencesKeys.HOME_BOX_ICON] ?: "",
-            box1Icon = preferences[PreferencesKeys.BOX_1_ICON] ?: ""
+            box1Icon = preferences[PreferencesKeys.BOX_1_ICON] ?: "",
+            profileName = preferences[PreferencesKeys.PROFILE_NAME] ?: "",
+            profilePhotoUri = preferences[PreferencesKeys.PROFILE_PHOTO_URI] ?: ""
         )
     }
 
@@ -348,6 +310,12 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateExpandLocationIcon(expand: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = expand
+        }
+    }
+
+    suspend fun updateAlwaysShowCardBadges(alwaysShow: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.ALWAYS_SHOW_CARD_BADGES] = alwaysShow
         }
     }
 
@@ -417,6 +385,7 @@ class UserPreferencesRepository(private val context: Context) {
                 preferences[PreferencesKeys.EXPAND_DAY_AND_DATE_ICON] = it
             }
             (settings["expand_location_icon"] as? Boolean)?.let { preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = it }
+            (settings["always_show_card_badges"] as? Boolean)?.let { preferences[PreferencesKeys.ALWAYS_SHOW_CARD_BADGES] = it }
             (settings["show_add_snippet_button"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = it }
             (settings["hide_navigation_bar_on_scroll"] as? Boolean)?.let { preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = it }
             (settings["auto_backup_schedule"] as? String)?.let { preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = it }
@@ -467,6 +436,18 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateHasRequestedTileService(requested: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.HAS_REQUESTED_TILE_SERVICE] = requested
+        }
+    }
+
+    suspend fun updateProfileName(name: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PROFILE_NAME] = name
+        }
+    }
+
+    suspend fun updateProfilePhotoUri(uri: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PROFILE_PHOTO_URI] = uri
         }
     }
 
