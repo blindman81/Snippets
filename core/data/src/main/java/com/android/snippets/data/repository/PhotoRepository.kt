@@ -5,7 +5,6 @@ import com.android.snippets.data.PhotoEntity
 import com.android.snippets.data.toEntity
 import com.android.snippets.data.toPhoto
 import com.android.snippets.model.Photo
-import androidx.paging.PagingSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,7 +27,6 @@ interface PhotoRepository {
     suspend fun deletePhotoById(id: String)
     suspend fun deletePhotos(photos: List<Photo>)
     suspend fun deleteAllPhotos()
-    fun getPagingPhotos(): PagingSource<Int, PhotoEntity>
 }
 
 @Singleton
@@ -75,7 +73,4 @@ class PhotoRepositoryImpl @Inject constructor(
 
     override suspend fun deleteAllPhotos() =
         photoDao.deleteAllPhotos()
-
-    override fun getPagingPhotos(): PagingSource<Int, PhotoEntity> =
-        photoDao.getPagingPhotos()
 }
