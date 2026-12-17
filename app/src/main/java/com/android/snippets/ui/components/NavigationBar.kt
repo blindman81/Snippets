@@ -1,7 +1,6 @@
 package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Search
@@ -10,7 +9,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarArrangement
@@ -87,65 +85,55 @@ fun SnippetsNavigationBar(
         NavigationItemIconPosition.Start
     }
 
-    val baseMotionScheme = MaterialTheme.motionScheme
-    val pillMotionScheme = remember(baseMotionScheme) {
-        object : MotionScheme by baseMotionScheme {
-            override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
-                baseMotionScheme.fastSpatialSpec()
-        }
-    }
-
-    MaterialTheme(motionScheme = pillMotionScheme) {
-        ShortNavigationBar(
-            modifier = modifier,
-            containerColor = navigationBarColor,
-            arrangement = arrangement
-        ) {
-            AppTab.entries.forEach { tab ->
-                val selected = currentTab == tab
-                ShortNavigationBarItem(
-                    selected = selected,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        if (tab == AppTab.HOME && selected && onTabDoubleTapped != null) {
-                            if (pendingHomeTapJob?.isActive == true) {
-                                pendingHomeTapJob?.cancel()
-                                pendingHomeTapJob = null
-                                onTabDoubleTapped(tab)
-                            } else {
-                                pendingHomeTapJob = coroutineScope.launch {
-                                    delay(doubleTapTimeoutMillis)
-                                    pendingHomeTapJob = null
-                                    onTabSelected(tab)
-                                }
-                            }
-                        } else {
+    ShortNavigationBar(
+        modifier = modifier,
+        containerColor = navigationBarColor,
+        arrangement = arrangement
+    ) {
+        AppTab.entries.forEach { tab ->
+            val selected = currentTab == tab
+            ShortNavigationBarItem(
+                selected = selected,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    if (tab == AppTab.HOME && selected && onTabDoubleTapped != null) {
+                        if (pendingHomeTapJob?.isActive == true) {
                             pendingHomeTapJob?.cancel()
                             pendingHomeTapJob = null
-                            onTabSelected(tab)
+                            onTabDoubleTapped(tab)
+                        } else {
+                            pendingHomeTapJob = coroutineScope.launch {
+                                delay(doubleTapTimeoutMillis)
+                                pendingHomeTapJob = null
+                                onTabSelected(tab)
+                            }
                         }
-                    },
-                    iconPosition = iconPosition,
-                    icon = {
-                        NavigationTabIcon(
-                            tab = tab,
-                            selected = selected,
-                            hasActiveSnippetFilter = hasActiveSnippetFilter,
-                            isSearchActive = isSearchActive
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = tab.label,
-                            fontFamily = LocalAppFontFamily.current,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    } else {
+                        pendingHomeTapJob?.cancel()
+                        pendingHomeTapJob = null
+                        onTabSelected(tab)
                     }
-                )
-            }
+                },
+                iconPosition = iconPosition,
+                icon = {
+                    NavigationTabIcon(
+                        tab = tab,
+                        selected = selected,
+                        hasActiveSnippetFilter = hasActiveSnippetFilter,
+                        isSearchActive = isSearchActive
+                    )
+                },
+                label = {
+                    Text(
+                        text = tab.label,
+                        fontFamily = LocalAppFontFamily.current,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            )
         }
     }
 }
