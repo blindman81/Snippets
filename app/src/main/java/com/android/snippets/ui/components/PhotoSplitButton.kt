@@ -47,7 +47,7 @@ fun PhotoSplitButton(
     onShare: () -> Unit,
     onToggleFavorite: () -> Unit,
     onEditPhoto: () -> Unit,
-    onSnippets: () -> Unit,
+    onChangePhoto: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -131,7 +131,7 @@ fun PhotoSplitButton(
             onShare = onShare,
             onToggleFavorite = onToggleFavorite,
             onEditPhoto = onEditPhoto,
-            onSnippets = onSnippets,
+            onChangePhoto = onChangePhoto,
             onDelete = onDelete
         )
     }
