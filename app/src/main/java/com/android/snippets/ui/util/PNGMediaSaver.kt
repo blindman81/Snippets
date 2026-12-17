@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.DrawableCompat
-import androidx.exifinterface.media.ExifInterface
 import androidx.graphics.shapes.toPath
 import coil3.imageLoader
 import coil3.request.CachePolicy
@@ -98,23 +97,12 @@ object PNGMediaSaver {
                 ?: return@withContext false
 
             val fileName = "Static_Shot_${System.currentTimeMillis()}.png"
-            val coords = try {
-                LocationUtils.extractCoordinates(context, photo)
-            } catch (_: Exception) {
-                null
-            }
             val contentValues = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Snippets")
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-                if (coords != null) {
-                    @Suppress("DEPRECATION")
-                    put(MediaStore.Images.ImageColumns.LATITUDE, coords.first)
-                    @Suppress("DEPRECATION")
-                    put(MediaStore.Images.ImageColumns.LONGITUDE, coords.second)
                 }
             }
 
@@ -128,18 +116,6 @@ object PNGMediaSaver {
             val outputStream: OutputStream? = resolver.openOutputStream(imageUri)
             outputStream?.use {
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
-
-            try {
-                if (coords != null) {
-                    resolver.openFileDescriptor(imageUri, "rw")?.use { pfd ->
-                        val exif = ExifInterface(pfd.fileDescriptor)
-                        exif.setLatLong(coords.first, coords.second)
-                        exif.saveAttributes()
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -174,17 +150,6 @@ object PNGMediaSaver {
             val file = File(cachePath, "share_static_shot_$safeId.png")
             FileOutputStream(file).use { stream ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-            }
-
-            try {
-                val coords = LocationUtils.extractCoordinates(context, photo)
-                if (coords != null) {
-                    val exif = ExifInterface(file.absolutePath)
-                    exif.setLatLong(coords.first, coords.second)
-                    exif.saveAttributes()
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
             }
 
             bitmap.recycle()
@@ -297,9 +262,9 @@ object PNGMediaSaver {
         // 3. Draw Header: Label & Photo Name (Left) | Calendar & Date/Time (Center) | Location (Right)
         val is24Hour = DateFormat.is24HourFormat(context)
         val timeFormat = if (is24Hour) "HH:mm" else "h:mm a"
-        val datePattern = if (showTime) "EEE, d MMM • $timeFormat" else "EEE, d MMM"
+        val datePattern = if (showTime) "EEE, d MMM, $timeFormat" else "EEE, d MMM"
         val dateString = SimpleDateFormat(datePattern, Locale.getDefault()).format(Date(photo.date)).uppercase()
-        val locationText = overrideLocationText ?: LocationUtils.getLocationFromExif(context, photo) ?: photo.locationName
+        val locationText = overrideLocationText ?: photo.locationName?.trim()?.takeIf { it.isNotBlank() }
         val photoName = photo.name?.takeIf { it.isNotBlank() }
 
         val hasRating = photo.rating > 0
@@ -311,9 +276,10 @@ object PNGMediaSaver {
             val starLeft = (width - starSize) / 2f
             val starTop = 42f
 
+            val starRes = if (photo.rating >= 4) R.drawable.ic_star_filled else R.drawable.ic_star_half
             val starDrawable = ResourcesCompat.getDrawable(
                 context.resources,
-                R.drawable.ic_star_rating,
+                starRes,
                 null
             )
             if (starDrawable != null) {
@@ -326,16 +292,6 @@ object PNGMediaSaver {
                 val tinted = starDrawable.mutate()
                 DrawableCompat.setTint(tinted, surfaceColor)
                 tinted.draw(canvas)
-
-                val ratingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = onSurfaceColor
-                    textSize = 10f * scaleFactor
-                    textAlign = Paint.Align.CENTER
-                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                }
-                val textX = starLeft + starSize / 2f
-                val textY = starTop + starSize / 2f + (ratingPaint.textSize / 3f)
-                canvas.drawText(photo.rating.toString(), textX, textY, ratingPaint)
             }
         }
 
