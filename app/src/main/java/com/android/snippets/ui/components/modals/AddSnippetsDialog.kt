@@ -93,7 +93,7 @@ fun AddSnippetsDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                CharacterLimitedOutlinedTextField(
+                CharacterLimitedTextField(
                     state = textState,
                     label = "Snippet",
                     maxLength = 15,
@@ -164,7 +164,7 @@ fun AddSnippetsDialog(
 }
 
 /**
- * Shared single-line Material 3 [OutlinedTextField] with a [maxLength] limit, clear button,
+ * Shared single-line Material 3 [OutlinedTextField] with a [maxLength] limit
  * and supporting-text character counter.
  */
 @Composable
@@ -175,26 +175,72 @@ internal fun CharacterLimitedOutlinedTextField(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedTextField(
+    CharacterLimitedTextField(
         state = state,
-        inputTransformation = InputTransformation.maxLength(maxLength),
-        textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current),
-        label = { Text(label, fontFamily = LocalAppFontFamily.current) },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        supportingText = {
-            Text(
-                text = "${state.text.length}/$maxLength",
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.End,
-                color = if (state.text.length >= maxLength) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        onKeyboardAction = { onSubmit() },
-        modifier = Modifier.fillMaxWidth().then(modifier)
+        label = label,
+        maxLength = maxLength,
+        onSubmit = onSubmit,
+        outlined = true,
+        modifier = modifier
     )
+}
+
+/**
+ * Shared single-line Material 3 text field (filled [TextField] by default, or [OutlinedTextField]
+ * when [outlined] is true) with a [maxLength] limit and supporting-text character counter.
+ */
+@Composable
+internal fun CharacterLimitedTextField(
+    state: androidx.compose.foundation.text.input.TextFieldState,
+    label: String,
+    maxLength: Int = 15,
+    onSubmit: () -> Unit,
+    outlined: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val inputTransformation = InputTransformation.maxLength(maxLength)
+    val textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current)
+    val labelContent: @Composable TextFieldLabelScope.() -> Unit = {
+        Text(label, fontFamily = LocalAppFontFamily.current)
+    }
+    val supportingContent: @Composable () -> Unit = {
+        Text(
+            text = "${state.text.length}/$maxLength",
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.End,
+            color = if (state.text.length >= maxLength) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
+    }
+    val keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
+    val fieldModifier = Modifier.fillMaxWidth().then(modifier)
+
+    if (outlined) {
+        OutlinedTextField(
+            state = state,
+            inputTransformation = inputTransformation,
+            textStyle = textStyle,
+            label = labelContent,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            supportingText = supportingContent,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = { onSubmit() },
+            modifier = fieldModifier
+        )
+    } else {
+        TextField(
+            state = state,
+            inputTransformation = inputTransformation,
+            textStyle = textStyle,
+            label = labelContent,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            supportingText = supportingContent,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = { onSubmit() },
+            modifier = fieldModifier
+        )
+    }
 }
