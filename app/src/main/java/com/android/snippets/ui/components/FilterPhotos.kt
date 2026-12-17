@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.snippets.R
+import com.ln.android.snippets.R
 import com.android.snippets.logic.PhotoSearchHelper
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
