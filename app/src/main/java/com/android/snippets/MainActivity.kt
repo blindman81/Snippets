@@ -23,7 +23,6 @@ import com.android.snippets.ui.theme.SnippetsTheme
 import com.android.snippets.ui.theme.configurePredictiveBackTransition
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.android.snippets.viewmodel.SettingsViewModel
-import com.android.snippets.viewmodel.ShotsViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,30 +38,11 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: SnippetsViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
-    private val shotsViewModel: ShotsViewModel by viewModels()
-    private var pendingNotificationPhotoId by mutableStateOf<String?>(null)
-    private var pendingNotificationToken by mutableStateOf(0L)
     private var pendingSharedImageUri by mutableStateOf<android.net.Uri?>(null)
     private var pendingSharedImageUris by mutableStateOf<List<android.net.Uri>>(emptyList())
-    private var pendingSharedText by mutableStateOf<String?>(null)
     private var pendingSharedLocationName by mutableStateOf<String?>(null)
     private var pendingShareToken by mutableStateOf(0L)
     private var pendingHistoryIntentToken by mutableStateOf(0L)
-
-    private fun extractUrlOnly(text: String?): String? {
-        if (text.isNullOrBlank()) return null
-        val urlRegex = """(https?://[^\s]+)""".toRegex()
-        return urlRegex.find(text)?.value
-    }
-
-    private fun handleNotificationIntent(intent: android.content.Intent?) {
-        if (intent?.getBooleanExtra("open_shot", false) == true) {
-            pendingNotificationPhotoId = intent.getStringExtra("photo_id")
-            pendingNotificationToken = System.currentTimeMillis()
-            intent.removeExtra("open_shot")
-            intent.removeExtra("photo_id")
-        }
-    }
 
     private fun handleTileIntent(intent: android.content.Intent?) {
         if (intent?.getBooleanExtra(com.android.snippets.service.AddPhotoTileService.EXTRA_OPEN_ADD_PHOTO, false) == true ||
@@ -102,13 +82,15 @@ class MainActivity : ComponentActivity() {
             val rawText = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
                 ?: intent.getStringExtra(android.content.Intent.EXTRA_SUBJECT)
                 ?: intent.getCharSequenceExtra(android.content.Intent.EXTRA_TEXT)?.toString()
-            val extractedUrl = extractUrlOnly(rawText)
-            val extractedPlace = com.android.snippets.ui.util.LocationUtils.extractPlaceNameFromLink(rawText, this)
+            val sharedLocationName = rawText?.trim()?.takeIf {
+                it.isNotBlank() &&
+                    !it.startsWith("http://", ignoreCase = true) &&
+                    !it.startsWith("https://", ignoreCase = true)
+            }
             if (uris.isNotEmpty()) {
                 pendingSharedImageUris = uris
                 pendingSharedImageUri = uris.firstOrNull()
-                pendingSharedText = extractedUrl ?: rawText
-                pendingSharedLocationName = extractedPlace
+                pendingSharedLocationName = sharedLocationName
                 pendingShareToken = System.currentTimeMillis()
             }
             intent.action = null
@@ -211,7 +193,6 @@ class MainActivity : ComponentActivity() {
         }
 
         if (savedInstanceState == null) {
-            handleNotificationIntent(intent)
             handleTileIntent(intent)
             handleShareIntent(intent)
             handleHistoryIntent(intent)
@@ -236,31 +217,9 @@ class MainActivity : ComponentActivity() {
                 ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-                            val photos = uiState.photos
-                            val targetPhotoId = pendingNotificationPhotoId
-                            val notificationToken = pendingNotificationToken
-                            androidx.compose.runtime.LaunchedEffect(notificationToken, uiState.isInitialLoading, photos) {
-                                if (!uiState.isInitialLoading && notificationToken != 0L && photos.isNotEmpty()) {
-                                    val intent = android.content.Intent(this@MainActivity, com.android.snippets.ui.ShotActivity::class.java).apply {
-                                        if (targetPhotoId != null) {
-                                            putExtra("photo_id", targetPhotoId)
-                                        } else if (shotsViewModel.photos.isNotEmpty()) {
-                                            putExtra("shot_index", 0)
-                                        } else {
-                                            photos.firstOrNull()?.let { putExtra("photo_id", it.id) }
-                                        }
-                                    }
-                                    startActivity(intent)
-                                    
-                                    pendingNotificationToken = 0L
-                                    pendingNotificationPhotoId = null
-                                }
-                            }
-
                             val shareToken = pendingShareToken
                             val sharedUri = pendingSharedImageUri
                             val sharedUris = pendingSharedImageUris
-                            val sharedLink = pendingSharedText
                             val sharedName = pendingSharedLocationName
                             androidx.compose.runtime.LaunchedEffect(shareToken, uiState.isInitialLoading) {
                                 if (!uiState.isInitialLoading && shareToken != 0L) {
@@ -270,14 +229,13 @@ class MainActivity : ComponentActivity() {
                                         else -> emptyList()
                                     }
                                     if (urisToProcess.isNotEmpty()) {
-                                        viewModel.addPhotosToHome(urisToProcess, locationLink = sharedLink, locationName = sharedName)
+                                        viewModel.addPhotosToHome(urisToProcess, locationName = sharedName)
                                         viewModel.homeCurrentTab = "Box"
                                     }
                                     
                                     pendingShareToken = 0L
                                     pendingSharedImageUri = null
                                     pendingSharedImageUris = emptyList()
-                                    pendingSharedText = null
                                     pendingSharedLocationName = null
                                 }
                             }
@@ -300,7 +258,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleNotificationIntent(intent)
         handleTileIntent(intent)
         handleShareIntent(intent)
         handleHistoryIntent(intent)
