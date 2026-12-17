@@ -228,7 +228,8 @@ fun PhotoFilterChips(
     listState: LazyListState,
     topPadding: Dp = 0.dp,
     bottomPadding: Dp = 0.dp,
-    leadingIcon: @Composable (() -> Unit)? = null,
+    leadingIcon: (@Composable (String) -> Unit)? = null,
+    showLabelText: Boolean = true,
     onChipClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -274,15 +275,19 @@ fun PhotoFilterChips(
                                 onChipClick(item)
                             },
                             label = {
-                                Text(
-                                    text = item,
-                                    style = chipTextStyle,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
+                                if (showLabelText) {
+                                    Text(
+                                        text = item,
+                                        style = chipTextStyle,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                } else {
+                                    leadingIcon?.invoke(item)
+                                }
                             },
                             shapes = FilterChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
-                            leadingIcon = leadingIcon
+                            leadingIcon = if (showLabelText) leadingIcon?.let { icon -> { icon(item) } } else null
                         )
                     }
                 }
