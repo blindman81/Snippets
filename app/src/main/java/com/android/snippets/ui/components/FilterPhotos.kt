@@ -7,7 +7,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -16,10 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.ln.android.snippets.R
+import com.android.snippets.R
 import com.android.snippets.logic.PhotoSearchHelper
 import com.android.snippets.model.Photo
-import com.android.snippets.ui.util.LocationUtils
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -50,8 +49,7 @@ data class FilterPhotosData(
 fun rememberFilterPhotosData(
     photos: List<Photo>,
     activeCategory: String,
-    boxIcons: Map<String, String>,
-    locationNameMap: Map<String, String>
+    boxIcons: Map<String, String>
 ): FilterPhotosData {
     val photosInBox = remember(photos, activeCategory, boxIcons) {
         PhotoSearchHelper.filterPhotosByTab(photos, activeCategory, boxIcons)
@@ -61,18 +59,10 @@ fun rememberFilterPhotosData(
             .filter { rating -> photosInBox.any { it.rating == rating } }
             .map { rating -> if (rating == 1) "1 Star" else "$rating Stars" }
     }
-    val locationChips = remember(photosInBox, locationNameMap) {
+    val locationChips = remember(photosInBox) {
         repeatedChips(
             photosInBox.asSequence().mapNotNull { photo ->
-                val raw = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
-                    ?: photo.locationLink?.let { locationNameMap[it]?.trim()?.takeIf { name -> name.isNotBlank() } }
-                    ?: photo.locationLink?.let { LocationUtils.extractPlaceNameFromLink(it)?.trim()?.takeIf { name -> name.isNotBlank() } }
-                    ?: photo.locationLink?.trim()?.takeIf {
-                        !it.startsWith("http://", ignoreCase = true) &&
-                            !it.startsWith("https://", ignoreCase = true) &&
-                            it.isNotBlank()
-                    }
-                raw?.let { LocationUtils.cleanLocationName(it).trim().takeIf { name -> name.isNotBlank() } }
+                photo.locationName?.trim()?.takeIf { it.isNotBlank() }
             }
         )
     }
@@ -151,7 +141,7 @@ fun FilterPhotosPager(
                     bottomPadding = bottomPadding,
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_star_rating),
+                            imageVector = Icons.Filled.Star,
                             contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
@@ -167,7 +157,7 @@ fun FilterPhotosPager(
                     bottomPadding = bottomPadding,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Filled.LocationOn,
+                            painter = painterResource(R.drawable.ic_location_on_filled),
                             contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
