@@ -51,7 +51,6 @@ private sealed interface SnippetListEntry {
 @Composable
 fun FilterSnippetContent(   
     viewModel: SnippetsViewModel,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     showDisplay: Boolean = false,
     showSort: Boolean = true,
