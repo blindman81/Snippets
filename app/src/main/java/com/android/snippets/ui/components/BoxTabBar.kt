@@ -1,7 +1,6 @@
 package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.OverscrollFactory
@@ -17,7 +16,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
@@ -78,13 +76,6 @@ fun BoxTabBar(
     val boxIcon = ImageVector.vectorResource(R.drawable.ic_box)
     val boxFilledIcon = ImageVector.vectorResource(R.drawable.ic_box_filled)
 
-    val baseMotionScheme = MaterialTheme.motionScheme
-    val tabIndicatorMotionScheme = remember(baseMotionScheme) {
-        object : MotionScheme by baseMotionScheme {
-            override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
-                baseMotionScheme.fastSpatialSpec()
-        }
-    }
     val tabOverscrollEffect = rememberSpringHorizontalOverscrollEffect(tabRowScrollState)
     val tabOverscrollFactory = remember(tabOverscrollEffect) {
         SingleOverscrollFactory(tabOverscrollEffect)
@@ -100,8 +91,7 @@ fun BoxTabBar(
             }
     ) {
         CompositionLocalProvider(LocalOverscrollFactory provides tabOverscrollFactory) {
-            MaterialTheme(motionScheme = tabIndicatorMotionScheme) {
-                PrimaryScrollableTabRow(
+            PrimaryScrollableTabRow(
                 selectedTabIndex = selectedTabIndex,
                 modifier = Modifier.fillMaxWidth(),
                 scrollState = tabRowScrollState,
@@ -205,7 +195,6 @@ fun BoxTabBar(
                 }
             }
         }
-        }
     }
 }
 
@@ -231,12 +220,6 @@ fun resolveBoxTabIconOrEmoji(
             )
             if (resolved is String) resolved else if (isSelected) boxFilledIcon else boxIcon
         }
-        "Box 1", "Favorites" -> BoxManager.getBoxIcon(
-            box = "Box 1",
-            editingBoxEmoji = editingBoxEmoji,
-            editingEmojiPreview = editingEmojiPreview,
-            boxIcons = boxIcons
-        )
         else -> BoxManager.getBoxIcon(
             box = tabName,
             editingBoxEmoji = editingBoxEmoji,
