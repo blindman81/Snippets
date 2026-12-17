@@ -82,14 +82,6 @@ class ReorderBoxesViewModel @Inject constructor(
                     } else {
                         emptyMap()
                     }
-                    val cleanBox1Icon = prefs.box1Icon.trim().takeIf {
-                        it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' }
-                    }
-                    boxIcons = if (cleanBox1Icon != null) {
-                        boxIcons + ("Box 1" to cleanBox1Icon) + ("Favorites" to cleanBox1Icon)
-                    } else {
-                        boxIcons - "Box 1" - "Favorites"
-                    }
                 }
             }
         }
@@ -105,8 +97,7 @@ class ReorderBoxesViewModel @Inject constructor(
                     val match = Regex("^Box (\\d+)$", RegexOption.IGNORE_CASE).find(entity.name)
                     val boxNum = match?.groupValues?.get(1)?.toIntOrNull()
                     if (entity.name == "Favorites" || entity.name == "Box 1") {
-                        entity.icon?.takeIf { it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }
-                            ?.let { mappedIcons["Box 1"] = it; mappedIcons["Favorites"] = it }
+                        // Legacy Box 1 / Favorites entities are migrated by SnippetsViewModel
                     } else if (boxNum != null && boxNum >= 2) {
                         mappedNames.add(entity.name)
                         entity.icon?.takeIf { it.isNotBlank() && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }
@@ -120,12 +111,6 @@ class ReorderBoxesViewModel @Inject constructor(
                             mappedIcons[fallbackName] = icon
                         }
                     }
-                }
-
-                val preservedBox1Icon = (boxIcons["Box 1"] ?: boxIcons["Favorites"])?.takeIf { it.isNotBlank() }
-                if (preservedBox1Icon != null && !mappedIcons.containsKey("Box 1")) {
-                    mappedIcons["Box 1"] = preservedBox1Icon
-                    mappedIcons["Favorites"] = preservedBox1Icon
                 }
 
                 userBoxes = mappedNames
