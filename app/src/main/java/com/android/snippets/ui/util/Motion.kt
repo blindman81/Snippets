@@ -4,8 +4,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -103,14 +101,14 @@ object Motion {
     fun horizontalChipExpandEnter(expandFrom: Alignment.Horizontal = Alignment.Start): EnterTransition =
         expandHorizontally(
             expandFrom = expandFrom,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
         ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
 
     @Composable
     fun horizontalChipShrinkExit(shrinkTowards: Alignment.Horizontal = Alignment.Start): ExitTransition =
         shrinkHorizontally(
             shrinkTowards = shrinkTowards,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
         ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
 }
 
@@ -321,12 +319,7 @@ private fun rememberSpringOverscrollEffect(
     canScrollForward: () -> Boolean,
     maxOverscroll: Dp,
     maxStretchScale: Float,
-    animationSpec: FiniteAnimationSpec<Float> = remember {
-        spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        )
-    }
+    animationSpec: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.defaultSpatialSpec()
 ): OverscrollEffect {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
