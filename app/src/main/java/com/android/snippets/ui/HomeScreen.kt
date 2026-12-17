@@ -2,6 +2,9 @@ package com.android.snippets.ui
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -75,7 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.components.BoxTabBar
 import com.android.snippets.ui.components.HomeModalsHost
-import com.android.snippets.ui.components.HomePhotoPager
+import com.android.snippets.ui.components.HomePager
 import com.android.snippets.ui.util.smoothScrollToItemSlow
 import com.android.snippets.viewmodel.SettingsViewModel
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -123,11 +126,21 @@ fun HomeScreen(
 
     var modalPhoto by remember { mutableStateOf<Photo?>(null) }
     var showAddModal by remember { mutableStateOf(false) }
-    var showSnippetsModal by remember { mutableStateOf(false) }
     var showDeleteModal by remember { mutableStateOf(false) }
     var showEditPhotoDialog by remember { mutableStateOf(false) }
+    var photoIdPendingChange by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val isAnyPopupActive = showAddModal || showSnippetsModal || showDeleteModal ||
+    val changePhotoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val targetPhotoId = photoIdPendingChange
+        photoIdPendingChange = null
+        if (uri != null && targetPhotoId != null) {
+            viewModel.replacePhotoImage(targetPhotoId, uri)
+        }
+    }
+
+    val isAnyPopupActive = showAddModal || showDeleteModal ||
             showEditPhotoDialog ||
             uiState.showBulkAddToBoxDialog || uiState.showBulkDeleteModal ||
             uiState.showCreateDialog
@@ -198,7 +211,6 @@ fun HomeScreen(
     }
 
     val normalizedHomeTab = when (uiState.homeCurrentTab) {
-        "Favorites" -> "Box 1"
         "Home" -> "Box"
         else -> uiState.homeCurrentTab
     }
@@ -237,12 +249,10 @@ fun HomeScreen(
     LaunchedEffect(currentTab) {
         val editingBox = viewModel.editingBoxEmoji
         val normalizedEditingBox = when (editingBox) {
-            "Favorites" -> "Box 1"
             "Home" -> "Box"
             else -> editingBox
         }
         val normalizedCurrentTab = when (currentTab) {
-            "Favorites" -> "Box 1"
             "Home" -> "Box"
             else -> currentTab
         }
@@ -273,7 +283,6 @@ fun HomeScreen(
 
     LaunchedEffect(viewModel.homeCurrentTab, pageTabs) {
         val targetTab = when (viewModel.homeCurrentTab) {
-            "Favorites" -> "Box 1"
             "Home" -> "Box"
             else -> viewModel.homeCurrentTab
         }
@@ -499,7 +508,7 @@ fun HomeScreen(
                 val activeTabTarget = optimisticTabTarget ?: (pageTabs.getOrNull(selectionPage) ?: "Box")
 
                 // 1. Photo Feed Pager
-                HomePhotoPager(
+                HomePager(
                     pagerState = pagerState,
                     pageTabs = pageTabs,
                     flatPhotosRaw = flatPhotosRaw,
@@ -509,9 +518,6 @@ fun HomeScreen(
                     listStates = listStates,
                     topGridPadding = topGridPadding,
                     bottomGridPadding = bottomGridPadding,
-                    statusBarTop = statusBarTop,
-                    showAddModal = showAddModal,
-                    modalPhotoId = modalPhoto?.id,
                     onPhotoClick = { photo ->
                         if (uiState.isSelectionMode) {
                             viewModel.toggleSelection(photo.id, tab = currentTab)
@@ -544,9 +550,11 @@ fun HomeScreen(
                         modalPhoto = photo
                         showEditPhotoDialog = true
                     },
-                    onViewSnippets = { photo ->
-                        modalPhoto = photo
-                        showSnippetsModal = true
+                    onChangePhoto = { photo ->
+                        photoIdPendingChange = photo.id
+                        changePhotoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
                     },
                     onDeletePhoto = { photo ->
                         modalPhoto = photo
@@ -612,11 +620,6 @@ fun HomeScreen(
                     showAddModal = showAddModal,
                     onCloseAddModal = {
                         showAddModal = false
-                        modalPhoto = null
-                    },
-                    showSnippetsModal = showSnippetsModal,
-                    onCloseSnippetsModal = {
-                        showSnippetsModal = false
                         modalPhoto = null
                     },
                     showDeleteModal = showDeleteModal,
