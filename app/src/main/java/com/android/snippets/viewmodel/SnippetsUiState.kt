@@ -52,6 +52,7 @@ data class SnippetsUiState(
     val hasRequestedTileService: Boolean = false,
     val pendingAddPhotoIntentToken: Long = 0L,
     val pendingSearchIntentToken: Long = 0L,
+    val pendingScrollToPhotoId: String? = null,
     val allUniqueLocations: List<String> = emptyList(),
     val allUniqueSnippets: List<String> = emptyList(),
     val profileName: String = "",
