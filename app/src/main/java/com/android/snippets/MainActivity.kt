@@ -130,7 +130,8 @@ class MainActivity : ComponentActivity() {
     private fun handleOpenPhotoIntent(intent: android.content.Intent?) {
         val photoId = intent?.getStringExtra("open_photo_id")
         if (!photoId.isNullOrBlank()) {
-            viewModel.openDetail(photoId)
+            viewModel.homeCurrentTab = "Box"
+            viewModel.pendingScrollToPhotoId = photoId
             intent.removeExtra("open_photo_id")
         }
     }
