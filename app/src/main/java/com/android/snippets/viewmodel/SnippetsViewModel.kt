@@ -694,6 +694,8 @@ class SnippetsViewModel @Inject constructor(
     private val storageMutex = Mutex()
     @Volatile
     private var isInitialDataLoaded = false
+    @Volatile
+    private var isLoadingData = false
 
     private data class UiPrefsSlice(
         val collectionPhotoSortTypesJson: String,
@@ -980,7 +982,18 @@ class SnippetsViewModel @Inject constructor(
     }
 
     private fun loadAllData() {
+        if (isLoadingData) return
+        isLoadingData = true
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                loadAllDataInternal()
+            } finally {
+                isLoadingData = false
+            }
+        }
+    }
+
+    private suspend fun loadAllDataInternal() = kotlinx.coroutines.coroutineScope {
             try {
                 DatabasePreloader.preloadIfNecessary(getApplication(), photoRepository, collectionRepository)
             } catch (e: Exception) {
@@ -1082,10 +1095,10 @@ class SnippetsViewModel @Inject constructor(
                 val oldBox1CustomName = (decodedBoxNames["Box 1"] ?: decodedBoxNames["Favorites"])
                     ?.trim()
                     ?.takeIf { it.isNotBlank() }
-                val hasFavoritePhotos = workingPhotos.any {
-                    it.isFavorite || it.collections.contains("Box 1") || it.collections.contains("Favorites")
+                val hasLegacyBox1Collection = workingPhotos.any {
+                    it.collections.contains("Box 1") || it.collections.contains("Favorites")
                 }
-                val hasLegacyBox1 = hasFavoritePhotos ||
+                val hasLegacyBox1 = hasLegacyBox1Collection ||
                     legacyEntity != null ||
                     legacyBox1Icon.isNotBlank() ||
                     oldBox1CustomName != null
@@ -1152,7 +1165,7 @@ class SnippetsViewModel @Inject constructor(
                 val isFav = photo.isFavorite
 
                 if (migratedLegacyBox1Target != null &&
-                    (isFav || cols.contains("Box 1") || cols.contains("Favorites"))
+                    (cols.contains("Box 1") || cols.contains("Favorites"))
                 ) {
                     cols.remove("Favorites")
                     cols.remove("Box 1")
@@ -1294,7 +1307,6 @@ class SnippetsViewModel @Inject constructor(
             launch {
                 healAndResolvePhotosInBackground(app, processedPhotos)
             }
-        }
     }
 
     private suspend fun healAndResolvePhotosInBackground(app: Application, basePhotos: List<Photo>) {
