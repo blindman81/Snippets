@@ -156,6 +156,25 @@ fun SnippetsApp(
         }
     }
 
+    LaunchedEffect(uiState.activePhotoId) {
+        if (uiState.activePhotoId != null && currentAppTab != AppTab.HOME && currentAppTab != AppTab.SEARCH) {
+            skipNextTabTransition = true
+            currentAppTab = AppTab.HOME
+        }
+    }
+
+    LaunchedEffect(uiState.pendingScrollToPhotoId) {
+        val targetId = uiState.pendingScrollToPhotoId
+        if (!targetId.isNullOrBlank()) {
+            if (currentAppTab != AppTab.HOME) {
+                skipNextTabTransition = true
+                currentAppTab = AppTab.HOME
+            }
+            pendingScrollToPhotoId = targetId
+            viewModel.pendingScrollToPhotoId = null
+        }
+    }
+
     LaunchedEffect(currentAppTab) {
         skipNextTabTransition = false
         if (currentAppTab != AppTab.HOME) {
