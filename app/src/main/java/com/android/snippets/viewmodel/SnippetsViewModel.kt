@@ -691,6 +691,10 @@ class SnippetsViewModel @Inject constructor(
         get() = _uiState.value.pendingSearchIntentToken
         set(value) { _uiState.update { it.copy(pendingSearchIntentToken = value) } }
 
+    var pendingScrollToPhotoId: String?
+        get() = _uiState.value.pendingScrollToPhotoId
+        set(value) { _uiState.update { it.copy(pendingScrollToPhotoId = value) } }
+
     private val storageMutex = Mutex()
     @Volatile
     private var isInitialDataLoaded = false
