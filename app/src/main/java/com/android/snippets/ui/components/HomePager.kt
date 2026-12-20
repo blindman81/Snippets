@@ -124,8 +124,12 @@ fun HomePager(
             val pageListState = listStates[tabForPage] ?: listStates.getOrPut(tabForPage) { LazyStaggeredGridState() }
             val gridOverscrollEffect = rememberSpringVerticalOverscrollEffect(pageListState)
 
-            LaunchedEffect(viewModel.selectedFilterSnippets, uiState.searchQuery) {
-                pageListState.scrollToItem(0)
+            var previousFilterSnippets by remember(tabForPage) { mutableStateOf(uiState.selectedFilterSnippets) }
+            LaunchedEffect(uiState.selectedFilterSnippets) {
+                if (uiState.selectedFilterSnippets != previousFilterSnippets) {
+                    previousFilterSnippets = uiState.selectedFilterSnippets
+                    pageListState.scrollToItem(0)
+                }
             }
 
             val isDark = LocalIsDarkTheme.current
