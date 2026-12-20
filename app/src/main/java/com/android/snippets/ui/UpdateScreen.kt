@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,7 +27,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -61,7 +58,6 @@ fun UpdateScreen() {
     val haptic = LocalHapticFeedback.current
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val scrollState = rememberScrollState()
     val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
 
@@ -93,9 +89,7 @@ fun UpdateScreen() {
     }
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -107,8 +101,7 @@ fun UpdateScreen() {
                     },
                     subtitle = if (isUpdateAvailable) "New update" else null,
                     onNavigationClick = onNavigateBack,
-                    scrollBehavior = scrollBehavior,
-                    scrollableState = scrollState,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     actions = {
                         if (isUpdateAvailable) {
                             Icon(
@@ -159,7 +152,7 @@ fun UpdateScreen() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                        .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedButton(
@@ -229,7 +222,7 @@ fun UpdateScreen() {
                     .padding(
                         PaddingValues(
                             top = innerPadding.calculateTopPadding() + 8.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                            bottom = innerPadding.calculateBottomPadding(),
                             start = 16.dp,
                             end = 16.dp
                         )
@@ -237,13 +230,13 @@ fun UpdateScreen() {
             ) {
                 SectionHeader(
                     title = "Changelog",
-                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
                 )
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 262.dp)
+                        .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
                         .verticalScroll(scrollState, overscrollEffect = overscrollEffect),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
