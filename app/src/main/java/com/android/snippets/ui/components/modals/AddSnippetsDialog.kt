@@ -240,6 +240,11 @@ internal fun CharacterLimitedTextField(
             supportingText = supportingContent,
             keyboardOptions = keyboardOptions,
             onKeyboardAction = { onSubmit() },
+            shape = TextFieldDefaults.roundedShape,
+            colors = TextFieldDefaults.tonalColors().copy(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+            ),
             modifier = fieldModifier
         )
     }
