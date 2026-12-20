@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ContactMail
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -78,23 +79,27 @@ fun AboutScreen() {
     }
 
     val aboutItems = remember(context, currentVersionName, isUpdateAvailable) {
-        val updateTrailingContent: (@Composable () -> Unit)? = if (isUpdateAvailable) {
-            {
+        val updateTrailingContent: @Composable () -> Unit = {
+            if (isUpdateAvailable) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_release_alert_filled),
                     contentDescription = "Update available",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
             }
-        } else {
-            null
         }
 
         listOf(
             AboutItemData(
-                label = "Snippets",
-                subtext = currentVersionName.ifBlank { null },
+                label = if (currentVersionName.isNotBlank()) "Snippets $currentVersionName" else "Snippets",
                 trailingContent = updateTrailingContent,
                 onClick = { context.startActivity(Intent(context, UpdateActivity::class.java)) }
             ),
