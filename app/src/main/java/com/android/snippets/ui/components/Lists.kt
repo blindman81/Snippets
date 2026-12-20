@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.snippets.ui.theme.LocalAppFontFamily
@@ -269,7 +270,8 @@ fun ExpressiveSegmentedListItem(
 fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary,
+    startPadding: Dp = 8.dp
 ) {
     Text(
         text = title,
@@ -280,6 +282,6 @@ fun SectionHeader(
         color = color,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 8.dp)
+            .padding(start = startPadding)
     )
 }
