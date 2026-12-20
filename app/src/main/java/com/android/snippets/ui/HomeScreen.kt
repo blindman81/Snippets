@@ -361,7 +361,7 @@ fun HomeScreen(
                     gridState.smoothScrollToItemSlow(
                         targetIndex = targetIndex,
                         targetOffsetPx = 24,
-                        durationMillis = 600,
+                        durationMillis = 1200,
                         onlyIfOutOfView = false
                     )
                 }
