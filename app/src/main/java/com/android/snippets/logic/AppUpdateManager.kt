@@ -390,16 +390,19 @@ object AppUpdateManager {
     }
 
     internal fun parseChangelog(body: String): List<String> {
+        val ignoredHeadings = setOf("fixed", "new", "rework", "reworks", "removed")
         return body
             .lineSequence()
             .map { line ->
                 line.trim()
+                    .replace(Regex("^#+\\s*"), "")
                     .removePrefix("- ")
                     .removePrefix("* ")
                     .removePrefix("• ")
+                    .replace("**", "")
                     .trim()
             }
-            .filter { it.isNotBlank() }
+            .filter { it.isNotBlank() && it.lowercase() !in ignoredHeadings }
             .toList()
     }
 
