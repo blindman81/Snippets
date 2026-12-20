@@ -1,7 +1,6 @@
 package com.android.snippets.data.repository
 
 import com.android.snippets.data.PhotoDao
-import com.android.snippets.data.PhotoEntity
 import com.android.snippets.data.toEntity
 import com.android.snippets.data.toPhoto
 import com.android.snippets.model.Photo
