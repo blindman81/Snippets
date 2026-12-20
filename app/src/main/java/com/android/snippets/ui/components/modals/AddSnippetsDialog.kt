@@ -97,6 +97,12 @@ fun AddSnippetsDialog(
                     state = textState,
                     label = "Snippet",
                     maxLength = 15,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.TextSnippet,
+                            contentDescription = null
+                        )
+                    },
                     onSubmit = {
                         val trimmed = textState.text.toString().trim()
                         if (trimmed.isNotBlank()) {
@@ -164,30 +170,8 @@ fun AddSnippetsDialog(
 }
 
 /**
- * Shared single-line Material 3 [OutlinedTextField] with a [maxLength] limit
+ * Shared single-line Material 3 expressive filled [TextField] with a [maxLength] limit
  * and supporting-text character counter.
- */
-@Composable
-internal fun CharacterLimitedOutlinedTextField(
-    state: androidx.compose.foundation.text.input.TextFieldState,
-    label: String,
-    maxLength: Int = 15,
-    onSubmit: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    CharacterLimitedTextField(
-        state = state,
-        label = label,
-        maxLength = maxLength,
-        onSubmit = onSubmit,
-        outlined = true,
-        modifier = modifier
-    )
-}
-
-/**
- * Shared single-line Material 3 text field (filled [TextField] by default, or [OutlinedTextField]
- * when [outlined] is true) with a [maxLength] limit and supporting-text character counter.
  */
 @Composable
 internal fun CharacterLimitedTextField(
@@ -195,7 +179,8 @@ internal fun CharacterLimitedTextField(
     label: String,
     maxLength: Int = 15,
     onSubmit: () -> Unit,
-    outlined: Boolean = false,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val inputTransformation = InputTransformation.maxLength(maxLength)
@@ -218,34 +203,22 @@ internal fun CharacterLimitedTextField(
     val keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
     val fieldModifier = Modifier.fillMaxWidth().then(modifier)
 
-    if (outlined) {
-        OutlinedTextField(
-            state = state,
-            inputTransformation = inputTransformation,
-            textStyle = textStyle,
-            label = labelContent,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            supportingText = supportingContent,
-            keyboardOptions = keyboardOptions,
-            onKeyboardAction = { onSubmit() },
-            modifier = fieldModifier
-        )
-    } else {
-        TextField(
-            state = state,
-            inputTransformation = inputTransformation,
-            textStyle = textStyle,
-            label = labelContent,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            supportingText = supportingContent,
-            keyboardOptions = keyboardOptions,
-            onKeyboardAction = { onSubmit() },
-            shape = TextFieldDefaults.roundedShape,
-            colors = TextFieldDefaults.tonalColors().copy(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
-            ),
-            modifier = fieldModifier
-        )
-    }
+    TextField(
+        state = state,
+        inputTransformation = inputTransformation,
+        textStyle = textStyle,
+        label = labelContent,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        supportingText = supportingContent,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = { onSubmit() },
+        shape = TextFieldDefaults.roundedShape,
+        colors = TextFieldDefaults.tonalColors().copy(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+        ),
+        modifier = fieldModifier
+    )
 }
