@@ -435,6 +435,7 @@ fun SnippetsApp(
                                 onNavigateToPhotoHome = { photo, tab ->
                                     viewModel.homeCurrentTab = tab
                                     pendingScrollToPhotoId = photo.id
+                                    skipNextTabTransition = true
                                     currentAppTab = AppTab.HOME
                                 }
                             )
