@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.theme.LocalAppFontFamily
+import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.ProfileViewModel
 import com.ln.android.snippets.R
@@ -118,6 +119,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                     .fillMaxWidth()
                     .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
                     .heightIn(min = maxHeight)
+                    .adaptiveContentWidth(maxWidth = 600.dp)
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
