@@ -17,12 +17,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.snippets.logic.AppUpdateManager
 import com.android.snippets.ui.components.*
 import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.android.snippets.ui.theme.LocalAppFontFamily
+import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
 
@@ -48,6 +52,11 @@ fun AboutScreen() {
     val scrollState = rememberScrollState()
     val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val updateState by AppUpdateManager.state.collectAsStateWithLifecycle()
+    val currentVersionName = remember(context) {
+        AppUpdateManager.getCurrentVersionName(context)
+    }
+    val isUpdateAvailable = updateState.isUpdateAvailable
 
     val onContactMailClick: () -> Unit = {
         val email = "lnsnippets2026@gmail.com"
@@ -68,8 +77,27 @@ fun AboutScreen() {
         }
     }
 
-    val aboutItems = remember(context) {
+    val aboutItems = remember(context, currentVersionName, isUpdateAvailable) {
+        val updateTrailingContent: (@Composable () -> Unit)? = if (isUpdateAvailable) {
+            {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_release_alert_filled),
+                    contentDescription = "Update available",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        } else {
+            null
+        }
+
         listOf(
+            AboutItemData(
+                label = "Snippets",
+                subtext = currentVersionName.ifBlank { null },
+                trailingContent = updateTrailingContent,
+                onClick = { context.startActivity(Intent(context, UpdateActivity::class.java)) }
+            ),
             AboutItemData(
                 label = "Lakshmi Narayana",
                 subtext = "UI and UX design ideas",
@@ -146,6 +174,7 @@ fun AboutScreen() {
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
+                            .adaptiveContentWidth()
                             .padding(
                                 top = innerPadding.calculateTopPadding(),
                                 bottom = innerPadding.calculateBottomPadding() + 24.dp,
