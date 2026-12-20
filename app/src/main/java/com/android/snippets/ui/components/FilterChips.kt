@@ -72,10 +72,7 @@ fun SnippetsChips(
     FilterSnippetContent(
         viewModel = viewModel,
         uiState = uiState,
-        showDisplay = true,
-        showSort = false,
         lazyListState = lazyListState,
-        selectedTabIndex = 0,
         topPadding = topPadding,
         bottomPadding = bottomPadding,
         onSnippetClick = onSnippetClick,
