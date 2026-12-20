@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="my_images" path="images/" />
     <cache-path name="my_videos" path="videos/" />
+    <cache-path name="my_updates" path="updates/" />
 </paths>
