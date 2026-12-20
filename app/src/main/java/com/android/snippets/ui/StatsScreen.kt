@@ -31,6 +31,7 @@ import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.StatsShareCard
+import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.StatsViewModel
 import kotlinx.coroutines.launch
@@ -133,6 +134,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
+                            .adaptiveContentWidth()
                             .padding(
                                 top = innerPadding.calculateTopPadding(),
                                 bottom = innerPadding.calculateBottomPadding() + 24.dp,
