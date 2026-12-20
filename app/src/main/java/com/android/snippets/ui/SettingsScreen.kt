@@ -1,5 +1,11 @@
 package com.android.snippets.ui
 
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -44,6 +50,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val isDynamicColorsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val isSystemHapticFeedbackEnabled = rememberSystemHapticFeedbackEnabled(context)
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
@@ -170,7 +178,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 label = "Dynamic colors",
                 checkedProvider = dynamicColorsCheckedProvider,
                 onCheckedChange = onDynamicColorsToggle,
-                labelMaxLines = 2
+                labelMaxLines = 2,
+                enabled = isDynamicColorsSupported
             )
             SettingsSwitchItem(
                 index = 1,
@@ -225,7 +234,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 label = "Haptic feedback",
                 checkedProvider = hapticFeedbackCheckedProvider,
                 onCheckedChange = onHapticFeedbackToggle,
-                labelMaxLines = 2
+                labelMaxLines = 2,
+                enabled = isSystemHapticFeedbackEnabled
             )
 
             // --- PHOTO CARD SECTION ---
@@ -464,6 +474,42 @@ private fun BackupActionsButtonGroup(
 }
 
 @Composable
+private fun rememberSystemHapticFeedbackEnabled(context: Context): Boolean {
+    fun readSystemHapticEnabled(): Boolean {
+        return try {
+            @Suppress("DEPRECATION")
+            Settings.System.getInt(
+                context.contentResolver,
+                Settings.System.HAPTIC_FEEDBACK_ENABLED,
+                1
+            ) != 0
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    var isEnabled by remember(context) { mutableStateOf(readSystemHapticEnabled()) }
+
+    DisposableEffect(context) {
+        @Suppress("DEPRECATION")
+        val uri = Settings.System.getUriFor(Settings.System.HAPTIC_FEEDBACK_ENABLED)
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                isEnabled = readSystemHapticEnabled()
+            }
+        }
+        val contentResolver = context.contentResolver
+        contentResolver.registerContentObserver(uri, false, observer)
+        isEnabled = readSystemHapticEnabled()
+        onDispose {
+            contentResolver.unregisterContentObserver(observer)
+        }
+    }
+
+    return isEnabled
+}
+
+@Composable
 private fun SettingsSwitchItem(
     index: Int,
     count: Int,
@@ -473,7 +519,8 @@ private fun SettingsSwitchItem(
     subtext: String? = null,
     labelMaxLines: Int = 1,
     subtextMaxLines: Int = 2,
-    labelContent: (@Composable () -> Unit)? = null
+    labelContent: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true
 ) {
     SettingsToggleItem(
         index = index,
@@ -484,11 +531,13 @@ private fun SettingsSwitchItem(
         subtext = subtext,
         labelMaxLines = labelMaxLines,
         subtextMaxLines = subtextMaxLines,
-        labelContent = labelContent
+        labelContent = labelContent,
+        enabled = enabled
     ) { checked, onToggle ->
         ExpressiveSwitch(
             checked = checked,
-            onCheckedChange = onToggle
+            onCheckedChange = onToggle,
+            enabled = enabled
         )
     }
 }
@@ -503,7 +552,8 @@ private fun SettingsCheckboxItem(
     subtext: String? = null,
     labelMaxLines: Int = 1,
     subtextMaxLines: Int = 2,
-    labelContent: (@Composable () -> Unit)? = null
+    labelContent: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true
 ) {
     val haptic = LocalHapticFeedback.current
     SettingsToggleItem(
@@ -516,7 +566,8 @@ private fun SettingsCheckboxItem(
         labelMaxLines = labelMaxLines,
         subtextMaxLines = subtextMaxLines,
         labelContent = labelContent,
-        placeControlAtStart = true
+        placeControlAtStart = true,
+        enabled = enabled
     ) { checked, onToggle ->
         val handleCheckedChange = remember(haptic, onToggle) {
             { nextChecked: Boolean ->
@@ -529,6 +580,7 @@ private fun SettingsCheckboxItem(
         Checkbox(
             checked = checked,
             onCheckedChange = handleCheckedChange,
+            enabled = enabled,
             modifier = Modifier.padding(end = 10.dp)
         )
     }
@@ -546,10 +598,15 @@ private fun SettingsToggleItem(
     subtextMaxLines: Int = 2,
     labelContent: (@Composable () -> Unit)? = null,
     placeControlAtStart: Boolean = false,
+    enabled: Boolean = true,
     trailingControl: @Composable (checked: Boolean, onCheckedChange: (Boolean) -> Unit) -> Unit
 ) {
-    val onRowClick = remember(checkedProvider, onCheckedChange) {
-        { onCheckedChange(!checkedProvider()) }
+    val onRowClick = remember(checkedProvider, onCheckedChange, enabled) {
+        {
+            if (enabled) {
+                onCheckedChange(!checkedProvider())
+            }
+        }
     }
     val controlSlot: @Composable () -> Unit = {
         trailingControl(checkedProvider(), onCheckedChange)
@@ -564,7 +621,8 @@ private fun SettingsToggleItem(
         subtextMaxLines = subtextMaxLines,
         leadingContent = if (placeControlAtStart) controlSlot else null,
         trailingContent = if (!placeControlAtStart) controlSlot else null,
-        onClick = onRowClick
+        onClick = onRowClick,
+        enabled = enabled
     )
 }
 
@@ -572,7 +630,8 @@ private fun SettingsToggleItem(
 private fun ExpressiveSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val haptic = LocalHapticFeedback.current
     val checkPainter = rememberVectorPainter(Icons.Rounded.Check)
@@ -589,6 +648,7 @@ private fun ExpressiveSwitch(
         checked = checked,
         onCheckedChange = handleCheckedChange,
         modifier = modifier,
+        enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedIconColor = MaterialTheme.colorScheme.primary
         ),
