@@ -68,7 +68,8 @@ fun ExpressiveSegmentedListItem(
     subtextMaxLines: Int = 2,
     labelFontWeight: FontWeight = FontWeight.SemiBold,
     subtextFontWeight: FontWeight? = null,
-    labelContent: (@Composable () -> Unit)? = null
+    labelContent: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true
 ) {
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -118,11 +119,11 @@ fun ExpressiveSegmentedListItem(
                 label = "segmented_list_icon_container_color"
             )
             val animatedIconColor by animateColorAsState(
-                targetValue = iconColor,
+                targetValue = if (enabled) iconColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "segmented_list_icon_color"
             )
-            val iconClickModifier = if (consumeIconClick || onIconClick != null) {
+            val iconClickModifier = if (enabled && (consumeIconClick || onIconClick != null)) {
                 Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -203,7 +204,11 @@ fun ExpressiveSegmentedListItem(
             }
             if (hasSubtext) {
                 val subtextColor by animateColorAsState(
-                    targetValue = if (selected) selectedContentColor.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    targetValue = when {
+                        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        selected -> selectedContentColor.copy(alpha = 0.85f)
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                     label = "segmented_list_subtext_color"
                 )
@@ -222,10 +227,12 @@ fun ExpressiveSegmentedListItem(
         }
     }
 
-    val onItemClick: () -> Unit = remember(haptic, onClick) {
+    val onItemClick: () -> Unit = remember(haptic, onClick, enabled) {
         {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onClick?.invoke()
+            if (enabled) {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                onClick?.invoke()
+            }
             Unit
         }
     }
@@ -233,6 +240,7 @@ fun ExpressiveSegmentedListItem(
     SegmentedListItem(
         selected = selected,
         onClick = onItemClick,
+        enabled = enabled,
         shapes = itemShapes,
         interactionSource = interactionSource,
         contentPadding = contentPadding,
@@ -246,6 +254,7 @@ fun ExpressiveSegmentedListItem(
             containerColor = containerColor,
             contentColor = MaterialTheme.colorScheme.onSurface,
             supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledContainerColor = containerColor,
             selectedContainerColor = selectedContainerColor,
             selectedContentColor = selectedContentColor,
             selectedSupportingContentColor = selectedContentColor
