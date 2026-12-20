@@ -118,15 +118,26 @@ fun HomeModalsHost(
     }
 
     namingBox?.let { box ->
-        val initialName = when (box) {
+        val customName = when (box) {
             "Box", "Home" -> viewModel.boxNames["Box"] ?: viewModel.boxNames["Home"]
             else -> viewModel.boxNames[box]
         }
+        val displayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(
+            box = box,
+            userBoxes = viewModel.userBoxes,
+            boxNames = viewModel.boxNames
+        )
+        val defaultName = com.android.snippets.logic.BoxManager.getBoxDisplayName(
+            box = box,
+            userBoxes = viewModel.userBoxes,
+            boxNames = emptyMap()
+        )
         NameBoxDialog(
-            initialName = initialName,
+            initialName = displayName,
             onDismiss = onDismissNameBox,
             onSave = { name ->
-                onConfirmNameBox(box, name)
+                val resolvedName = if (customName == null && name == defaultName) null else name
+                onConfirmNameBox(box, resolvedName)
             }
         )
     }
