@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -155,7 +156,6 @@ fun PhotoCard(
                     isExpanded = isExpanded,
                     userBoxes = userBoxes,
                     boxIcons = boxIcons,
-                    tab = tab,
                     expandLocationIcon = expandLocationIcon,
                     expandLabelIcon = expandLabelIcon,
                     expandCalendarIcon = expandCalendarIcon,
@@ -251,7 +251,6 @@ private fun PhotoMediaContent(
     isExpanded: Boolean,
     userBoxes: List<String>,
     boxIcons: Map<String, String>,
-    tab: String?,
     expandLocationIcon: Boolean,
     expandLabelIcon: Boolean,
     expandCalendarIcon: Boolean,
@@ -278,7 +277,7 @@ private fun PhotoMediaContent(
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "photoExpandProgress"
     )
-    val circleBadgesAlpha by animateFloatAsState(
+    val circleBadgesAlphaState = animateFloatAsState(
         targetValue = if (isExpanded) 0f else 1f,
         animationSpec = if (isExpanded) {
             MaterialTheme.motionScheme.fastEffectsSpec()
@@ -287,6 +286,9 @@ private fun PhotoMediaContent(
         },
         label = "photoCircleBadgesAlpha"
     )
+    val showCircleBadges by remember(circleBadgesAlphaState) {
+        derivedStateOf { circleBadgesAlphaState.value > 0f }
+    }
 
     var imageRatio by remember(photo.id, photo.aspectRatio) { mutableStateOf(photo.aspectRatio) }
     val ratio = (imageRatio ?: photo.aspectRatio ?: 1f).coerceAtLeast(0.1f)
@@ -365,17 +367,19 @@ private fun PhotoMediaContent(
             photo.locationName?.trim()?.takeIf { it.isNotBlank() }
         }
 
-        PhotoCardIcons(
-            photo = photo,
-            validCollections = validCollections,
-            boxIcons = boxIcons,
-            locationName = locationName,
-            expandLocationIcon = expandLocationIcon,
-            expandLabelIcon = expandLabelIcon,
-            expandCalendarIcon = expandCalendarIcon,
-            alwaysShowCardBadges = alwaysShowCardBadges,
-            alpha = circleBadgesAlpha
-        )
+        if (showCircleBadges) {
+            PhotoCardIcons(
+                photo = photo,
+                validCollections = validCollections,
+                boxIcons = boxIcons,
+                locationName = locationName,
+                expandLocationIcon = expandLocationIcon,
+                expandLabelIcon = expandLabelIcon,
+                expandCalendarIcon = expandCalendarIcon,
+                alwaysShowCardBadges = alwaysShowCardBadges,
+                alphaProvider = { circleBadgesAlphaState.value }
+            )
+        }
 
         AnimatedVisibility(
             visible = isExpanded && !isSelected,
