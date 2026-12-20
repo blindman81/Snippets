@@ -22,6 +22,14 @@ object PhotoSearchHelper {
     private val WHITESPACE_REGEX = Regex("\\s+")
     private val DAY_OR_ORDINAL_REGEX = Regex("^(\\d{1,2})(?:st|nd|rd|th)?$", RegexOption.IGNORE_CASE)
 
+    private data class PreparedSearchToken(
+        val part: String,
+        val words: List<String>,
+        val isLocationQuery: Boolean,
+        val searchTerm: String,
+        val isNegationQuery: Boolean
+    )
+
     private data class FormattedPhotoDate(
         val dayOfMonth: Int,
         val year: String,
@@ -73,48 +81,55 @@ object PhotoSearchHelper {
 
         val preparedTokens = textTokens.map { part ->
             val trimmed = part.trim()
-            part to if (trimmed.isEmpty()) emptyList() else trimmed.split(WHITESPACE_REGEX)
+            val words = if (trimmed.isEmpty()) emptyList() else trimmed.split(WHITESPACE_REGEX)
+            val isLocationQuery = part.startsWith("location:", ignoreCase = true) ||
+                part.startsWith("loc:", ignoreCase = true) ||
+                part.startsWith("place:", ignoreCase = true)
+            val searchTerm = if (isLocationQuery) {
+                part.substringAfter(':').trim()
+            } else {
+                part
+            }
+            val isNegationQuery = !isLocationQuery &&
+                (part.startsWith("not ", ignoreCase = true) || part.equals("not", ignoreCase = true))
+            PreparedSearchToken(
+                part = part,
+                words = words,
+                isLocationQuery = isLocationQuery,
+                searchTerm = searchTerm,
+                isNegationQuery = isNegationQuery
+            )
         }
+
+        val userBoxesSet = if (userBoxes.isEmpty()) emptySet() else userBoxes.toHashSet()
+        val customMainBoxName = boxNames["Box"]?.trim()?.takeIf { it.isNotBlank() }
+            ?: boxNames["Home"]?.trim()?.takeIf { it.isNotBlank() }
+        val customMainBoxIcon = boxIcons["Box"]?.trim()?.takeIf { it.isNotBlank() }
+            ?: boxIcons["Home"]?.trim()?.takeIf { it.isNotBlank() }
 
         return baseList.filter { photo ->
             var formattedDate: FormattedPhotoDate? = null
+            val photoLocation = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+            val activeCollections = if (userBoxesSet.isEmpty()) {
+                photo.collections
+            } else {
+                photo.collections.filter { it in userBoxesSet }
+            }
 
             // 1. Text criteria: All textTokens must match (AND logic)
-            val matchesText = preparedTokens.isEmpty() || preparedTokens.all { (part, words) ->
-                val isLocationQuery = part.startsWith("location:", ignoreCase = true) ||
-                        part.startsWith("loc:", ignoreCase = true) ||
-                        part.startsWith("place:", ignoreCase = true)
-                val searchTerm = if (isLocationQuery) {
-                    part.substringAfter(':').trim()
+            val matchesText = preparedTokens.isEmpty() || preparedTokens.all { token ->
+                val matchesLocation = if (photoLocation == null) {
+                    false
+                } else if (token.isLocationQuery && token.searchTerm.isEmpty()) {
+                    true
                 } else {
-                    part
+                    photoLocation.contains(token.searchTerm, ignoreCase = true)
                 }
 
-                val locCandidates = listOfNotNull(
-                    photo.locationName?.trim()?.takeIf { it.isNotBlank() }
-                )
-
-                val matchesLocation = if (isLocationQuery && searchTerm.isEmpty()) {
-                    locCandidates.isNotEmpty()
-                } else {
-                    locCandidates.any { loc ->
-                        loc.contains(searchTerm, ignoreCase = true)
-                    }
-                }
-
-                if (isLocationQuery) {
+                if (token.isLocationQuery) {
                     matchesLocation
                 } else {
-                    val isNegationQuery = part.startsWith("not ", ignoreCase = true) || part.equals("not", ignoreCase = true)
-                    val activeCollections = if (userBoxes.isEmpty()) {
-                        photo.collections
-                    } else {
-                        photo.collections.filter { it in userBoxes }
-                    }
-                    val customMainBoxName = boxNames["Box"]?.trim()?.takeIf { it.isNotBlank() }
-                        ?: boxNames["Home"]?.trim()?.takeIf { it.isNotBlank() }
-                    val customMainBoxIcon = boxIcons["Box"]?.trim()?.takeIf { it.isNotBlank() }
-                        ?: boxIcons["Home"]?.trim()?.takeIf { it.isNotBlank() }
+                    val part = token.part
                     val matchesBoxName = activeCollections.any { col ->
                         BoxManager.getBoxDisplayName(col, userBoxes, boxNames).contains(part, ignoreCase = true)
                     } || (customMainBoxName?.contains(part, ignoreCase = true) == true)
@@ -126,7 +141,7 @@ object PhotoSearchHelper {
                         val index = s.indexOf(part, ignoreCase = true)
                         if (index == -1) return@any false
 
-                        val isPrecededByNot = s.startsWith("not ", ignoreCase = true) && !isNegationQuery
+                        val isPrecededByNot = s.startsWith("not ", ignoreCase = true) && !token.isNegationQuery
                         !isPrecededByNot
                     } ||
                     matchesBoxName ||
@@ -135,7 +150,7 @@ object PhotoSearchHelper {
                     matchesLocation ||
                     run {
                         val photoDate = formattedDate ?: formatPhotoDate(photo.date).also { formattedDate = it }
-                        matchesDateQuery(part, words, photoDate)
+                        matchesDateQuery(part, token.words, photoDate)
                     }
                 }
             }
