@@ -56,11 +56,9 @@ import com.android.snippets.model.Photo
 import com.android.snippets.ui.ShotActivity
 import com.android.snippets.ui.theme.LocalAppBarFontFamily
 import com.android.snippets.ui.theme.LocalAppFontFamily
-import com.android.snippets.ui.util.LocalWindowSizeClass
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
-import com.android.snippets.ui.util.shotCarouselHeight
 
 internal object ShotPlaybackPrefs {
     private const val PREFS_NAME = "shot_playback_prefs"
@@ -192,13 +190,12 @@ private fun ShotCarouselSection(
             }
         }
 
-        val carouselHeight = LocalWindowSizeClass.current.shotCarouselHeight
         ShotCarousel(
             shots = shots,
             playlistKey = title,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(carouselHeight)
+                .height(205.dp)
         )
     }
 }
@@ -221,9 +218,9 @@ fun ShotCarousel(
     CompositionLocalProvider(LocalOverscrollFactory provides carouselOverscrollFactory) {
         HorizontalMultiBrowseCarousel(
             state = carouselState,
-            preferredItemWidth = 210.dp,
+            preferredItemWidth = 186.dp,
             itemSpacing = 8.dp,
-            minSmallItemWidth = CarouselDefaults.MinSmallItemSize,
+            minSmallItemWidth = CarouselDefaults.MaxSmallItemSize,
             maxSmallItemWidth = CarouselDefaults.MaxSmallItemSize,
             flingBehavior = CarouselDefaults.noSnapFlingBehavior(),
             contentPadding = PaddingValues(horizontal = 16.dp),
