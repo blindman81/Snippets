@@ -185,6 +185,8 @@ fun SnippetPill(
         label = "snippetPillTextColor"
     )
 
+    val resolvedTextStyle = getSnippetTextStyle(textStyle)
+
     Surface(
         shape = CircleShape,
         color = containerColor,
@@ -200,12 +202,7 @@ fun SnippetPill(
         ) {
             Text(
                 text = snippet,
-                style = getSnippetTextStyle(
-                    textStyle.copy(
-                        fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                ),
+                style = resolvedTextStyle,
                 color = textColor,
                 maxLines = 1,
                 softWrap = false,
