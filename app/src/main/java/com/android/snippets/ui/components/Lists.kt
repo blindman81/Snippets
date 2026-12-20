@@ -269,6 +269,8 @@ fun SectionHeader(
             fontWeight = FontWeight.SemiBold
         ),
         color = color,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp)
     )
 }
