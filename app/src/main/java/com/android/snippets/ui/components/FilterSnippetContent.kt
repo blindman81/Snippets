@@ -335,7 +335,8 @@ fun FilterSnippetContent(
                     is SnippetListEntry.Header -> {
                         SectionHeader(
                             title = entry.title,
-                            modifier = Modifier.padding(top = if (entry.isFirst) 4.dp else 16.dp, bottom = 8.dp)
+                            modifier = Modifier.padding(top = if (entry.isFirst) 4.dp else 16.dp, bottom = 8.dp),
+                            startPadding = 0.dp
                         )
                     }
                     is SnippetListEntry.ChipRow -> {
