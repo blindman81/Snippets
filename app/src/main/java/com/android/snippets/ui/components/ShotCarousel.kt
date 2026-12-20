@@ -56,8 +56,11 @@ import com.android.snippets.model.Photo
 import com.android.snippets.ui.ShotActivity
 import com.android.snippets.ui.theme.LocalAppBarFontFamily
 import com.android.snippets.ui.theme.LocalAppFontFamily
+import com.android.snippets.ui.util.LocalWindowSizeClass
+import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
+import com.android.snippets.ui.util.shotCarouselHeight
 
 internal object ShotPlaybackPrefs {
     private const val PREFS_NAME = "shot_playback_prefs"
@@ -104,7 +107,7 @@ fun ShotCarouselsContainer(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.Start
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
             items = monthlyGroups,
@@ -113,7 +116,7 @@ fun ShotCarouselsContainer(
             ShotCarouselSection(
                 title = monthLabel,
                 shots = monthShots,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.adaptiveContentWidth(maxWidth = 1120.dp)
             )
         }
     }
@@ -189,12 +192,13 @@ private fun ShotCarouselSection(
             }
         }
 
+        val carouselHeight = LocalWindowSizeClass.current.shotCarouselHeight
         ShotCarousel(
             shots = shots,
             playlistKey = title,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(205.dp)
+                .height(carouselHeight)
         )
     }
 }
