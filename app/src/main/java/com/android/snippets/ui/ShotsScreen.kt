@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -66,7 +66,7 @@ fun ShotsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     PremiumEmptyState(
-                        icon = Icons.Outlined.AutoAwesome
+                        icon = Icons.Rounded.AddPhotoAlternate
                     )
                 }
             } else {
