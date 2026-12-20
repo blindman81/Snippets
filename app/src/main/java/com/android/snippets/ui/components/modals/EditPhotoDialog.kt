@@ -56,6 +56,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -224,30 +225,24 @@ fun EditPhotoDialog(
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                 // Photo name
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Label,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .padding(top = 20.dp)
-                            .size(24.dp)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        TextField(
-                            state = nameState,
-                            inputTransformation = InputTransformation.maxLength(MAX_PHOTO_NAME_LENGTH),
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current),
-                            label = { Text("Photo name", fontFamily = LocalAppFontFamily.current) },
-                            placeholder = { Text("Photo name", fontFamily = LocalAppFontFamily.current) },
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    TextField(
+                        state = nameState,
+                        inputTransformation = InputTransformation.maxLength(MAX_PHOTO_NAME_LENGTH),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current),
+                        label = { Text("Photo name", fontFamily = LocalAppFontFamily.current) },
+                        placeholder = { Text("Photo name", fontFamily = LocalAppFontFamily.current) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Label,
+                                contentDescription = null
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                             trailingIcon = {
                                 IconButton(onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -283,6 +278,11 @@ fun EditPhotoDialog(
                                     )
                                 }
                             },
+                            shape = TextFieldDefaults.roundedShape,
+                            colors = TextFieldDefaults.tonalColors().copy(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -340,32 +340,25 @@ fun EditPhotoDialog(
                                 }
                             }
                         }
-                    }
                 }
 
                 // Location
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocationOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .padding(top = 20.dp)
-                            .size(24.dp)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        TextField(
-                            state = locationTextState,
-                            textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current),
-                            label = { Text("Location name", fontFamily = LocalAppFontFamily.current) },
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    TextField(
+                        state = locationTextState,
+                        textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current),
+                        label = { Text("Location name", fontFamily = LocalAppFontFamily.current) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = null
+                            )
+                        },
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                             trailingIcon = {
                                 IconButton(onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -379,6 +372,11 @@ fun EditPhotoDialog(
                                     Icon(Icons.Rounded.ContentPaste, contentDescription = "Paste")
                                 }
                             },
+                            shape = TextFieldDefaults.roundedShape,
+                            colors = TextFieldDefaults.tonalColors().copy(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -439,7 +437,6 @@ fun EditPhotoDialog(
                                 }
                             }
                         }
-                    }
                 }
 
                 // Rate photo
