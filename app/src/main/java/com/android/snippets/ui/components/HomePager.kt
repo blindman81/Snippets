@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.theme.LocalIsDarkTheme
+import com.android.snippets.ui.util.LocalWindowSizeClass
+import com.android.snippets.ui.util.feedColumnCount
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -131,22 +133,26 @@ fun HomePager(
             val itemFadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
             val itemPlacementSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
             val itemFadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+            val columnCount = LocalWindowSizeClass.current.feedColumnCount
+            val isMultiColumn = columnCount > 1
+            val horizontalContentPadding = if (isMultiColumn) 16.dp else 0.dp
+            val cardHorizontalPadding = if (isMultiColumn) 0.dp else 16.dp
 
             Box(modifier = Modifier.fillMaxSize()) {
                 LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Fixed(1),
+                    columns = StaggeredGridCells.Fixed(columnCount),
                     state = pageListState,
                     overscrollEffect = gridOverscrollEffect,
                     cacheWindow = LazyLayoutCacheWindow(ahead = 320.dp, behind = 160.dp, isNonScrollCachingEnabled = true),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 0.dp,
-                        end = 0.dp,
+                        start = horizontalContentPadding,
+                        end = horizontalContentPadding,
                         top = topGridPadding,
                         bottom = bottomGridPadding
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalItemSpacing = 4.dp
+                    horizontalArrangement = Arrangement.spacedBy(if (isMultiColumn) 12.dp else 4.dp),
+                    verticalItemSpacing = if (isMultiColumn) 8.dp else 4.dp
                 ) {
                     itemsIndexed(
                         items = pageFilteredPhotos,
@@ -191,6 +197,7 @@ fun HomePager(
                             onEditPhoto = { onEditPhoto(photo) },
                             onChangePhoto = { onChangePhoto(photo) },
                             onDeletePhoto = { onDeletePhoto(photo) },
+                            horizontalPadding = cardHorizontalPadding,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .animateItem(
