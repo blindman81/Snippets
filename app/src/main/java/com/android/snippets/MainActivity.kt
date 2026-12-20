@@ -30,6 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.layout.Box
+import android.content.Intent
+import androidx.lifecycle.lifecycleScope
+import com.android.snippets.logic.AppUpdateManager
+import com.android.snippets.ui.UpdateActivity
+import kotlinx.coroutines.launch
 import dagger.hilt.android.AndroidEntryPoint
 
 
@@ -200,6 +205,7 @@ class MainActivity : ComponentActivity() {
             handleOpenPhotoIntent(intent)
             handleDeepLinkIntent(intent)
             handleSearchIntent(intent)
+            checkForAppUpdateOnColdStart()
         }
 
         setContent {
@@ -255,6 +261,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+    private fun checkForAppUpdateOnColdStart() {
+        lifecycleScope.launch {
+            val result = AppUpdateManager.checkForUpdates(applicationContext)
+            if (result.isUpdateAvailable && AppUpdateManager.consumeAutoLaunch()) {
+                startActivity(Intent(this@MainActivity, UpdateActivity::class.java))
+            }
+        }
+    }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
