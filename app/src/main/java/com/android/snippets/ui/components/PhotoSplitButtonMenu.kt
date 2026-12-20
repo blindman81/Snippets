@@ -29,7 +29,7 @@ import com.android.snippets.model.Photo
 import com.ln.android.snippets.R
 
 /**
- * Material 3 Expressive vibrant dropdown menu for [PhotoSplitButton] actions.
+ * Material 3 Expressive dropdown menu for [PhotoSplitButton] actions.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -63,11 +63,9 @@ fun PhotoSplitButtonMenu(
         popupPositionProvider = popupPositionProvider
     ) {
         val groupCount = 3
-        val itemColors = MenuDefaults.itemVibrantColors()
 
         DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(0, groupCount),
-            containerColor = MenuDefaults.groupVibrantContainerColor
+            shapes = MenuDefaults.groupShape(0, groupCount)
         ) {
             DropdownMenuItem(
                 onClick = {
@@ -77,7 +75,6 @@ fun PhotoSplitButtonMenu(
                 },
                 text = { Text("Edit photo") },
                 shape = MenuDefaults.itemShape(0, 2).shape,
-                colors = itemColors,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
@@ -94,7 +91,6 @@ fun PhotoSplitButtonMenu(
                 },
                 text = { Text("Change photo") },
                 shape = MenuDefaults.itemShape(1, 2).shape,
-                colors = itemColors,
                 leadingIcon = {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_replace_image),
@@ -108,8 +104,7 @@ fun PhotoSplitButtonMenu(
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
 
         DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(1, groupCount),
-            containerColor = MenuDefaults.groupVibrantContainerColor
+            shapes = MenuDefaults.groupShape(1, groupCount)
         ) {
             DropdownMenuItem(
                 onClick = {
@@ -120,7 +115,6 @@ fun PhotoSplitButtonMenu(
                 text = { Text("Save") },
                 shape = MenuDefaults.itemShape(0, 2).shape,
                 enabled = hasSnippets,
-                colors = itemColors,
                 leadingIcon = {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_save_symbol),
@@ -138,7 +132,6 @@ fun PhotoSplitButtonMenu(
                 text = { Text("Share") },
                 shape = MenuDefaults.itemShape(1, 2).shape,
                 enabled = hasSnippets,
-                colors = itemColors,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Share,
@@ -152,8 +145,7 @@ fun PhotoSplitButtonMenu(
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
 
         DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(2, groupCount),
-            containerColor = MenuDefaults.groupVibrantContainerColor
+            shapes = MenuDefaults.groupShape(2, groupCount)
         ) {
             DropdownMenuItem(
                 onClick = {
@@ -163,7 +155,6 @@ fun PhotoSplitButtonMenu(
                 },
                 text = { Text("Delete") },
                 shape = MenuDefaults.itemShape(0, 1).shape,
-                colors = itemColors,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Delete,
