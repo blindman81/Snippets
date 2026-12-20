@@ -117,7 +117,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             icon = Icons.Rounded.Share,
                             contentDescription = "Share stats",
                             containerSize = IconButtonDefaults.smallContainerSize(
-                                IconButtonDefaults.IconButtonWidthOption.Wide
+                                IconButtonDefaults.IconButtonWidthOption.Uniform
                             ),
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
