@@ -45,6 +45,7 @@ import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.theme.LocalHapticFeedbackEnabled
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.SmallFlexibleAppBar
+import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
 import kotlinx.coroutines.launch
@@ -160,6 +161,7 @@ fun ReorderBoxesScreen(
                 state = lazyListState,
                 overscrollEffect = overscrollEffect,
                 modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + 8.dp,
                     bottom = innerPadding.calculateBottomPadding() + 24.dp,
@@ -275,6 +277,7 @@ fun ReorderBoxesScreen(
                                 placementSpec = MaterialTheme.motionScheme.fastSpatialSpec()
                             )
                         })
+                            .adaptiveContentWidth()
                             .zIndex(if (isDragging || isSettling) 1f else 0f)
                             .graphicsLayer {
                                 translationY = when {
