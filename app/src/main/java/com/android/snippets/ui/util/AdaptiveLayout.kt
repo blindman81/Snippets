@@ -41,16 +41,6 @@ val WindowSizeClass?.feedColumnCount: Int
     }
 
 /**
- * Responsive height for monthly Shots carousels so thumbnails scale comfortably on larger screens.
- */
-val WindowSizeClass?.shotCarouselHeight: Dp
-    get() = when (this?.widthSizeClass) {
-        WindowWidthSizeClass.Expanded -> 280.dp
-        WindowWidthSizeClass.Medium -> 240.dp
-        else -> 205.dp
-    }
-
-/**
  * Constrains readable content (forms, settings, segmented lists) to [maxWidth] and centers it
  * horizontally on tablets and unfolded foldables while preserving full width on compact screens.
  */
