@@ -52,10 +52,7 @@ private sealed interface SnippetListEntry {
 fun FilterSnippetContent(   
     viewModel: SnippetsViewModel,
     modifier: Modifier = Modifier,
-    showDisplay: Boolean = false,
-    showSort: Boolean = true,
     lazyListState: LazyListState? = null,
-    selectedTabIndex: Int = 0,
     topPadding: Dp = 0.dp,
     bottomPadding: Dp = 0.dp,
     topHeader: (@Composable () -> Unit)? = null,
