@@ -66,11 +66,9 @@ fun PhotoCardIcons(
     expandLabelIcon: Boolean,
     expandCalendarIcon: Boolean,
     alwaysShowCardBadges: Boolean = true,
-    alpha: Float,
+    alphaProvider: () -> Float,
     modifier: Modifier = Modifier
 ) {
-    if (alpha <= 0f) return
-
     val iconColor = MaterialTheme.colorScheme.onSurface
     val containerColor = MaterialTheme.colorScheme.surfaceBright
     val formattedDate = remember(photo.date) {
@@ -86,7 +84,7 @@ fun PhotoCardIcons(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { this.alpha = alphaProvider() }
     ) {
         if (photo.rating > 0 || (isBadgesExpanded && hasExpandableBadges)) {
             Surface(
