@@ -353,7 +353,18 @@ fun HomeScreen(
             val targetIndex = tabPhotos.indexOfFirst { it.id == pendingScrollToPhotoId }
             if (targetIndex != -1) {
                 val gridState = listStates.getOrPut(currentTab) { LazyStaggeredGridState() }
-                gridState.scrollToItem(targetIndex, scrollOffset = -24)
+                val startIndex = (targetIndex - 4).coerceAtLeast(0)
+                gridState.scrollToItem(startIndex)
+                withFrameNanos { }
+                if (targetIndex != startIndex) {
+                    delay(80)
+                    gridState.smoothScrollToItemSlow(
+                        targetIndex = targetIndex,
+                        targetOffsetPx = 24,
+                        durationMillis = 600,
+                        onlyIfOutOfView = false
+                    )
+                }
             }
             onScrollToPhotoHandled()
         }
@@ -473,18 +484,23 @@ fun HomeScreen(
                     statusBarTop + 64.dp + 72.dp + 8.dp
                 }
 
-                val targetPage = if (pagerState.isScrollInProgress) pagerState.targetPage else pagerState.currentPage
-                val settledPage = pagerState.settledPage
-                val scrollProgress = if (pagerState.isScrollInProgress) {
-                    val pageDistance = abs(targetPage - settledPage)
-                    if (pageDistance == 0) {
-                        0f
-                    } else {
-                        abs((pagerState.currentPage + pagerState.currentPageOffsetFraction) - settledPage) /
-                            pageDistance.toFloat()
+                val selectionPage by remember(pagerState) {
+                    derivedStateOf {
+                        val targetPage = if (pagerState.isScrollInProgress) pagerState.targetPage else pagerState.currentPage
+                        val settledPage = pagerState.settledPage
+                        val scrollProgress = if (pagerState.isScrollInProgress) {
+                            val pageDistance = abs(targetPage - settledPage)
+                            if (pageDistance == 0) {
+                                0f
+                            } else {
+                                abs((pagerState.currentPage + pagerState.currentPageOffsetFraction) - settledPage) /
+                                    pageDistance.toFloat()
+                            }
+                        } else {
+                            1f
+                        }
+                        if (pagerState.isScrollInProgress && scrollProgress < 0.7f) settledPage else targetPage
                     }
-                } else {
-                    1f
                 }
                 var optimisticTabTarget by remember { mutableStateOf<String?>(null) }
                 LaunchedEffect(pagerState) {
@@ -500,9 +516,6 @@ fun HomeScreen(
                         }
                 }
 
-                val selectionPage = if (
-                    pagerState.isScrollInProgress && scrollProgress < 0.7f
-                ) settledPage else targetPage
                 val activeTabTarget = optimisticTabTarget ?: (pageTabs.getOrNull(selectionPage) ?: "Box")
 
                 // 1. Photo Feed Pager
