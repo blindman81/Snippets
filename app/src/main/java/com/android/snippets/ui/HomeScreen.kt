@@ -79,6 +79,7 @@ import com.android.snippets.model.Photo
 import com.android.snippets.ui.components.BoxTabBar
 import com.android.snippets.ui.components.HomeModalsHost
 import com.android.snippets.ui.components.HomePager
+import com.android.snippets.ui.util.smoothScrollToItemSlow
 import com.android.snippets.viewmodel.SettingsViewModel
 import com.android.snippets.viewmodel.SnippetsViewModel
 import kotlin.coroutines.cancellation.CancellationException
@@ -341,7 +342,8 @@ fun HomeScreen(
             val targetIndex = tabPhotos.indexOfFirst { it.id == activeId }
             if (targetIndex != -1) {
                 val gridState = listStates.getOrPut(currentTab) { LazyStaggeredGridState() }
-                gridState.scrollToItem(targetIndex, scrollOffset = -24)
+                delay(180)
+                gridState.smoothScrollToItemSlow(targetIndex, targetOffsetPx = 24)
             }
         }
     }
