@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterListOff
 import androidx.compose.material.icons.outlined.LocationOff
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -143,6 +144,19 @@ fun EmptyLocationState(
         modifier = modifier,
         icon = icon,
         fillContainer = false,
+        onClick = onClick
+    )
+}
+
+@Composable
+fun EmptyUpdateState(
+    modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Rounded.Update,
+    onClick: (() -> Unit)? = null
+) {
+    PremiumEmptyState(
+        modifier = modifier,
+        icon = icon,
         onClick = onClick
     )
 }
