@@ -4,7 +4,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuOpen
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Badge
@@ -283,7 +282,7 @@ private fun NavigationTabIcon(
             )
         } else {
             Icon(
-                imageVector = if (selected) Icons.Rounded.Search else Icons.Outlined.Search,
+                imageVector = Icons.Rounded.Search,
                 contentDescription = tab.label
             )
         }
