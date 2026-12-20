@@ -115,7 +115,7 @@ fun SearchScreen(
     val searchBarColors = SearchBarDefaults.containedColors(state = searchBarState)
     val searchTextFieldState = rememberTextFieldState(viewModel.searchQuery)
     var wasSearchExpanded by remember { mutableStateOf(viewModel.searchQuery.isNotEmpty()) }
-    var suppressAutoKeyboardOnExpand by remember { mutableStateOf(false) }
+    var suppressAutoKeyboardOnExpand by remember { mutableStateOf(viewModel.searchQuery.isNotEmpty()) }
 
     val onVoiceSearchClick = rememberVoiceSearchLauncher(
         onBeforeLaunch = {
