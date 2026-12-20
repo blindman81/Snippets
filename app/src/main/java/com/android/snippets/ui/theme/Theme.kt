@@ -179,18 +179,7 @@ fun SnippetsTheme(
                 }
 
                 window.setBackgroundDrawable(ColorDrawable(argbColor))
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val taskDesc = ActivityManager.TaskDescription.Builder()
-                        .setBackgroundColor(argbColor)
-                        .build()
-                    activity.setTaskDescription(taskDesc)
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val taskDesc = ActivityManager.TaskDescription.Builder()
-                        .setPrimaryColor(argbColor)
-                        .build()
-                    activity.setTaskDescription(taskDesc)
-                }
+                activity.applyTaskDescriptionColor(argbColor)
             }
         }
     }
@@ -221,16 +210,18 @@ fun ComponentActivity.configurePredictiveBackTransition(surfaceContainerColor: I
     } ?: return
 
     window.setBackgroundDrawable(ColorDrawable(color))
+    applyTaskDescriptionColor(color)
+}
 
+private fun ComponentActivity.applyTaskDescriptionColor(color: Int) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val taskDesc = ActivityManager.TaskDescription.Builder()
             .setBackgroundColor(color)
             .build()
         setTaskDescription(taskDesc)
     } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        val taskDesc = ActivityManager.TaskDescription.Builder()
-            .setPrimaryColor(color)
-            .build()
+        @Suppress("DEPRECATION")
+        val taskDesc = ActivityManager.TaskDescription(null, 0, color)
         setTaskDescription(taskDesc)
     }
 }
