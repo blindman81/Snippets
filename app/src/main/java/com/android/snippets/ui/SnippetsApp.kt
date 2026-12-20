@@ -18,8 +18,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -33,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,10 +61,13 @@ import com.android.snippets.ui.components.DeleteConfirmationDialog
 import com.android.snippets.ui.components.HomeModalsHost
 import com.android.snippets.ui.components.SelectionFloatingToolbar
 import com.android.snippets.ui.components.SnippetsNavigationBar
+import com.android.snippets.ui.components.SnippetsNavigationRail
 import com.android.snippets.ui.components.SnippetsSnackbarEffect
 import com.android.snippets.ui.components.SnippetsSnackbarHost
 import com.android.snippets.ui.components.modals.RequestTileServiceDialog
+import com.android.snippets.ui.util.LocalWindowSizeClass
 import com.android.snippets.ui.util.Motion
+import com.android.snippets.ui.util.shouldUseNavigationRail
 import com.android.snippets.viewmodel.ShotsViewModel
 import com.android.snippets.viewmodel.SettingsViewModel
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -242,7 +248,8 @@ fun SnippetsApp(
         namingBox != null
     val isAnyPopupActive = isHomePopupActive || isAnyRootModalActive
 
-    val showNavigationBar = !uiState.isSelectionMode &&
+    val useNavigationRail = windowSizeClass.shouldUseNavigationRail
+    val showNavigationChrome = !uiState.isSelectionMode &&
         !(currentAppTab == AppTab.SEARCH && isSearchTabExpanded) && (
         currentAppTab != AppTab.HOME ||
             (!isPhotoCardExpanded &&
@@ -252,6 +259,9 @@ fun SnippetsApp(
                     uiState.searchQuery.isNotEmpty() ||
                     isAnyPopupActive))
         )
+    val showNavigationBar = !useNavigationRail && showNavigationChrome
+    val showNavigationRail = useNavigationRail && !uiState.isSelectionMode &&
+        !(currentAppTab == AppTab.SEARCH && isSearchTabExpanded)
 
     val navBarTopOffsetTarget = if (showNavigationBar) measuredNavBarHeightDp else navBarBottomInset
     val animatedNavBarTopOffset by animateDpAsState(
@@ -262,14 +272,74 @@ fun SnippetsApp(
     val selectionToolbarBottomPadding = maxOf(navBarBottomInset, imeBottomInset) + 16.dp
     val homeBottomGridPadding = animatedNavBarTopOffset + if (!uiState.isSelectionMode) 112.dp else 96.dp
 
+    val onNavigationTabSelected: (AppTab) -> Unit = { selectedTab ->
+        if (selectedTab == currentAppTab) {
+            when (selectedTab) {
+                AppTab.HOME -> {
+                    if (uiState.activePhotoId != null) {
+                        viewModel.closeDetail()
+                    } else {
+                        viewModel.requestScrollToTop()
+                    }
+                }
+                AppTab.EDIT_BOX -> {
+                    currentAppTab = AppTab.HOME
+                    onAddPhotosForBox(uiState.homeCurrentTab)
+                }
+                AppTab.SHOTS -> {
+                    val qualifyingShots = shotsViewModel.photos
+                        .filter { !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
+                    val unviewedShots = qualifyingShots.filter { !it.isViewed }
+                    val pool = unviewedShots.ifEmpty { qualifyingShots }
+                    if (pool.isNotEmpty()) {
+                        val randomShot = pool.random()
+                        val intent = Intent(context, ShotActivity::class.java).apply {
+                            putExtra("photo_id", randomShot.id)
+                        }
+                        context.startActivity(intent)
+                    }
+                }
+                AppTab.SEARCH -> {
+                    expandSearchBarTrigger++
+                }
+                AppTab.MORE -> {
+                    viewModel.createNewBox()
+                    currentAppTab = AppTab.HOME
+                }
+            }
+        } else {
+            currentAppTab = selectedTab
+        }
+    }
+
+    CompositionLocalProvider(LocalWindowSizeClass provides windowSizeClass) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Box(
+        Row(
             modifier = Modifier.fillMaxSize()
         ) {
+            AnimatedVisibility(
+                visible = showNavigationRail,
+                enter = slideInHorizontally(initialOffsetX = { -it }) + fadeIn(),
+                exit = slideOutHorizontally(targetOffsetX = { -it }) + fadeOut()
+            ) {
+                SnippetsNavigationRail(
+                    currentTab = currentAppTab,
+                    onTabSelected = onNavigationTabSelected,
+                    hasActiveSnippetFilter = uiState.selectedFilterSnippets.isNotEmpty(),
+                    isSearchActive = uiState.searchQuery.isNotBlank(),
+                    modifier = Modifier.fillMaxHeight()
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            ) {
                 val appTabFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                 val appTabSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
                 AnimatedContent(
@@ -406,45 +476,7 @@ fun SnippetsApp(
                 ) {
                     SnippetsNavigationBar(
                         currentTab = currentAppTab,
-                        onTabSelected = { selectedTab ->
-                            if (selectedTab == currentAppTab) {
-                                when (selectedTab) {
-                                    AppTab.HOME -> {
-                                        if (uiState.activePhotoId != null) {
-                                            viewModel.closeDetail()
-                                        } else {
-                                            viewModel.requestScrollToTop()
-                                        }
-                                    }
-                                    AppTab.EDIT_BOX -> {
-                                        currentAppTab = AppTab.HOME
-                                        onAddPhotosForBox(uiState.homeCurrentTab)
-                                    }
-                                    AppTab.SHOTS -> {
-                                        val qualifyingShots = shotsViewModel.photos
-                                            .filter { !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
-                                        val unviewedShots = qualifyingShots.filter { !it.isViewed }
-                                        val pool = unviewedShots.ifEmpty { qualifyingShots }
-                                        if (pool.isNotEmpty()) {
-                                            val randomShot = pool.random()
-                                            val intent = Intent(context, ShotActivity::class.java).apply {
-                                                putExtra("photo_id", randomShot.id)
-                                            }
-                                            context.startActivity(intent)
-                                        }
-                                    }
-                                    AppTab.SEARCH -> {
-                                        expandSearchBarTrigger++
-                                    }
-                                    AppTab.MORE -> {
-                                        viewModel.createNewBox()
-                                        currentAppTab = AppTab.HOME
-                                    }
-                                }
-                            } else {
-                                currentAppTab = selectedTab
-                            }
-                        },
+                        onTabSelected = onNavigationTabSelected,
                         windowSizeClass = windowSizeClass,
                         hasActiveSnippetFilter = uiState.selectedFilterSnippets.isNotEmpty(),
                         isSearchActive = uiState.searchQuery.isNotBlank()
@@ -517,6 +549,7 @@ fun SnippetsApp(
                     )
                 }
             }
+        }
 
             AnimatedVisibility(
                 visible = showLoadingOverlay,
@@ -528,3 +561,4 @@ fun SnippetsApp(
             }
         }
     }
+}
