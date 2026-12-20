@@ -22,3 +22,5 @@ UI and UX ideas by me, code by Antigravity with Codex and Claude sparsely used.
   <img src="assets/ShotScreen.png" width="48%" />
   <img src="assets/StatsScreen.png" width="48%" />
 </p>
+
+Releases from re-factoring the cookies (v6.5) to 8.0.4 crash on launch with no way to use the app on Android 9 - 12L devices.
