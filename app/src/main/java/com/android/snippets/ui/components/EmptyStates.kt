@@ -10,8 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterListOff
-import androidx.compose.material.icons.outlined.LocationOff
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.FilterListOff
+import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -111,7 +112,7 @@ fun EmptyHomeState(
 @Composable
 fun EmptyBoxState(
     modifier: Modifier = Modifier,
-    icon: ImageVector = ImageVector.vectorResource(R.drawable.ic_box_add),
+    icon: ImageVector = Icons.Rounded.AddPhotoAlternate,
     onClick: (() -> Unit)? = null
 ) {
     PremiumEmptyState(
@@ -124,7 +125,7 @@ fun EmptyBoxState(
 @Composable
 fun EmptyFilterState(
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Outlined.FilterListOff,
+    icon: ImageVector = Icons.Rounded.FilterListOff,
     onClick: (() -> Unit)? = null
 ) {
     PremiumEmptyState(
@@ -137,7 +138,7 @@ fun EmptyFilterState(
 @Composable
 fun EmptyLocationState(
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Outlined.LocationOff,
+    icon: ImageVector = Icons.Rounded.LocationOff,
     onClick: (() -> Unit)? = null
 ) {
     PremiumEmptyState(
