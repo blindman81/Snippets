@@ -8,7 +8,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 suspend fun LazyStaggeredGridState.smoothScrollToItemSlow(
     targetIndex: Int,
     targetOffsetPx: Int = 24,
-    durationMillis: Int = 600
+    durationMillis: Int = 600,
+    onlyIfOutOfView: Boolean = true
 ) {
     val visibleItem = layoutInfo.visibleItemsInfo.find { it.index == targetIndex }
     if (visibleItem != null) {
@@ -17,13 +18,16 @@ suspend fun LazyStaggeredGridState.smoothScrollToItemSlow(
         val viewportTop = targetOffsetPx
         val viewportBottom = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
 
-        // Only scroll if the item is partially or fully out of the visible viewport
-        val delta = when {
-            itemTop < viewportTop -> (itemTop - viewportTop).toFloat()
-            itemBottom > viewportBottom && itemTop > viewportTop -> {
-                (itemBottom - viewportBottom).coerceAtMost(itemTop - viewportTop).toFloat()
+        val delta = if (onlyIfOutOfView) {
+            when {
+                itemTop < viewportTop -> (itemTop - viewportTop).toFloat()
+                itemBottom > viewportBottom && itemTop > viewportTop -> {
+                    (itemBottom - viewportBottom).coerceAtMost(itemTop - viewportTop).toFloat()
+                }
+                else -> 0f
             }
-            else -> 0f
+        } else {
+            (itemTop - viewportTop).toFloat()
         }
 
         if (kotlin.math.abs(delta) > 4f) {
