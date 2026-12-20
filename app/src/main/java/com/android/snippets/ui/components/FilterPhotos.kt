@@ -57,8 +57,8 @@ fun rememberFilterPhotosData(
     }
     val ratingChips = remember(photosInBox) {
         buildList {
-            if (photosInBox.any { it.rating >= 4 }) add("Full star")
             if (photosInBox.any { it.rating in 1..3 }) add("Half star")
+            if (photosInBox.any { it.rating >= 4 }) add("Full star")
         }
     }
     val locationChips = remember(photosInBox) {
