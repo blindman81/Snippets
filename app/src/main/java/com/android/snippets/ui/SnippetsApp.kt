@@ -461,7 +461,7 @@ fun SnippetsApp(
                 }
 
                 // M3 Expressive Navigation Bar (Home, Edit box, Snippets, Shots, More)
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = showNavigationBar,
                     enter = Motion.slideUpEnter(),
                     exit = Motion.slideDownExit(),
@@ -484,7 +484,7 @@ fun SnippetsApp(
                 }
 
                 // M3 Expressive Floating Toolbar (Selection mode)
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = (currentAppTab == AppTab.HOME || currentAppTab == AppTab.SEARCH) && uiState.isSelectionMode,
                     enter = Motion.slideUpEnter(),
                     exit = Motion.slideDownExit(),
