@@ -40,6 +40,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.SnippetManager
 import com.android.snippets.ui.theme.LocalAppFontFamily
@@ -63,6 +64,7 @@ fun SnippetsList(
     onAddSnippet: () -> Unit = {},
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    horizontalPadding: Dp = 16.dp,
     modifier: Modifier = Modifier
 ) {
     val shouldShowAddButton = showAddSnippetButton && snippets.size < SnippetManager.MAX_SNIPPETS_PER_PHOTO
@@ -74,7 +76,7 @@ fun SnippetsList(
 
     Surface(
         modifier = modifier
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = horizontalPadding)
             .then(widthModifier)
             .clip(SnippetsContainerShape)
             .hapticCombinedClickable(onClick = onClick, onLongClick = onLongClick),
