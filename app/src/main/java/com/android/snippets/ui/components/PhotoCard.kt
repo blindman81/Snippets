@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -86,7 +87,8 @@ fun PhotoCard(
     onShare: () -> Unit = {},
     onEditPhoto: () -> Unit = {},
     onChangePhoto: () -> Unit = {},
-    onDeletePhoto: () -> Unit = {}
+    onDeletePhoto: () -> Unit = {},
+    horizontalPadding: Dp = 16.dp
 ) {
     val animatedScale by animateFloatAsState(
         targetValue = if (isSelected) 0.95f else 1f,
@@ -114,7 +116,7 @@ fun PhotoCard(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = horizontalPadding)
                     .clip(CardDefaults.shape)
                     .hapticCombinedClickable(
                         interactionSource = interactionSource,
@@ -136,7 +138,7 @@ fun PhotoCard(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = horizontalPadding)
                     .clip(PhotoCardShape)
                     .hapticCombinedClickable(
                         interactionSource = interactionSource,
@@ -175,7 +177,8 @@ fun PhotoCard(
                 showAddSnippetButton = showAddSnippetButton,
                 onAddSnippet = onAddSnippet,
                 onClick = onClick,
-                onLongClick = onLongClick
+                onLongClick = onLongClick,
+                horizontalPadding = horizontalPadding
             )
         }
     }
