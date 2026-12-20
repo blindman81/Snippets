@@ -74,13 +74,13 @@ fun Scrollbar(
     val effectiveIsScrolled = isScrolled ?: derivedIsScrolled
     val isVisible = effectiveIsScrolled || isDragging || state.isScrollInProgress
 
-    val alpha by animateFloatAsState(
+    val alphaState = animateFloatAsState(
         targetValue = if (isVisible) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "scrollbarAlpha"
     )
 
-    val thumbColor by animateColorAsState(
+    val thumbColorState = animateColorAsState(
         targetValue = if (isDragging) thumbColorActive else thumbColorIdle,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "scrollbarThumbColor"
@@ -89,7 +89,7 @@ fun Scrollbar(
     BoxWithConstraints(
         modifier = modifier
             .width(thickness + 12.dp)
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { this.alpha = alphaState.value }
     ) {
         val trackHeightPx = constraints.maxHeight.toFloat()
         if (trackHeightPx <= 0f) return@BoxWithConstraints
@@ -97,76 +97,108 @@ fun Scrollbar(
         val density = LocalDensity.current
         val minThumbLengthPx = with(density) { minThumbLength.toPx() }
         val thicknessPx = with(density) { thickness.toPx() }
-
-        val layoutInfo = state.layoutInfo
-        val visibleItems = layoutInfo.visibleItemsInfo
-
-        val maxBottomItem = visibleItems.maxByOrNull { it.offset.y + it.size.height }
-        val isScrollable = state.canScrollForward || state.canScrollBackward ||
-            totalItemsCount > visibleItems.size ||
-            (maxBottomItem != null && (maxBottomItem.offset.y + maxBottomItem.size.height) > trackHeightPx)
-
-        if (!isScrollable) return@BoxWithConstraints
-
-        val avgItemHeight = if (visibleItems.isNotEmpty()) {
-            visibleItems.sumOf { it.size.height }.toFloat() / visibleItems.size
-        } else {
-            100f
-        }
         val uniformThumbHeightPx = with(density) { thumbLength.toPx() }
             .coerceIn(minThumbLengthPx, trackHeightPx)
+
+        val isScrollable by remember(state, totalItemsCount, trackHeightPx) {
+            derivedStateOf {
+                val visibleItems = state.layoutInfo.visibleItemsInfo
+                if (state.canScrollForward || state.canScrollBackward || totalItemsCount > visibleItems.size) {
+                    true
+                } else {
+                    val maxBottomItem = visibleItems.maxByOrNull { it.offset.y + it.size.height }
+                    maxBottomItem != null && (maxBottomItem.offset.y + maxBottomItem.size.height) > trackHeightPx
+                }
+            }
+        }
+
+        if (!isScrollable) return@BoxWithConstraints
 
         val thumbHeightPx = if (isDragging && activeThumbHeightPx > 0f) activeThumbHeightPx else uniformThumbHeightPx
         val maxThumbOffset = (trackHeightPx - thumbHeightPx).coerceAtLeast(0f)
 
-        // When not dragging, compute thumb position from state
-        val contentStart = layoutInfo.viewportStartOffset + layoutInfo.beforeContentPadding
-        val contentEnd = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
-
-        val firstItem = visibleItems.firstOrNull { it.index == state.firstVisibleItemIndex }
-            ?: visibleItems.minByOrNull { it.index }
-        val lastItem = visibleItems.maxByOrNull { it.index }
-
-        val firstItemHeight = (firstItem?.size?.height?.toFloat() ?: avgItemHeight).coerceAtLeast(1f)
-        val firstItemOffset = if (firstItem != null) {
-            (contentStart - firstItem.offset.y).toFloat().coerceAtLeast(0f)
-        } else {
-            state.firstVisibleItemScrollOffset.toFloat().coerceAtLeast(0f)
-        }
-        val itemsBefore = (firstItem?.index ?: state.firstVisibleItemIndex).coerceAtLeast(0)
-        val startProgress = itemsBefore + (firstItemOffset / firstItemHeight)
-
-        val lastItemHeight = (lastItem?.size?.height?.toFloat() ?: avgItemHeight).coerceAtLeast(1f)
-        val lastItemBottom = if (lastItem != null) {
-            (lastItem.offset.y + lastItem.size.height).toFloat()
-        } else {
-            contentEnd.toFloat()
-        }
-        val lastItemOffset = (lastItemBottom - contentEnd).coerceAtLeast(0f)
-        val itemsAfter = ((totalItemsCount - 1) - (lastItem?.index ?: (totalItemsCount - 1))).coerceAtLeast(0)
-        val endProgress = itemsAfter + (lastItemOffset / lastItemHeight)
-
-        val totalProgress = startProgress + endProgress
-        val rawProgress = if (totalProgress > 0f) (startProgress / totalProgress) else 0f
-        val scrollProgress = when {
-            !state.canScrollBackward -> 0f
-            !state.canScrollForward -> 1f
-            else -> rawProgress.coerceIn(0f, 1f)
-        }
-
-        val computedThumbOffsetY = scrollProgress * maxThumbOffset
-
         val currentTotalItemsCount by rememberUpdatedState(totalItemsCount)
         val currentTrackHeightPx by rememberUpdatedState(trackHeightPx)
         val currentUniformThumbHeightPx by rememberUpdatedState(uniformThumbHeightPx)
-        val currentComputedThumbOffsetY by rememberUpdatedState(computedThumbOffsetY)
-        val currentVisibleItemsCount by rememberUpdatedState(visibleItems.size)
-        val currentAvgItemHeight by rememberUpdatedState(avgItemHeight)
+
+        // Read layoutInfo on demand (in draw phase or gesture callbacks) so scrolling
+        // never triggers recomposition of the Scrollbar subtree.
+        fun computeScrollMetrics(maxOffset: Float): ScrollbarMetrics {
+            val layoutInfo = state.layoutInfo
+            val visibleItems = layoutInfo.visibleItemsInfo
+            val visibleCount = visibleItems.size
+
+            val avgItemHeight = if (visibleCount > 0) {
+                var heightSum = 0
+                for (i in 0 until visibleCount) {
+                    heightSum += visibleItems[i].size.height
+                }
+                heightSum.toFloat() / visibleCount
+            } else {
+                100f
+            }
+
+            val contentStart = layoutInfo.viewportStartOffset + layoutInfo.beforeContentPadding
+            val contentEnd = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
+
+            val firstIndex = state.firstVisibleItemIndex
+            var firstItem = visibleItems.firstOrNull()
+            var lastItem = firstItem
+            if (visibleCount > 0) {
+                var exactFirst: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemInfo? = null
+                var minItem = visibleItems[0]
+                var maxItem = visibleItems[0]
+                for (i in 0 until visibleCount) {
+                    val item = visibleItems[i]
+                    if (exactFirst == null && item.index == firstIndex) {
+                        exactFirst = item
+                    }
+                    if (item.index < minItem.index) minItem = item
+                    if (item.index > maxItem.index) maxItem = item
+                }
+                firstItem = exactFirst ?: minItem
+                lastItem = maxItem
+            }
+
+            val firstItemHeight = (firstItem?.size?.height?.toFloat() ?: avgItemHeight).coerceAtLeast(1f)
+            val firstItemOffset = if (firstItem != null) {
+                (contentStart - firstItem.offset.y).toFloat().coerceAtLeast(0f)
+            } else {
+                state.firstVisibleItemScrollOffset.toFloat().coerceAtLeast(0f)
+            }
+            val itemsBefore = (firstItem?.index ?: firstIndex).coerceAtLeast(0)
+            val startProgress = itemsBefore + (firstItemOffset / firstItemHeight)
+
+            val lastItemHeight = (lastItem?.size?.height?.toFloat() ?: avgItemHeight).coerceAtLeast(1f)
+            val lastItemBottom = if (lastItem != null) {
+                (lastItem.offset.y + lastItem.size.height).toFloat()
+            } else {
+                contentEnd.toFloat()
+            }
+            val lastItemOffset = (lastItemBottom - contentEnd).coerceAtLeast(0f)
+            val itemsAfter = ((currentTotalItemsCount - 1) - (lastItem?.index ?: (currentTotalItemsCount - 1))).coerceAtLeast(0)
+            val endProgress = itemsAfter + (lastItemOffset / lastItemHeight)
+
+            val totalProgress = startProgress + endProgress
+            val rawProgress = if (totalProgress > 0f) (startProgress / totalProgress) else 0f
+            val scrollProgress = when {
+                !state.canScrollBackward -> 0f
+                !state.canScrollForward -> 1f
+                else -> rawProgress.coerceIn(0f, 1f)
+            }
+
+            return ScrollbarMetrics(
+                computedThumbOffsetY = scrollProgress * maxOffset,
+                avgItemHeight = avgItemHeight,
+                visibleItemsCount = visibleCount
+            )
+        }
 
         fun jumpToThumbOffset(targetThumbY: Float, maxOffset: Float, immediate: Boolean = false) {
             if (maxOffset <= 0f) return
             val fraction = (targetThumbY / maxOffset).coerceIn(0f, 1f)
-            val maxScrollable = (currentTotalItemsCount - currentVisibleItemsCount).coerceAtLeast(1)
+            val metrics = computeScrollMetrics(maxOffset)
+            val maxScrollable = (currentTotalItemsCount - metrics.visibleItemsCount).coerceAtLeast(1)
 
             fun doScroll() {
                 scrollJob?.cancel()
@@ -180,7 +212,7 @@ fun Scrollbar(
                             val exactIndex = fraction * maxScrollable
                             val targetIndex = exactIndex.toInt().coerceIn(0, currentTotalItemsCount - 1)
                             val itemFraction = exactIndex - targetIndex
-                            val targetOffsetPx = (itemFraction * currentAvgItemHeight).toInt()
+                            val targetOffsetPx = (itemFraction * metrics.avgItemHeight).toInt()
                             state.scrollToItem(targetIndex, targetOffsetPx)
                         }
                     } catch (_: Exception) {}
@@ -245,7 +277,7 @@ fun Scrollbar(
                             }
                             activeThumbHeightPx = currentUniformThumbHeightPx
                             val maxOffset = (currentTrackHeightPx - activeThumbHeightPx).coerceAtLeast(0f)
-                            val currentTop = currentComputedThumbOffsetY
+                            val currentTop = computeScrollMetrics(maxOffset).computedThumbOffsetY
                             val currentBottom = currentTop + activeThumbHeightPx
                             val isTouchOnThumb = offset.y in currentTop..currentBottom
                             dragOffsetWithinThumb = if (isTouchOnThumb) {
@@ -287,8 +319,9 @@ fun Scrollbar(
                                     } else if (newThumbY >= maxOffset) {
                                         jumpToThumbOffset(maxOffset, maxOffset)
                                     } else {
-                                        val maxScrollableItems = (currentTotalItemsCount - currentVisibleItemsCount).coerceAtLeast(1)
-                                        val totalContentPx = maxScrollableItems * currentAvgItemHeight
+                                        val metrics = computeScrollMetrics(maxOffset)
+                                        val maxScrollableItems = (currentTotalItemsCount - metrics.visibleItemsCount).coerceAtLeast(1)
+                                        val totalContentPx = maxScrollableItems * metrics.avgItemHeight
                                         val scrollRatio = totalContentPx / maxOffset
                                         val deltaContentPx = effectiveThumbDelta * scrollRatio
                                         val jumpThresholdPx = (currentTrackHeightPx * 1.0f).coerceAtLeast(1000f)
@@ -305,15 +338,17 @@ fun Scrollbar(
                     )
                 }
         ) {
-            if (alpha > 0.001f) {
+            val currentAlpha = alphaState.value
+            if (currentAlpha > 0.001f) {
                 val drawThumbOffsetY = if (isDragging) {
                     dragThumbOffsetY.coerceIn(0f, maxThumbOffset)
                 } else {
-                    computedThumbOffsetY
+                    computeScrollMetrics(maxThumbOffset).computedThumbOffsetY
                 }
+                val currentThumbColor = thumbColorState.value
                 val x = size.width - thicknessPx
                 drawRoundRect(
-                    color = thumbColor.copy(alpha = thumbColor.alpha * alpha),
+                    color = currentThumbColor.copy(alpha = currentThumbColor.alpha * currentAlpha),
                     topLeft = Offset(x = x, y = drawThumbOffsetY),
                     size = Size(width = thicknessPx, height = thumbHeightPx),
                     cornerRadius = CornerRadius(thicknessPx / 2f, thicknessPx / 2f)
@@ -323,4 +358,10 @@ fun Scrollbar(
 
     }
 }
+
+private data class ScrollbarMetrics(
+    val computedThumbOffsetY: Float,
+    val avgItemHeight: Float,
+    val visibleItemsCount: Int
+)
 
