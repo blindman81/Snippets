@@ -167,7 +167,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             SettingsSwitchItem(
                 index = 0,
                 count = 5,
-                label = "Dynamic Colors",
+                label = "Dynamic colors",
                 checkedProvider = dynamicColorsCheckedProvider,
                 onCheckedChange = onDynamicColorsToggle,
                 labelMaxLines = 2
