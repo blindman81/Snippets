@@ -2,9 +2,12 @@ package com.android.snippets.viewmodel
 
 import android.app.Application
 import android.net.Uri
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.snippets.SnippetsApplication
@@ -29,13 +32,10 @@ class ProfileViewModel @Inject constructor(
     var themePreference by mutableStateOf(userPreferencesRepository.cachedThemePreference ?: ThemePreference.SYSTEM)
         private set
 
-    var profileName by mutableStateOf("")
-        private set
+    val profileNameState = TextFieldState()
 
     var profilePhotoUri by mutableStateOf("")
         private set
-
-    private var hasInitializedName = false
 
     private val persistenceScope
         get() = (getApplication<Application>() as? SnippetsApplication)?.applicationScope ?: viewModelScope
@@ -43,11 +43,23 @@ class ProfileViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val initialPrefs = userPreferencesRepository.userPreferencesFlow.first()
-            if (!hasInitializedName) {
-                profileName = initialPrefs.profileName
-                hasInitializedName = true
+            var lastPersistedName = initialPrefs.profileName
+            if (profileNameState.text.isEmpty()) {
+                profileNameState.setTextAndPlaceCursorAtEnd(initialPrefs.profileName)
             }
             profilePhotoUri = initialPrefs.profilePhotoUri
+
+            launch {
+                snapshotFlow { profileNameState.text.toString() }
+                    .collect { name ->
+                        if (name != lastPersistedName) {
+                            lastPersistedName = name
+                            persistenceScope.launch(Dispatchers.IO) {
+                                userPreferencesRepository.updateProfileName(name)
+                            }
+                        }
+                    }
+            }
 
             userPreferencesRepository.userPreferencesFlow
                 .flowOn(Dispatchers.Default)
@@ -64,14 +76,6 @@ class ProfileViewModel @Inject constructor(
                         profilePhotoUri = prefs.profilePhotoUri
                     }
                 }
-        }
-    }
-
-    fun updateProfileName(name: String) {
-        hasInitializedName = true
-        profileName = name
-        persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateProfileName(name)
         }
     }
 
