@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -82,6 +83,7 @@ import com.android.snippets.ui.theme.LocalAppFontFamily
 import kotlinx.coroutines.launch
 
 private const val MAX_PHOTO_NAME_LENGTH = 25
+private const val MAX_LOCATION_NAME_LENGTH = 25
 private const val MAX_RATING = 5
 
 /**
@@ -349,6 +351,7 @@ fun EditPhotoDialog(
                 ) {
                     TextField(
                         state = locationTextState,
+                        inputTransformation = InputTransformation.maxLength(MAX_LOCATION_NAME_LENGTH),
                         textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current),
                         label = { Text("Location name", fontFamily = LocalAppFontFamily.current) },
                         leadingIcon = {
@@ -365,12 +368,26 @@ fun EditPhotoDialog(
                                     coroutineScope.launch {
                                         val textToPaste = readClipboardText(context, clipboard)
                                         if (!textToPaste.isNullOrBlank()) {
-                                            locationTextState.setTextAndPlaceCursorAtEnd(textToPaste.trim())
+                                            locationTextState.setTextAndPlaceCursorAtEnd(
+                                                textToPaste.trim().replace("\n", " ").replace("\r", "").take(MAX_LOCATION_NAME_LENGTH)
+                                            )
                                         }
                                     }
                                 }) {
                                     Icon(Icons.Rounded.ContentPaste, contentDescription = "Paste")
                                 }
+                            },
+                            supportingText = {
+                                Text(
+                                    text = "${locationTextState.text.length}/$MAX_LOCATION_NAME_LENGTH",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.End,
+                                    color = if (locationTextState.text.length >= MAX_LOCATION_NAME_LENGTH) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
                             },
                             shape = TextFieldDefaults.roundedShape,
                             colors = TextFieldDefaults.tonalColors().copy(
@@ -444,7 +461,7 @@ fun EditPhotoDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    SectionHeader(title = "Rate photo")
+                    SectionHeader(title = "Rate photo", startPadding = 0.dp)
                     val ratingOptions = listOf(
                         Triple("Half star", Icons.AutoMirrored.Rounded.StarHalf, 3),
                         Triple("Full star", Icons.Rounded.Star, MAX_RATING)
@@ -530,7 +547,7 @@ fun EditPhotoDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    SectionHeader(title = "Snippets")
+                    SectionHeader(title = "Snippets", startPadding = 0.dp)
                     if (currentSnippets.isEmpty()) {
                         Text(
                             text = "No snippets yet",
