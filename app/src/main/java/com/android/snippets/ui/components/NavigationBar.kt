@@ -1,19 +1,28 @@
 package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuOpen
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarArrangement
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -27,8 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.ln.android.snippets.R
 import kotlinx.coroutines.Job
@@ -115,6 +127,96 @@ fun SnippetsNavigationBar(
                     }
                 },
                 iconPosition = iconPosition,
+                icon = {
+                    NavigationTabIcon(
+                        tab = tab,
+                        selected = selected,
+                        hasActiveSnippetFilter = hasActiveSnippetFilter,
+                        isSearchActive = isSearchActive
+                    )
+                },
+                label = {
+                    Text(
+                        text = tab.label,
+                        fontFamily = LocalAppFontFamily.current,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Material 3 Expressive [WideNavigationRail] displaying the top-level destinations along the
+ * leading edge on tablets and unfolded foldables. Supports toggling between collapsed and expanded
+ * states using the header menu button.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SnippetsNavigationRail(
+    currentTab: AppTab,
+    onTabSelected: (AppTab) -> Unit,
+    hasActiveSnippetFilter: Boolean = false,
+    isSearchActive: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val railState = rememberWideNavigationRailState()
+    val isExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+
+    WideNavigationRail(
+        modifier = modifier,
+        state = railState,
+        colors = WideNavigationRailDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        header = {
+            IconButton(
+                modifier = Modifier
+                    .padding(start = 24.dp)
+                    .semantics {
+                        stateDescription = if (railState.currentValue == WideNavigationRailValue.Expanded) {
+                            "Expanded"
+                        } else {
+                            "Collapsed"
+                        }
+                    },
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    scope.launch {
+                        if (isExpanded) {
+                            railState.collapse()
+                        } else {
+                            railState.expand()
+                        }
+                    }
+                }
+            ) {
+                Icon(
+                    imageVector = if (isExpanded) {
+                        Icons.AutoMirrored.Rounded.MenuOpen
+                    } else {
+                        Icons.Rounded.Menu
+                    },
+                    contentDescription = if (isExpanded) "Collapse navigation rail" else "Expand navigation rail"
+                )
+            }
+        }
+    ) {
+        AppTab.entries.forEach { tab ->
+            val selected = currentTab == tab
+            WideNavigationRailItem(
+                railExpanded = isExpanded,
+                selected = selected,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onTabSelected(tab)
+                },
                 icon = {
                     NavigationTabIcon(
                         tab = tab,
