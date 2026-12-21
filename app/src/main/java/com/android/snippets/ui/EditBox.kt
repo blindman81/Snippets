@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.StatusBarBrush
+import com.android.snippets.ui.components.statusBarBlur
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 
@@ -126,6 +127,7 @@ fun EditBoxScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarBlur(statusBarTop = statusBarTop)
                     .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
                     .heightIn(min = maxHeight + 1.dp)
                     .adaptiveContentWidth()
