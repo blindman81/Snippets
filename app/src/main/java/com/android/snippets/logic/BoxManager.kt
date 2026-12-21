@@ -25,6 +25,32 @@ data class DeleteBoxResult(
 
 object BoxManager {
 
+    /**
+     * Maximum number of user-created boxes a photo can be added to in addition to
+     * the default "Box" (Box 1), limiting each photo to 2 boxes total.
+     */
+    const val MAX_EXTRA_BOXES_PER_PHOTO = 1
+
+    fun activeBoxMembership(photo: Photo, userBoxes: List<String> = emptyList()): List<String> {
+        return if (userBoxes.isEmpty()) {
+            photo.collections.filter { it != "Box" && it != "Home" }
+        } else {
+            val validBoxes = userBoxes.toSet()
+            photo.collections.filter { it in validBoxes && it != "Box" && it != "Home" }
+        }.distinct()
+    }
+
+    fun canAddPhotoToBox(
+        photo: Photo,
+        box: String,
+        userBoxes: List<String> = emptyList()
+    ): Boolean {
+        if (box == "Box" || box == "Home") return true
+        val activeBoxes = activeBoxMembership(photo, userBoxes)
+        if (box in activeBoxes) return false
+        return activeBoxes.size < MAX_EXTRA_BOXES_PER_PHOTO
+    }
+
     fun getBoxDisplayName(
         box: String,
         userBoxes: List<String>,
@@ -201,11 +227,12 @@ object BoxManager {
         photos: List<Photo>,
         selectedPhotoIds: Set<String>,
         box: String,
+        userBoxes: List<String> = emptyList(),
         now: Long = System.currentTimeMillis()
     ): List<Photo> {
         return photos.map { photo ->
             if (selectedPhotoIds.contains(photo.id)) {
-                if (!photo.collections.contains(box)) {
+                if (canAddPhotoToBox(photo, box, userBoxes)) {
                     photo.copy(
                         collections = photo.collections + box,
                         snippetsAddedTime = if (photo.snippetsAddedTime == 0L) now else photo.snippetsAddedTime
