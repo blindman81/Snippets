@@ -86,10 +86,50 @@ fun PhotoCardIcons(
             .fillMaxSize()
             .graphicsLayer { this.alpha = alphaProvider() }
     ) {
+        val photoName = photo.name
+        if (!photoName.isNullOrBlank()) {
+            ExpandableCardPillIcon(
+                icon = Icons.AutoMirrored.Rounded.Label,
+                text = photoName,
+                contentDescription = "Photo name",
+                iconColor = iconColor,
+                containerColor = containerColor,
+                modifier = Modifier.align(Alignment.TopStart),
+                defaultExpanded = expandLabelIcon,
+                key = "${photo.id}_name"
+            )
+        }
+
+        ExpandableCardPillIcon(
+            icon = Icons.Rounded.CalendarMonth,
+            text = formattedDate,
+            contentDescription = "Photo date",
+            iconColor = iconColor,
+            containerColor = containerColor,
+            modifier = Modifier.align(Alignment.TopEnd),
+            alignEnd = true,
+            defaultExpanded = expandCalendarIcon,
+            key = "${photo.id}_date"
+        )
+
+        if (!locationName.isNullOrBlank()) {
+            ExpandableCardPillIcon(
+                icon = ImageVector.vectorResource(R.drawable.ic_location_on_filled),
+                text = locationName,
+                contentDescription = "Photo location",
+                iconColor = iconColor,
+                containerColor = containerColor,
+                modifier = Modifier.align(Alignment.BottomStart),
+                alignEnd = false,
+                defaultExpanded = expandLocationIcon,
+                key = "${photo.id}_location"
+            )
+        }
+
         if (photo.rating > 0 || (isBadgesExpanded && hasExpandableBadges)) {
             Surface(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
+                    .align(Alignment.BottomEnd)
                     .padding(16.dp)
                     .height(CardIconContainerSize)
                     .widthIn(min = CardIconContainerSize)
@@ -111,8 +151,8 @@ fun PhotoCardIcons(
                 ) {
                     AnimatedVisibility(
                         visible = isBadgesExpanded && hasExpandableBadges,
-                        enter = Motion.horizontalChipExpandEnter(expandFrom = Alignment.Start),
-                        exit = Motion.horizontalChipShrinkExit(shrinkTowards = Alignment.Start)
+                        enter = Motion.horizontalChipExpandEnter(expandFrom = Alignment.End),
+                        exit = Motion.horizontalChipShrinkExit(shrinkTowards = Alignment.End)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             validCollections.forEach { collection ->
@@ -141,46 +181,6 @@ fun PhotoCardIcons(
                     }
                 }
             }
-        }
-
-        ExpandableCardPillIcon(
-            icon = Icons.Rounded.CalendarMonth,
-            text = formattedDate,
-            contentDescription = "Photo date",
-            iconColor = iconColor,
-            containerColor = containerColor,
-            modifier = Modifier.align(Alignment.TopEnd),
-            alignEnd = true,
-            defaultExpanded = expandCalendarIcon,
-            key = "${photo.id}_date"
-        )
-
-        val photoName = photo.name
-        if (!photoName.isNullOrBlank()) {
-            ExpandableCardPillIcon(
-                icon = Icons.AutoMirrored.Rounded.Label,
-                text = photoName,
-                contentDescription = "Photo name",
-                iconColor = iconColor,
-                containerColor = containerColor,
-                modifier = Modifier.align(Alignment.BottomStart),
-                defaultExpanded = expandLabelIcon,
-                key = "${photo.id}_name"
-            )
-        }
-
-        if (!locationName.isNullOrBlank()) {
-            ExpandableCardPillIcon(
-                icon = ImageVector.vectorResource(R.drawable.ic_location_on_filled),
-                text = locationName,
-                contentDescription = "Photo location",
-                iconColor = iconColor,
-                containerColor = containerColor,
-                modifier = Modifier.align(Alignment.BottomEnd),
-                alignEnd = true,
-                defaultExpanded = expandLocationIcon,
-                key = "${photo.id}_location"
-            )
         }
     }
 }
