@@ -32,10 +32,12 @@ data class StatsUiState(
     val totalPhotos: Int = 0,
     val uniqueSnippetsCount: Int = 0,
     val mostUsedSnippet: String? = null,
+    val mostUsedSnippetCount: Int = 0,
     val currentStreakDays: Int = 0,
     val photosThisMonthCount: Int = 0,
     val newSnippetsThisMonthCount: Int = 0,
     val mostUsedSnippetThisMonth: String? = null,
+    val mostUsedSnippetThisMonthCount: Int = 0,
     val longestStreakDays: Int = 0,
     val ratingCounts: List<Int> = List(6) { 0 },
     val topLocations: List<Pair<String, Int>> = emptyList(),
@@ -261,18 +263,20 @@ class StatsViewModel @Inject constructor(
         return StatsUiState(
             totalPhotos = photos.size,
             uniqueSnippetsCount = uniqueSnippets.size,
-            mostUsedSnippet = mostUsedSnippet,
+            mostUsedSnippet = mostUsedSnippet?.first,
+            mostUsedSnippetCount = mostUsedSnippet?.second ?: 0,
             currentStreakDays = currentStreakDays,
             photosThisMonthCount = photosThisMonthCount,
             newSnippetsThisMonthCount = newSnippetsThisMonthCount,
-            mostUsedSnippetThisMonth = mostUsedSnippetThisMonth,
+            mostUsedSnippetThisMonth = mostUsedSnippetThisMonth?.first,
+            mostUsedSnippetThisMonthCount = mostUsedSnippetThisMonth?.second ?: 0,
             longestStreakDays = longestStreakDays,
             ratingCounts = ratingCounts.toList(),
             topLocations = topLocations
         )
     }
 
-    private fun findMostUsedSnippet(counts: Map<String, Int>): String? {
+    private fun findMostUsedSnippet(counts: Map<String, Int>): Pair<String, Int>? {
         var bestSnippet: String? = null
         var bestCount = 0
         for ((snippet, count) in counts) {
@@ -281,7 +285,7 @@ class StatsViewModel @Inject constructor(
                 bestCount = count
             }
         }
-        return bestSnippet
+        return bestSnippet?.let { it to bestCount }
     }
 
     private fun computeCurrentStreak(photoDaysSet: Set<Day>, today: Day, cal: Calendar): Int {
