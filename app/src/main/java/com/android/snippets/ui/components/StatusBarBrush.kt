@@ -1,5 +1,6 @@
 package com.android.snippets.ui.components
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +23,7 @@ fun StatusBarBrush(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.surfaceContainer
 ) {
-    if (statusBarTop <= 0.dp) return
+    if (statusBarTop <= 0.dp || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
     Box(
         modifier = modifier
             .fillMaxWidth()
