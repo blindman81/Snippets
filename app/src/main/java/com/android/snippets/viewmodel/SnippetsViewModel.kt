@@ -1987,19 +1987,19 @@ class SnippetsViewModel @Inject constructor(
 
 
 
-    fun downloadPhotoCard(context: Context, photo: Photo, isDark: Boolean, bgColor: Int) {
+    fun downloadPhotoCard(photo: Photo, isDark: Boolean, bgColor: Int) {
         _uiState.update {
             it.copy(pendingExportRequest = PendingExportRequest.SavePhoto(photo, isDark, bgColor))
         }
     }
 
-    fun sharePhotoCard(context: Context, photo: Photo, isDark: Boolean, bgColor: Int) {
+    fun sharePhotoCard(photo: Photo, isDark: Boolean, bgColor: Int) {
         _uiState.update {
             it.copy(pendingExportRequest = PendingExportRequest.SharePhoto(photo, isDark, bgColor))
         }
     }
 
-    fun shareSelectedPhotos(context: Context) {
+    fun shareSelectedPhotos() {
         if (selectedPhotoIds.isEmpty()) return
         _uiState.update { it.copy(pendingExportRequest = PendingExportRequest.ShareSelected) }
     }
