@@ -5,9 +5,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -88,7 +85,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @OptIn(
-    ExperimentalSharedTransitionApi::class,
     ExperimentalMaterial3Api::class,
     ExperimentalLayoutApi::class,
     ExperimentalMaterial3ExpressiveApi::class
@@ -101,15 +97,12 @@ fun HomeScreen(
     tabRowScrollState: ScrollState = rememberScrollState(),
     isSearchOpen: Boolean = false,
     onSearchOpenChange: (Boolean) -> Unit = {},
-    autoFocusSearch: Boolean = true,
     bottomGridPadding: Dp = 180.dp,
     isActiveTab: Boolean = true,
     pendingScrollToPhotoId: String? = null,
     onScrollToPhotoHandled: () -> Unit = {},
     selectionToolbarScrollBehavior: FloatingToolbarScrollBehavior? = null,
-    onChromeStateChange: (isPhotoCardExpanded: Boolean, isHiddenByScroll: Boolean, isAnyPopupActive: Boolean) -> Unit = { _, _, _ -> },
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    onChromeStateChange: (isPhotoCardExpanded: Boolean, isHiddenByScroll: Boolean, isAnyPopupActive: Boolean) -> Unit = { _, _, _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
