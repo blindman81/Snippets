@@ -34,6 +34,7 @@ import coil3.compose.AsyncImage
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.StatusBarBrush
+import com.android.snippets.ui.components.statusBarBlur
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
@@ -153,6 +154,7 @@ fun MoreScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarBlur(statusBarTop = statusBarTop)
                     .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
                     .heightIn(min = maxHeight + 1.dp)
                     .adaptiveContentWidth()
