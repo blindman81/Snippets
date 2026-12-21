@@ -684,10 +684,15 @@ private fun SettingsToggleItem(
     enabled: Boolean = true,
     trailingControl: @Composable (checked: Boolean, onCheckedChange: (Boolean) -> Unit) -> Unit
 ) {
-    val onRowClick = remember(checkedProvider, onCheckedChange, enabled) {
+    val haptic = LocalHapticFeedback.current
+    val onRowClick = remember(haptic, checkedProvider, onCheckedChange, enabled) {
         {
             if (enabled) {
-                onCheckedChange(!checkedProvider())
+                val nextChecked = !checkedProvider()
+                haptic.performHapticFeedback(
+                    if (nextChecked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                )
+                onCheckedChange(nextChecked)
             }
         }
     }
