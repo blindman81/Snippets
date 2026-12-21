@@ -1,7 +1,6 @@
 package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,7 +26,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -179,12 +177,6 @@ fun SnippetPill(
     textStyle: TextStyle = MaterialTheme.typography.labelLarge,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
 ) {
-    val textColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else defaultTextColor,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "snippetPillTextColor"
-    )
-
     val resolvedTextStyle = getSnippetTextStyle(textStyle)
 
     Surface(
@@ -203,7 +195,7 @@ fun SnippetPill(
             Text(
                 text = snippet,
                 style = resolvedTextStyle,
-                color = textColor,
+                color = defaultTextColor,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip
