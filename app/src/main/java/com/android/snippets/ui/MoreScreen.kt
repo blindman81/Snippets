@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
@@ -130,6 +131,12 @@ fun MoreScreen(
                     icon = Icons.Rounded.Settings,
                     subtext = "Theme, customization, backup",
                     onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }
+                ),
+                MoreItemData(
+                    label = "Tips",
+                    icon = Icons.Rounded.Lightbulb,
+                    subtext = "Tap gestures",
+                    onClick = { context.startActivity(Intent(context, TipsActivity::class.java)) }
                 ),
                 MoreItemData(
                     label = "About",
