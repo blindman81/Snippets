@@ -354,6 +354,20 @@ fun rememberSpringHorizontalOverscrollEffect(
 )
 
 @Composable
+fun rememberSpringVerticalOverscrollEffect(
+    pagerState: PagerState,
+    maxOverscroll: Dp = 80.dp,
+    maxStretchScale: Float = 0f
+): OverscrollEffect = rememberSpringOverscrollEffect(
+    orientation = Orientation.Vertical,
+    stateKey = pagerState,
+    canScrollBackward = { pagerState.canScrollBackward },
+    canScrollForward = { pagerState.canScrollForward },
+    maxOverscroll = maxOverscroll,
+    maxStretchScale = maxStretchScale
+)
+
+@Composable
 fun rememberSpringHorizontalOverscrollEffect(
     scrollState: ScrollState,
     maxOverscroll: Dp = 48.dp,
