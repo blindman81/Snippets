@@ -103,7 +103,6 @@ fun SnippetsList(
                 snippets.forEach { snippet ->
                     SnippetPill(
                         snippet = snippet,
-                        isSelected = isSelected,
                         onClick = onClick,
                         onLongClick = onLongClick
                     )
@@ -168,7 +167,6 @@ private fun AddSnippetOutlinedButton(
 @Composable
 fun SnippetPill(
     snippet: String,
-    isSelected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
