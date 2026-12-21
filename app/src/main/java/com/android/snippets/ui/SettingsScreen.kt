@@ -15,6 +15,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -23,6 +26,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.snippets.model.ShotScrollDirection
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.SmallFlexibleAppBar
@@ -88,6 +93,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val onHideNavigationBarOnScrollToggle = remember(viewModel) { viewModel::updateHideNavigationBarOnScroll }
     val onUseSystemFontToggle = remember(viewModel) { viewModel::updateUseSystemFont }
     val onHapticFeedbackToggle = remember(viewModel) { viewModel::updateHapticFeedbackEnabled }
+    val onShotScrollDirectionSelect = remember(viewModel) { viewModel::updateShotScrollDirection }
 
     val onAutoBackupToggle = remember(context, viewModel) {
         { enabled: Boolean ->
@@ -159,9 +165,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         ),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-            // --- GENERAL SECTION ---
+            // --- USER INTERFACE SECTION ---
             SectionHeader(
-                title = "General",
+                title = "User Interface",
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
             )
 
@@ -174,7 +180,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 0,
-                count = 5,
+                count = 3,
                 label = "Dynamic colors",
                 checkedProvider = dynamicColorsCheckedProvider,
                 onCheckedChange = onDynamicColorsToggle,
@@ -183,7 +189,30 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
             SettingsSwitchItem(
                 index = 1,
-                count = 5,
+                count = 3,
+                label = "System font",
+                checkedProvider = useSystemFontCheckedProvider,
+                onCheckedChange = onUseSystemFontToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 2,
+                count = 3,
+                label = "Hide navigation bar on scroll",
+                checkedProvider = hideNavigationBarOnScrollCheckedProvider,
+                onCheckedChange = onHideNavigationBarOnScrollToggle,
+                labelMaxLines = 2
+            )
+
+            // --- GENERAL SECTION ---
+            SectionHeader(
+                title = "General",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            SettingsSwitchItem(
+                index = 0,
+                count = 2,
                 label = "Add a Snippet button",
                 labelContent = {
                     Row(
@@ -213,29 +242,24 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 2,
-                count = 5,
-                label = "Hide navigation bar on scroll",
-                checkedProvider = hideNavigationBarOnScrollCheckedProvider,
-                onCheckedChange = onHideNavigationBarOnScrollToggle,
-                labelMaxLines = 2
-            )
-            SettingsSwitchItem(
-                index = 3,
-                count = 5,
-                label = "System font",
-                checkedProvider = useSystemFontCheckedProvider,
-                onCheckedChange = onUseSystemFontToggle,
-                labelMaxLines = 2
-            )
-            SettingsSwitchItem(
-                index = 4,
-                count = 5,
+                index = 1,
+                count = 2,
                 label = "Haptic feedback",
                 checkedProvider = hapticFeedbackCheckedProvider,
                 onCheckedChange = onHapticFeedbackToggle,
                 labelMaxLines = 2,
                 enabled = isSystemHapticFeedbackEnabled
+            )
+
+            // --- LIVE SHOT SCROLL ---
+            SectionHeader(
+                title = "Live shot scroll",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            ShotScrollDirectionRadioGroup(
+                selectedDirection = viewModel.shotScrollDirection,
+                onSelectDirection = onShotScrollDirectionSelect
             )
 
             // --- PHOTO CARD SECTION ---
@@ -299,6 +323,65 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 onExportClick = onExportClick,
                 onImportClick = onImportClick
             )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShotScrollDirectionRadioGroup(
+    selectedDirection: ShotScrollDirection,
+    onSelectDirection: (ShotScrollDirection) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    val options = remember {
+        listOf(
+            ShotScrollDirection.VERTICAL to "Vertical",
+            ShotScrollDirection.HORIZONTAL to "Horizontal"
+        )
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { (direction, label) ->
+            val isSelected = selectedDirection == direction
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .selectable(
+                        selected = isSelected,
+                        onClick = {
+                            if (!isSelected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onSelectDirection(direction)
+                            }
+                        },
+                        role = Role.RadioButton
+                    )
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = isSelected,
+                    onClick = null
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = LocalAppFontFamily.current
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
