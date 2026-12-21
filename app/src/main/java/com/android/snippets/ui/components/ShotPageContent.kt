@@ -61,6 +61,7 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.request.transformations
+import coil3.size.Precision
 import coil3.size.Size as CoilSize
 import coil3.size.pxOrElse
 import coil3.transform.Transformation
@@ -97,8 +98,13 @@ fun ShotPageContent(
                 .graphicsLayer { clip = true }
         ) {
             val backdropRequest = remember(photo.uriString) {
+                val metrics = context.resources.displayMetrics
+                val blurW = (metrics.widthPixels * 0.15f).toInt().coerceAtLeast(16)
+                val blurH = (metrics.heightPixels * 0.15f).toInt().coerceAtLeast(16)
                 ImageRequest.Builder(context)
                     .data(photo.uriString)
+                    .size(blurW, blurH)
+                    .precision(Precision.INEXACT)
                     .crossfade(false)
                     .allowHardware(false)
                     .transformations(BackdropBlurTransformation)
@@ -193,8 +199,8 @@ fun ShotPageContent(
                 val imageRequest = remember(photo.uriString) {
                     ImageRequest.Builder(context)
                         .data(photo.uriString)
+                        .precision(Precision.INEXACT)
                         .crossfade(false)
-                        .allowHardware(false)
                         .memoryCacheKey(photo.uriString)
                         .build()
                 }
@@ -392,7 +398,8 @@ private object BackdropBlurTransformation : Transformation() {
             src = input,
             targetWidth = targetWidth,
             targetHeight = targetHeight,
-            upscaleToTarget = false
+            upscaleToTarget = false,
+            downsampleFactor = 1f
         )
     }
 }
