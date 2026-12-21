@@ -1,7 +1,6 @@
 package com.android.snippets.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -9,22 +8,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlexAlignItems
-import androidx.compose.foundation.layout.FlexBox
-import androidx.compose.foundation.layout.FlexJustifyContent
-import androidx.compose.foundation.layout.FlexWrap
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -40,7 +32,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -49,13 +40,9 @@ import coil3.request.crossfade
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.components.PhotoCardIcons
 import com.android.snippets.ui.components.PhotoSplitButton
-import com.android.snippets.ui.components.SnippetPill
 import com.android.snippets.ui.components.SnippetsList
-import com.android.snippets.ui.theme.rememberSnippetBackgroundColor
-import com.android.snippets.ui.theme.rememberSnippetTextColor
 import com.android.snippets.ui.util.Motion
 import com.android.snippets.ui.util.hapticCombinedClickable
-import com.ln.android.snippets.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -113,133 +100,50 @@ fun PhotoCard(
                 onLongClick = onLongClick
             )
     ) {
-        if (photo.uriString.isBlank()) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
-                    .clip(CardDefaults.shape)
-                    .hapticCombinedClickable(
-                        interactionSource = interactionSource,
-                        onClick = onClick,
-                        onLongClick = onLongClick
-                    ),
-                shape = CardDefaults.shape,
-                colors = CardDefaults.cardColors(),
-                elevation = CardDefaults.cardElevation()
-            ) {
-                EmptyPhotoCardContent(
-                    snippets = photo.snippets,
-                    isSelected = isSelected,
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding)
+                .clip(PhotoCardShape)
+                .hapticCombinedClickable(
+                    interactionSource = interactionSource,
                     onClick = onClick,
                     onLongClick = onLongClick
-                )
-            }
-        } else {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
-                    .clip(PhotoCardShape)
-                    .hapticCombinedClickable(
-                        interactionSource = interactionSource,
-                        onClick = onClick,
-                        onLongClick = onLongClick
-                    ),
-                shape = PhotoCardShape,
-                colors = CardDefaults.cardColors(),
-                elevation = CardDefaults.cardElevation()
-            ) {
-                PhotoMediaContent(
-                    photo = photo,
-                    isSelected = isSelected,
-                    isExpanded = isExpanded,
-                    userBoxes = userBoxes,
-                    boxIcons = boxIcons,
-                    expandLocationIcon = expandLocationIcon,
-                    expandLabelIcon = expandLabelIcon,
-                    expandCalendarIcon = expandCalendarIcon,
-                    alwaysShowCardBadges = alwaysShowCardBadges,
-                    onAddSnippet = onAddSnippet,
-                    onDownload = onDownload,
-                    onShare = onShare,
-                    onEditPhoto = onEditPhoto,
-                    onChangePhoto = onChangePhoto,
-                    onDeletePhoto = onDeletePhoto
-                )
-            }
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            SnippetsList(
-                snippets = photo.snippets,
+                ),
+            shape = PhotoCardShape,
+            colors = CardDefaults.cardColors(),
+            elevation = CardDefaults.cardElevation()
+        ) {
+            PhotoMediaContent(
+                photo = photo,
                 isSelected = isSelected,
-                showAddSnippetButton = showAddSnippetButton,
+                isExpanded = isExpanded,
+                userBoxes = userBoxes,
+                boxIcons = boxIcons,
+                expandLocationIcon = expandLocationIcon,
+                expandLabelIcon = expandLabelIcon,
+                expandCalendarIcon = expandCalendarIcon,
+                alwaysShowCardBadges = alwaysShowCardBadges,
                 onAddSnippet = onAddSnippet,
-                onClick = onClick,
-                onLongClick = onLongClick,
-                horizontalPadding = horizontalPadding
+                onDownload = onDownload,
+                onShare = onShare,
+                onEditPhoto = onEditPhoto,
+                onChangePhoto = onChangePhoto,
+                onDeletePhoto = onDeletePhoto
             )
         }
-    }
-}
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun EmptyPhotoCardContent(
-    snippets: List<String>,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)?
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(240.dp)
-            .padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        if (snippets.isEmpty()) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_text_snippet_off),
-                contentDescription = "No snippets",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(36.dp)
-            )
-        } else {
-            val snippetColor = rememberSnippetBackgroundColor()
-            val defaultTextColor = rememberSnippetTextColor()
-            val pillContainerColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.surfaceContainer else snippetColor,
-                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                label = "emptyCardSnippetContainerColor"
-            )
+        Spacer(modifier = Modifier.height(2.dp))
 
-            FlexBox(
-                modifier = Modifier.fillMaxWidth(),
-                config = {
-                    wrap(FlexWrap.Wrap)
-                    justifyContent(FlexJustifyContent.Center)
-                    alignItems(FlexAlignItems.Center)
-                    gap(4.dp)
-                    maxItemsInEachLine(4)
-                }
-            ) {
-                snippets.forEach { snippet ->
-                    SnippetPill(
-                        snippet = snippet,
-                        isSelected = isSelected,
-                        onClick = onClick,
-                        onLongClick = onLongClick,
-                        containerColor = pillContainerColor,
-                        defaultTextColor = defaultTextColor,
-                        textStyle = MaterialTheme.typography.titleMedium,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.padding(4.dp)
-                    )
-                }
-            }
-        }
+        SnippetsList(
+            snippets = photo.snippets,
+            isSelected = isSelected,
+            showAddSnippetButton = showAddSnippetButton,
+            onAddSnippet = onAddSnippet,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            horizontalPadding = horizontalPadding
+        )
     }
 }
 
