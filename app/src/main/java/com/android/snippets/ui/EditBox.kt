@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
+import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.components.StatusBarBrush
 import com.android.snippets.ui.components.statusBarBlur
 import com.android.snippets.ui.util.adaptiveContentWidth
@@ -71,11 +72,11 @@ fun EditBoxScreen(
         BoxManager.getBoxDisplayName("Box", userBoxes, boxNames)
     }
 
-    val actions = remember(box, boxDisplayName, homeDisplayName, isHome, hasEmoji) {
+    val actionSections = remember(box, boxDisplayName, homeDisplayName, isHome, hasEmoji) {
         val addSubtext = if (isHome) "To $boxDisplayName" else "From $homeDisplayName"
         val removeSubtext = "From $boxDisplayName"
 
-        listOfNotNull(
+        val addAndRemoveItems = listOfNotNull(
             EditBoxActionData(
                 id = EditBoxAction.ADD_PHOTOS,
                 label = "Add photos",
@@ -83,6 +84,16 @@ fun EditBoxScreen(
                 icon = Icons.Rounded.AddAPhoto,
                 onClick = { onAction(EditBoxAction.ADD_PHOTOS) }
             ),
+            if (!isHome) EditBoxActionData(
+                id = EditBoxAction.REMOVE_PHOTOS,
+                label = "Remove photos",
+                subtext = removeSubtext,
+                icon = Icons.Rounded.Remove,
+                onClick = { onAction(EditBoxAction.REMOVE_PHOTOS) }
+            ) else null
+        )
+
+        val customizeItems = listOf(
             EditBoxActionData(
                 id = EditBoxAction.EDIT_NAME,
                 label = "Edit name",
@@ -96,21 +107,27 @@ fun EditBoxScreen(
                 subtext = if (hasEmoji) "Of $boxDisplayName" else "To $boxDisplayName",
                 icon = if (hasEmoji) Icons.Rounded.Edit else Icons.Rounded.AddReaction,
                 onClick = { onAction(EditBoxAction.EDIT_EMOJI) }
-            ),
-            if (!isHome) EditBoxActionData(
-                id = EditBoxAction.REMOVE_PHOTOS,
-                label = "Remove photos",
-                subtext = removeSubtext,
-                icon = Icons.Rounded.Remove,
-                onClick = { onAction(EditBoxAction.REMOVE_PHOTOS) }
-            ) else null,
-            if (!isHome) EditBoxActionData(
-                id = EditBoxAction.DELETE_BOX,
-                label = "Delete $boxDisplayName",
-                subtext = "Your photos will still be in $homeDisplayName",
-                icon = Icons.Rounded.Delete,
-                onClick = { onAction(EditBoxAction.DELETE_BOX) }
-            ) else null
+            )
+        )
+
+        val deleteItems = if (!isHome) {
+            listOf(
+                EditBoxActionData(
+                    id = EditBoxAction.DELETE_BOX,
+                    label = "Delete $boxDisplayName",
+                    subtext = "Your photos will still be in $homeDisplayName",
+                    icon = Icons.Rounded.Delete,
+                    onClick = { onAction(EditBoxAction.DELETE_BOX) }
+                )
+            )
+        } else {
+            emptyList()
+        }
+
+        listOfNotNull(
+            "Add and Remove" to addAndRemoveItems,
+            "Customization" to customizeItems,
+            if (deleteItems.isNotEmpty()) "Delete" to deleteItems else null
         )
     }
 
@@ -137,17 +154,28 @@ fun EditBoxScreen(
                         start = 16.dp,
                         end = 16.dp
                     ),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                actions.forEachIndexed { index, action ->
-                    ExpressiveSegmentedListItem(
-                        index = index,
-                        count = actions.size,
-                        label = action.label,
-                        subtext = action.subtext,
-                        icon = action.icon,
-                        onClick = action.onClick
-                    )
+                actionSections.forEach { (sectionTitle, sectionItems) ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        SectionHeader(
+                            title = sectionTitle,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                        sectionItems.forEachIndexed { index, action ->
+                            ExpressiveSegmentedListItem(
+                                index = index,
+                                count = sectionItems.size,
+                                label = action.label,
+                                subtext = action.subtext,
+                                icon = action.icon,
+                                onClick = action.onClick
+                            )
+                        }
+                    }
                 }
             }
 
