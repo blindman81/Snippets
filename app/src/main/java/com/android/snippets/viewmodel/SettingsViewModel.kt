@@ -1,4 +1,5 @@
 package com.android.snippets.viewmodel
+import com.android.snippets.model.ShotScrollDirection
 import com.android.snippets.model.ThemePreference
 
 import android.app.Application
@@ -53,6 +54,8 @@ class SettingsViewModel @Inject constructor(
         private set
     var hideNavigationBarOnScroll by mutableStateOf(false)
         private set
+    var shotScrollDirection by mutableStateOf(ShotScrollDirection.VERTICAL)
+        private set
     var autoBackupSchedule by mutableStateOf(AutoBackupWorker.SCHEDULE_DISABLED)
         private set
 
@@ -98,6 +101,13 @@ class SettingsViewModel @Inject constructor(
                     }
                     if (hideNavigationBarOnScroll != prefs.hideNavigationBarOnScroll) {
                         hideNavigationBarOnScroll = prefs.hideNavigationBarOnScroll
+                    }
+                    val resolvedScrollDirection = when (prefs.shotScrollDirection.uppercase()) {
+                        "HORIZONTAL" -> ShotScrollDirection.HORIZONTAL
+                        else -> ShotScrollDirection.VERTICAL
+                    }
+                    if (shotScrollDirection != resolvedScrollDirection) {
+                        shotScrollDirection = resolvedScrollDirection
                     }
                     val normalizedSchedule = AutoBackupWorker.normalizeSchedule(prefs.autoBackupSchedule)
                     if (autoBackupSchedule != normalizedSchedule) {
@@ -188,6 +198,14 @@ class SettingsViewModel @Inject constructor(
         hideNavigationBarOnScroll = hide
         persistenceScope.launch(Dispatchers.IO) {
             userPreferencesRepository.updateHideNavigationBarOnScroll(hide)
+        }
+    }
+
+    fun updateShotScrollDirection(direction: ShotScrollDirection) {
+        if (shotScrollDirection == direction) return
+        shotScrollDirection = direction
+        persistenceScope.launch(Dispatchers.IO) {
+            userPreferencesRepository.updateShotScrollDirection(direction.name)
         }
     }
 
