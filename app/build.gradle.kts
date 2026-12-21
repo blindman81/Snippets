@@ -20,8 +20,8 @@ android {
         applicationId = "com.ln.android.snippets"
         minSdk = 24
         targetSdk = 35
-        versionCode = 42
-        versionName = "8.0.5"
+        versionCode = 43
+        versionName = "8.0.6"
     }
 
     buildTypes {
