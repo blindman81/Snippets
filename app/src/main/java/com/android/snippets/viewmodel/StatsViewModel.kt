@@ -1,7 +1,6 @@
 package com.android.snippets.viewmodel
 
 import android.app.Application
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -110,9 +109,7 @@ class StatsViewModel @Inject constructor(
 
                 val computed = computeStats(
                     photos = roomPhotos,
-                    firstSeenMap = combinedFirstSeen,
-                    context = getApplication(),
-                    resolveExif = true
+                    firstSeenMap = combinedFirstSeen
                 )
                 cachedUiState = computed
                 cachedPhotoKeys = photoKeys
@@ -145,9 +142,7 @@ class StatsViewModel @Inject constructor(
 
         val immediate = computeStats(
             photos = initialPhotos,
-            firstSeenMap = initialFirstSeen,
-            context = null,
-            resolveExif = false
+            firstSeenMap = initialFirstSeen
         )
         cachedUiState = immediate
         cachedPhotoKeys = initialKeys
@@ -186,9 +181,7 @@ class StatsViewModel @Inject constructor(
 
     private fun computeStats(
         photos: List<Photo>,
-        firstSeenMap: Map<String, Long>,
-        context: Context?,
-        resolveExif: Boolean
+        firstSeenMap: Map<String, Long>
     ): StatsUiState {
         if (photos.isEmpty()) {
             return StatsUiState()
