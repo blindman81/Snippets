@@ -88,7 +88,6 @@ fun SnippetsApp(
 
     var currentAppTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var isSearchOpen by rememberSaveable { mutableStateOf(false) }
-    var shouldFocusSearchOnOpen by remember { mutableStateOf(true) }
     var expandSearchBarTrigger by remember { mutableIntStateOf(0) }
     var pendingScrollToPhotoId by remember { mutableStateOf<String?>(null) }
     var skipNextTabTransition by remember { mutableStateOf(false) }
@@ -374,12 +373,8 @@ fun SnippetsApp(
                                 tabRowScrollState = homeTabRowScrollState,
                                 isSearchOpen = isSearchOpen,
                                 onSearchOpenChange = { open ->
-                                    if (open) {
-                                        shouldFocusSearchOnOpen = true
-                                    }
                                     isSearchOpen = open
                                 },
-                                autoFocusSearch = shouldFocusSearchOnOpen,
                                 bottomGridPadding = homeBottomGridPadding,
                                 isActiveTab = currentAppTab == AppTab.HOME,
                                 pendingScrollToPhotoId = pendingScrollToPhotoId,
