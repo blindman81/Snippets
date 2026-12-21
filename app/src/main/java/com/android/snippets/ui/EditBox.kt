@@ -125,7 +125,7 @@ fun EditBoxScreen(
         }
 
         listOfNotNull(
-            "Add and Remove" to addAndRemoveItems,
+            (if (isHome) "Add" else "Add and Remove") to addAndRemoveItems,
             "Customization" to customizeItems,
             if (deleteItems.isNotEmpty()) "Delete" to deleteItems else null
         )
