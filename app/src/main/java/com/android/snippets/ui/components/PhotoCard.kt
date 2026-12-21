@@ -1,23 +1,30 @@
 package com.android.snippets.ui
 
+import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -45,6 +52,9 @@ import com.android.snippets.ui.util.Motion
 import com.android.snippets.ui.util.hapticCombinedClickable
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val PhotoCardShape = RoundedCornerShape(
     topStart = 16.dp,
@@ -284,23 +294,54 @@ private fun PhotoMediaContent(
             )
         }
 
+        val is24Hour = DateFormat.is24HourFormat(context)
+        val formattedTime = remember(photo.date, is24Hour) {
+            val pattern = if (is24Hour) "HH:mm" else "h:mm a"
+            SimpleDateFormat(pattern, Locale.getDefault()).format(Date(photo.date))
+        }
+
         AnimatedVisibility(
             visible = isExpanded && !isSelected,
             enter = Motion.scaleFadeEnter(initialScale = 0.85f),
             exit = Motion.fastScaleFadeExit(targetScale = 0.82f),
             modifier = Modifier
-                .align(Alignment.TopEnd)
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            PhotoSplitButton(
-                photo = photo,
-                onAdd = onAddSnippet,
-                onDownload = onDownload,
-                onShare = onShare,
-                onEditPhoto = onEditPhoto,
-                onChangePhoto = onChangePhoto,
-                onDelete = onDeletePhoto
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(100),
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.height(SplitButtonDefaults.SmallContainerHeight)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = formattedTime,
+                            style = ButtonDefaults.textStyleFor(SplitButtonDefaults.SmallContainerHeight),
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                PhotoSplitButton(
+                    photo = photo,
+                    onAdd = onAddSnippet,
+                    onDownload = onDownload,
+                    onShare = onShare,
+                    onEditPhoto = onEditPhoto,
+                    onChangePhoto = onChangePhoto,
+                    onDelete = onDeletePhoto
+                )
+            }
         }
     }
 }
