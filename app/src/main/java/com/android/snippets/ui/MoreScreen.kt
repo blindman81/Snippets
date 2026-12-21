@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
+import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.components.StatusBarBrush
 import com.android.snippets.ui.components.statusBarBlur
 import com.android.snippets.ui.util.adaptiveContentWidth
@@ -96,7 +97,7 @@ fun MoreScreen(
         }
 
         listOf(
-            listOf(
+            "You" to listOf(
                 MoreItemData(
                     label = profileLabel,
                     icon = R.drawable.ic_person_filled,
@@ -111,7 +112,7 @@ fun MoreScreen(
                     onClick = { context.startActivity(Intent(context, StatsActivity::class.java)) }
                 )
             ),
-            listOf(
+            "Box" to listOf(
                 MoreItemData(
                     label = "Add box",
                     icon = R.drawable.ic_box_add_filled,
@@ -125,7 +126,7 @@ fun MoreScreen(
                     onClick = { context.startActivity(Intent(context, ReorderBoxesActivity::class.java)) }
                 )
             ),
-            listOf(
+            "App" to listOf(
                 MoreItemData(
                     label = "Settings",
                     icon = Icons.Rounded.Settings,
@@ -173,11 +174,15 @@ fun MoreScreen(
                     ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                moreSections.forEach { sectionItems ->
+                moreSections.forEach { (sectionTitle, sectionItems) ->
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        SectionHeader(
+                            title = sectionTitle,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
                         sectionItems.forEachIndexed { index, item ->
                             ExpressiveSegmentedListItem(
                                 index = index,
