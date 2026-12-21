@@ -17,7 +17,8 @@ object BitmapBlurHelper {
         src: Bitmap,
         targetWidth: Int,
         targetHeight: Int,
-        upscaleToTarget: Boolean = true
+        upscaleToTarget: Boolean = true,
+        downsampleFactor: Float = 0.15f
     ): Bitmap {
         val safeSrc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && src.config == Bitmap.Config.HARDWARE) {
             src.copy(Bitmap.Config.ARGB_8888, false)
@@ -26,9 +27,9 @@ object BitmapBlurHelper {
         }
         val srcWidth = safeSrc.width.toFloat().coerceAtLeast(1f)
         val srcHeight = safeSrc.height.toFloat().coerceAtLeast(1f)
-        // Downsample directly to 15% to reduce blur pixel count and intermediate bitmap allocations
-        val blurW = (targetWidth * 0.15f).toInt().coerceAtLeast(16)
-        val blurH = (targetHeight * 0.15f).toInt().coerceAtLeast(16)
+        // Downsample to reduce blur pixel count and intermediate bitmap allocations
+        val blurW = (targetWidth * downsampleFactor).toInt().coerceAtLeast(16)
+        val blurH = (targetHeight * downsampleFactor).toInt().coerceAtLeast(16)
         val scaleX = blurW / srcWidth
         val scaleY = blurH / srcHeight
         val scale = maxOf(scaleX, scaleY) * 1.08f
