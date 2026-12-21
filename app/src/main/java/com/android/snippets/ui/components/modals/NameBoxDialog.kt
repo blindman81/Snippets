@@ -12,7 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import com.android.snippets.ui.theme.LocalAppFontFamily
@@ -71,6 +76,9 @@ fun NameBoxDialog(
             )
         },
         text = {
+            val focusRequester = remember { FocusRequester() }
+            val keyboardController = LocalSoftwareKeyboardController.current
+
             CharacterLimitedTextField(
                 state = textState,
                 label = "Box name",
@@ -87,6 +95,8 @@ fun NameBoxDialog(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 textState.clearText()
+                                focusRequester.requestFocus()
+                                keyboardController?.show()
                             }
                         ) {
                             Icon(
@@ -98,7 +108,8 @@ fun NameBoxDialog(
                 } else {
                     null
                 },
-                onSubmit = submitName
+                onSubmit = submitName,
+                modifier = Modifier.focusRequester(focusRequester)
             )
         }
     )
