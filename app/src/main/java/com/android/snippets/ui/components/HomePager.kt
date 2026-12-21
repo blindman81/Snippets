@@ -171,7 +171,6 @@ fun HomePager(
                             isSelected = isSelected,
                             userBoxes = uiState.userBoxes,
                             boxIcons = uiState.boxIcons,
-                            tab = tabForPage,
                             expandLocationIcon = settingsViewModel.expandLocationIcon,
                             expandLabelIcon = settingsViewModel.expandLabelIcon,
                             expandCalendarIcon = settingsViewModel.expandCalendarIcon,
@@ -184,7 +183,6 @@ fun HomePager(
                             onAddSnippet = { onAddSnippet(photo) },
                             onDownload = {
                                 viewModel.downloadPhotoCard(
-                                    context,
                                     photo,
                                     isDark,
                                     if (isDark) android.graphics.Color.BLACK else android.graphics.Color.WHITE
@@ -192,7 +190,6 @@ fun HomePager(
                             },
                             onShare = {
                                 viewModel.sharePhotoCard(
-                                    context,
                                     photo,
                                     isDark,
                                     if (isDark) android.graphics.Color.BLACK else android.graphics.Color.WHITE
