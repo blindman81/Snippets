@@ -10,6 +10,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,11 +37,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.android.snippets.MainActivity
+import com.android.snippets.model.ShotScrollDirection
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ShotPageContent
 import com.android.snippets.ui.components.ShotPlaybackPrefs
 import com.android.snippets.ui.theme.getAppColorScheme
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
+import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.ShotsViewModel
 import kotlinx.coroutines.delay
 
@@ -81,7 +84,9 @@ fun ShotScreen(
         initialPage = viewModel.currentShotIndex.coerceIn(0, (shots.size - 1).coerceAtLeast(0)),
         pageCount = { shots.size }
     )
-    val pageOverscrollEffect = rememberSpringHorizontalOverscrollEffect(pagerState = pagerState)
+    val isVerticalScroll = viewModel.shotScrollDirection == ShotScrollDirection.VERTICAL
+    val horizontalOverscrollEffect = rememberSpringHorizontalOverscrollEffect(pagerState = pagerState)
+    val verticalOverscrollEffect = rememberSpringVerticalOverscrollEffect(pagerState = pagerState)
     LaunchedEffect(pagerState.settledPage) {
         viewModel.currentShotIndex = pagerState.settledPage
     }
@@ -203,12 +208,7 @@ fun ShotScreen(
                 )
             }
     ) {
-        HorizontalPager(
-            state = pagerState,
-            overscrollEffect = pageOverscrollEffect,
-            pageSpacing = 4.dp,
-            modifier = Modifier.fillMaxSize()
-        ) { page ->
+        val renderShotPage: @Composable (Int) -> Unit = { page ->
             val pagePhoto = shots[page]
             ShotPageContent(
                 photo = pagePhoto,
@@ -228,6 +228,25 @@ fun ShotScreen(
                     activity?.finish()
                 }
             )
+        }
+        if (isVerticalScroll) {
+            VerticalPager(
+                state = pagerState,
+                overscrollEffect = verticalOverscrollEffect,
+                pageSpacing = 4.dp,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                renderShotPage(page)
+            }
+        } else {
+            HorizontalPager(
+                state = pagerState,
+                overscrollEffect = horizontalOverscrollEffect,
+                pageSpacing = 4.dp,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                renderShotPage(page)
+            }
         }
     }
 }
