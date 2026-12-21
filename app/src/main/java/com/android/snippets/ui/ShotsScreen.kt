@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.android.snippets.ui.components.ShotCarouselsContainer
 import com.android.snippets.ui.components.StatusBarBrush
+import com.android.snippets.ui.components.statusBarBlur
 import com.android.snippets.viewmodel.ShotsViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -76,7 +77,9 @@ fun ShotsScreen(
                         top = statusBarTop + 16.dp,
                         bottom = innerPadding.calculateBottomPadding() + bottomPadding + 16.dp
                     ),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarBlur(statusBarTop = statusBarTop)
                 )
             }
 
