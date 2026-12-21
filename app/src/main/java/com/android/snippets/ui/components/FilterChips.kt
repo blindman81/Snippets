@@ -126,7 +126,7 @@ fun PhotoFilterChips(
                         FilterChip(
                             selected = false,
                             onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 onChipClick(item)
                             },
                             label = {
