@@ -44,6 +44,7 @@ data class UserPreferences(
     val alwaysShowCardBadges: Boolean = true,
     val showAddSnippetButton: Boolean = false,
     val hideNavigationBarOnScroll: Boolean = false,
+    val shotScrollDirection: String = "VERTICAL",
     val autoBackupSchedule: String = "Disabled",
     val notificationReminderEnabled: Boolean = false,
     val notificationReminderHour: Int = 9,
@@ -169,6 +170,7 @@ class UserPreferencesRepository(private val context: Context) {
         val ALWAYS_SHOW_CARD_BADGES = booleanPreferencesKey("always_show_card_badges")
         val SHOW_ADD_SNIPPET_BUTTON = booleanPreferencesKey("show_add_snippet_button")
         val HIDE_NAVIGATION_BAR_ON_SCROLL = booleanPreferencesKey("hide_navigation_bar_on_scroll")
+        val SHOT_SCROLL_DIRECTION = stringPreferencesKey("shot_scroll_direction")
         val AUTO_BACKUP_SCHEDULE = stringPreferencesKey("auto_backup_schedule")
         val NOTIFICATION_REMINDER_ENABLED = booleanPreferencesKey("notification_reminder_enabled")
         val NOTIFICATION_REMINDER_HOUR = intPreferencesKey("notification_reminder_hour")
@@ -244,6 +246,7 @@ class UserPreferencesRepository(private val context: Context) {
             alwaysShowCardBadges = preferences[PreferencesKeys.ALWAYS_SHOW_CARD_BADGES] ?: true,
             showAddSnippetButton = preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] ?: false,
             hideNavigationBarOnScroll = preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] ?: false,
+            shotScrollDirection = preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] ?: "VERTICAL",
             autoBackupSchedule = preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled",
             notificationReminderEnabled = preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] ?: false,
             notificationReminderHour = preferences[PreferencesKeys.NOTIFICATION_REMINDER_HOUR] ?: 9,
@@ -331,6 +334,12 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun updateShotScrollDirection(direction: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] = direction
+        }
+    }
+
     suspend fun updateAutoBackupSchedule(schedule: String) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = schedule
@@ -388,6 +397,7 @@ class UserPreferencesRepository(private val context: Context) {
             (settings["always_show_card_badges"] as? Boolean)?.let { preferences[PreferencesKeys.ALWAYS_SHOW_CARD_BADGES] = it }
             (settings["show_add_snippet_button"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = it }
             (settings["hide_navigation_bar_on_scroll"] as? Boolean)?.let { preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = it }
+            (settings["shot_scroll_direction"] as? String)?.let { preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] = it }
             (settings["auto_backup_schedule"] as? String)?.let { preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = it }
             (settings["notification_reminder_enabled"] as? Boolean)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] = it }
             (settings["notification_reminder_hour"] as? Number)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_HOUR] = it.toInt() }
