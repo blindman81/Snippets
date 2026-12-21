@@ -64,7 +64,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
         }
     }
     val onOpenSearch: (String) -> Unit = { query ->
-        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
         val intent = Intent(context, SearchActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("search_query", query)
