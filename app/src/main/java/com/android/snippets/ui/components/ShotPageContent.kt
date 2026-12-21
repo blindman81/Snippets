@@ -90,7 +90,7 @@ fun ShotPageContent(
     val haptic = LocalHapticFeedback.current
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Pre-blurred background photo (bypasses system "Reduce blur effects" accessibility setting)
+        // Pre-blurred background photo
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -385,8 +385,7 @@ private fun MetadataPill(
 
 /**
  * Coil [Transformation] that pre-blurs the ShotScreen photo backdrop in software via
- * [BitmapBlurHelper] so it remains blurred even when the OS "Reduce blur effects"
- * accessibility setting suppresses GPU RenderEffect blurs.
+ * [BitmapBlurHelper].
  */
 private object BackdropBlurTransformation : Transformation() {
     override val cacheKey: String = "com.android.snippets.ui.BackdropBlurTransformation"
