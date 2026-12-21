@@ -1,4 +1,5 @@
 package com.android.snippets.viewmodel
+import com.android.snippets.model.ShotScrollDirection
 import com.android.snippets.model.ThemePreference
 
 import android.app.Application
@@ -33,6 +34,9 @@ class ShotsViewModel @Inject constructor(
     var useDynamicColors by mutableStateOf(true)
         private set
 
+    var shotScrollDirection by mutableStateOf(ShotScrollDirection.VERTICAL)
+        private set
+
     var currentShotIndex by mutableStateOf(0)
     var activeShotsSnapshot by mutableStateOf<List<Photo>>(emptyList())
     var activePhotoId by mutableStateOf<String?>(null)
@@ -62,6 +66,10 @@ class ShotsViewModel @Inject constructor(
                     else -> ThemePreference.SYSTEM
                 }
                 useDynamicColors = prefs.useDynamicColors
+                shotScrollDirection = when (prefs.shotScrollDirection.uppercase()) {
+                    "HORIZONTAL" -> ShotScrollDirection.HORIZONTAL
+                    else -> ShotScrollDirection.VERTICAL
+                }
             }
         }
     }
