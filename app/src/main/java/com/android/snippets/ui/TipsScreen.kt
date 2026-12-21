@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -25,6 +27,7 @@ import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
+import com.ln.android.snippets.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,11 +41,11 @@ fun TipsScreen() {
 
     val tapGestureTips = remember {
         listOf(
-            "Tap Home navigation bar icon to go to top",
-            "Tap Edit box navigation bar icon to redirect to Home and invoke media picker to add photos",
-            "Tap Search navigation bar icon to enter search view",
-            "Tap Shots navigation bar icon to open a random live shot",
-            "Tap More navigation bar icon to add a box in Home"
+            R.drawable.ic_home_rounded_filled to "Tap Home navigation bar icon to go to top",
+            R.drawable.ic_box_edit to "Tap Edit box navigation bar icon to redirect to Home and invoke media picker to add photos",
+            Icons.Rounded.Search to "Tap Search navigation bar icon to enter search view",
+            R.drawable.ic_cards_stack_filled to "Tap Shots navigation bar icon to open a random live shot",
+            R.drawable.ic_more_horiz_filled to "Tap More navigation bar icon to add a box in Home"
         )
     }
 
@@ -84,11 +87,12 @@ fun TipsScreen() {
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
             )
 
-            tapGestureTips.forEachIndexed { index, tip ->
+            tapGestureTips.forEachIndexed { index, (icon, tip) ->
                 ExpressiveSegmentedListItem(
                     index = index,
                     count = tapGestureTips.size,
                     label = tip,
+                    icon = icon,
                     labelMaxLines = 3,
                     onClick = null
                 )
