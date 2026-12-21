@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,7 +44,6 @@ fun SelectionFloatingToolbar(
     uiState: SnippetsUiState = viewModel.uiState.collectAsStateWithLifecycle().value
 ) {
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
 
     val isAddOrRemovePhotos = uiState.pendingBoxAssignment != null || uiState.pendingBoxRemoval != null
 
@@ -103,7 +101,7 @@ fun SelectionFloatingToolbar(
                     FilledIconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            viewModel.shareSelectedPhotos(context)
+                            viewModel.shareSelectedPhotos()
                         },
                         shapes = IconButtonDefaults.shapes()
                     ) {
