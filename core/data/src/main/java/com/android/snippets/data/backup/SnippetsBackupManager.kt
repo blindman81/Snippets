@@ -72,6 +72,7 @@ class SnippetsBackupManager @Inject constructor(
                 put("expand_location_icon", userPrefs.expandLocationIcon)
                 put("show_add_snippet_button", userPrefs.showAddSnippetButton)
                 put("hide_navigation_bar_on_scroll", userPrefs.hideNavigationBarOnScroll)
+                put("shot_scroll_direction", userPrefs.shotScrollDirection)
                 put("auto_backup_schedule", userPrefs.autoBackupSchedule)
                 put("notification_reminder_enabled", userPrefs.notificationReminderEnabled)
                 put("notification_reminder_hour", userPrefs.notificationReminderHour)
