@@ -591,19 +591,27 @@ class SnippetsViewModel @Inject constructor(
     fun confirmBoxAssignment() {
         val box = pendingBoxAssignment ?: return
         if (selectedPhotoIds.isNotEmpty()) {
-            photos = com.android.snippets.logic.BoxManager.assignPhotosToBox(photos, selectedPhotoIds, box)
-            savePhotos()
-            
-            val boxDisplayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(box, userBoxes, boxNames)
-            val message = "Added to $boxDisplayName"
-            showSnackbar(
-                message = message,
-                actionLabel = "View",
-                onAction = {
-                    homeCurrentTab = box
-                    navigateHome()
-                }
+            val previousPhotos = photos
+            val updatedPhotos = com.android.snippets.logic.BoxManager.assignPhotosToBox(
+                photos = previousPhotos,
+                selectedPhotoIds = selectedPhotoIds,
+                box = box,
+                userBoxes = userBoxes
             )
+            if (updatedPhotos != previousPhotos) {
+                photos = updatedPhotos
+                savePhotos()
+
+                val boxDisplayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(box, userBoxes, boxNames)
+                showSnackbar(
+                    message = "Added to $boxDisplayName",
+                    actionLabel = "View",
+                    onAction = {
+                        homeCurrentTab = box
+                        navigateHome()
+                    }
+                )
+            }
         }
         _uiState.update {
             it.copy(
@@ -1526,7 +1534,7 @@ class SnippetsViewModel @Inject constructor(
                                 if (isFavorite && !duplicate.isFavorite) {
                                     updatedPhoto = updatedPhoto.copy(isFavorite = true)
                                 }
-                                if (collection != null && !duplicate.collections.contains(collection)) {
+                                if (collection != null && com.android.snippets.logic.BoxManager.canAddPhotoToBox(duplicate, collection, userBoxes)) {
                                     updatedPhoto = updatedPhoto.copy(collections = duplicate.collections + collection)
                                 }
                                 if (healedUri != null) {
@@ -1871,6 +1879,37 @@ class SnippetsViewModel @Inject constructor(
     // --- Bulk Actions ---
     
     fun toggleSelection(photoId: String, tab: String? = null) {
+        val currentState = _uiState.value
+        val targetBox = currentState.pendingBoxAssignment
+        if (targetBox != null && !currentState.selectedPhotoIds.contains(photoId)) {
+            val photo = currentState.photos.find { it.id == photoId }
+            if (photo != null && !com.android.snippets.logic.BoxManager.canAddPhotoToBox(photo, targetBox, currentState.userBoxes)) {
+                val activeBoxes = com.android.snippets.logic.BoxManager.activeBoxMembership(photo, currentState.userBoxes)
+                val message = if (targetBox in activeBoxes) {
+                    val boxDisplayName = com.android.snippets.logic.BoxManager.getBoxDisplayName(
+                        targetBox,
+                        currentState.userBoxes,
+                        currentState.boxNames
+                    )
+                    "Already in $boxDisplayName"
+                } else {
+                    val existingBox = activeBoxes.firstOrNull()
+                    if (existingBox != null) {
+                        val existingName = com.android.snippets.logic.BoxManager.getBoxDisplayName(
+                            existingBox,
+                            currentState.userBoxes,
+                            currentState.boxNames
+                        )
+                        "Already in $existingName (max 2 boxes)"
+                    } else {
+                        "Photos can only be in 2 boxes"
+                    }
+                }
+                showSnackbar(message)
+                return
+            }
+        }
+
         _uiState.update { state ->
             val isSameTab = tab == null || state.selectionTab == null || state.selectionTab == tab
             val baseSelection = if (isSameTab) state.selectedPhotoIds else emptySet()
