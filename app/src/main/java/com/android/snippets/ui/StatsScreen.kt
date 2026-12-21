@@ -76,10 +76,10 @@ fun StatsScreen(viewModel: StatsViewModel) {
         listOf(
             "Photos" to uiState.totalPhotos.toString(),
             "Snippets" to uiState.uniqueSnippetsCount.toString(),
-            "Most used Snippet" to (uiState.mostUsedSnippet ?: "None"),
+            "Most used Snippet" to (uiState.mostUsedSnippet?.let { "$it - ${uiState.mostUsedSnippetCount}" } ?: "None"),
             "Photos this month" to uiState.photosThisMonthCount.toString(),
             "Snippets this month" to uiState.newSnippetsThisMonthCount.toString(),
-            "Most used Snippet this month" to (uiState.mostUsedSnippetThisMonth ?: "None"),
+            "Most used Snippet this month" to (uiState.mostUsedSnippetThisMonth?.let { "$it - ${uiState.mostUsedSnippetThisMonthCount}" } ?: "None"),
             "Photo upload streak" to "${uiState.currentStreakDays} Days",
             "Photo upload max streak" to "${uiState.longestStreakDays} Days"
         )
