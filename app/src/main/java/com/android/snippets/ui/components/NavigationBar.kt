@@ -294,7 +294,7 @@ private fun NavigationTabIcon(
             contentDescription = tab.label
         )
         AppTab.MORE -> Icon(
-            painter = painterResource(id = R.drawable.ic_more_horiz_filled),
+            painter = painterResource(id = R.drawable.ic_more_horiz),
             contentDescription = tab.label
         )
     }
