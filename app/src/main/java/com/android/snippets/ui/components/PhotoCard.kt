@@ -299,6 +299,9 @@ private fun PhotoMediaContent(
             val pattern = if (is24Hour) "HH:mm" else "h:mm a"
             SimpleDateFormat(pattern, Locale.getDefault()).format(Date(photo.date))
         }
+        val formattedYear = remember(photo.date) {
+            SimpleDateFormat("yyyy", Locale.getDefault()).format(Date(photo.date))
+        }
 
         AnimatedVisibility(
             visible = isExpanded && !isSelected,
@@ -314,23 +317,7 @@ private fun PhotoMediaContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(100),
-                    color = MaterialTheme.colorScheme.surfaceBright,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.height(SplitButtonDefaults.SmallContainerHeight)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = formattedTime,
-                            style = ButtonDefaults.textStyleFor(SplitButtonDefaults.SmallContainerHeight),
-                            maxLines = 1
-                        )
-                    }
-                }
+                PhotoCardPill(text = formattedTime)
 
                 PhotoSplitButton(
                     photo = photo,
@@ -342,6 +329,42 @@ private fun PhotoMediaContent(
                     onDelete = onDeletePhoto
                 )
             }
+        }
+
+        AnimatedVisibility(
+            visible = isExpanded && !isSelected,
+            enter = Motion.scaleFadeEnter(initialScale = 0.85f),
+            exit = Motion.fastScaleFadeExit(targetScale = 0.82f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(12.dp)
+        ) {
+            PhotoCardPill(text = formattedYear)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PhotoCardPill(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(100),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.height(SplitButtonDefaults.SmallContainerHeight)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                style = ButtonDefaults.textStyleFor(SplitButtonDefaults.SmallContainerHeight),
+                maxLines = 1
+            )
         }
     }
 }
