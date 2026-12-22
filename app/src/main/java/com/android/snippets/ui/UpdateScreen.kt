@@ -1,5 +1,7 @@
 package com.android.snippets.ui
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -21,6 +23,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,12 +47,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.logic.AppUpdateManager
 import com.android.snippets.logic.UpdateDownloadState
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
+import com.android.snippets.ui.components.M3IconButton
 import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
 import kotlinx.coroutines.launch
+
+private const val SNIPPETS_GITHUB_URL = "https://github.com/blindman81/Snippets"
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -111,6 +117,31 @@ fun UpdateScreen() {
                                 modifier = Modifier
                                     .padding(end = 8.dp)
                                     .size(28.dp)
+                            )
+                        } else {
+                            M3IconButton(
+                                onClick = {
+                                    val intent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse(SNIPPETS_GITHUB_URL)
+                                    )
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (e: Exception) {
+                                        Toast.makeText(
+                                            context,
+                                            "Unable to open GitHub",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                },
+                                icon = R.drawable.ic_github,
+                                contentDescription = "Open Snippets on GitHub",
+                                containerSize = IconButtonDefaults.smallContainerSize(
+                                    IconButtonDefaults.IconButtonWidthOption.Uniform
+                                ),
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
