@@ -15,9 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -26,7 +24,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -341,48 +338,34 @@ private fun ShotScrollDirectionRadioGroup(
         )
     }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        options.forEach { (direction, label) ->
+        options.forEachIndexed { index, (direction, label) ->
             val isSelected = selectedDirection == direction
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .selectable(
+            ExpressiveSegmentedListItem(
+                index = index,
+                count = options.size,
+                label = label,
+                selected = isSelected,
+                modifier = Modifier.semantics { role = Role.RadioButton },
+                leadingContent = {
+                    RadioButton(
                         selected = isSelected,
-                        onClick = {
-                            if (!isSelected) {
-                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                onSelectDirection(direction)
-                            }
-                        },
-                        role = Role.RadioButton
+                        onClick = null,
+                        modifier = Modifier.padding(end = 10.dp)
                     )
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(
-                    selected = isSelected,
-                    onClick = null
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = LocalAppFontFamily.current
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+                },
+                onClick = {
+                    if (!isSelected) {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelectDirection(direction)
+                    }
+                }
+            )
         }
     }
 }
@@ -650,6 +633,7 @@ private fun SettingsCheckboxItem(
         subtextMaxLines = subtextMaxLines,
         labelContent = labelContent,
         placeControlAtStart = true,
+        useSelectionStyle = true,
         enabled = enabled
     ) { checked, onToggle ->
         val handleCheckedChange = remember(haptic, onToggle) {
@@ -681,6 +665,7 @@ private fun SettingsToggleItem(
     subtextMaxLines: Int = 2,
     labelContent: (@Composable () -> Unit)? = null,
     placeControlAtStart: Boolean = false,
+    useSelectionStyle: Boolean = false,
     enabled: Boolean = true,
     trailingControl: @Composable (checked: Boolean, onCheckedChange: (Boolean) -> Unit) -> Unit
 ) {
@@ -707,6 +692,7 @@ private fun SettingsToggleItem(
         subtext = subtext,
         labelMaxLines = labelMaxLines,
         subtextMaxLines = subtextMaxLines,
+        selected = if (useSelectionStyle) checkedProvider() else false,
         leadingContent = if (placeControlAtStart) controlSlot else null,
         trailingContent = if (!placeControlAtStart) controlSlot else null,
         onClick = onRowClick,
