@@ -146,7 +146,8 @@ fun AboutScreen() {
             LicenseData("AndroidX ExifInterface", "Apache License 2.0", "2016–2026"),
             LicenseData("AndroidX Core SplashScreen", "Apache License 2.0", "2021–2026"),
             LicenseData("AndroidX Profile Installer", "Apache License 2.0", "2021–2026"),
-            LicenseData("Google Sans Flex", "SIL Open Font License 1.1", "2025")
+            LicenseData("Google Sans Flex", "SIL Open Font License 1.1", "2025"),
+            LicenseData("GitHub Octicons (mark-github)", "MIT License", "2020–2026")
         )
     }
 
@@ -255,6 +256,8 @@ private fun LicenseAgreementBottomSheet(
             license.license.contains("SIL", ignoreCase = true) ||
                 license.license.contains("OFL", ignoreCase = true) ->
                 R.raw.license_sil_ofl_1_1
+            license.license.contains("MIT", ignoreCase = true) ->
+                R.raw.license_mit
             else -> R.raw.license_apache_2_0
         }
         context.resources.openRawResource(rawResId).bufferedReader().use { it.readText() }
