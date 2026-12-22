@@ -45,7 +45,7 @@ fun TipsScreen() {
             R.drawable.ic_box_edit to "Tap Edit box navigation bar icon to redirect to Home and invoke media picker to add photos",
             Icons.Rounded.Search to "Tap Search navigation bar icon to enter search view",
             R.drawable.ic_cards_stack_filled to "Tap Shots navigation bar icon to open a random live shot",
-            R.drawable.ic_more_horiz_filled to "Tap More navigation bar icon to add a box in Home"
+            R.drawable.ic_more_horiz to "Tap More navigation bar icon to add a box in Home"
         )
     }
 
