@@ -269,13 +269,13 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                     state = viewModel.profileNameState,
                     textStyle = LocalTextStyle.current.copy(
                         fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     ),
                     label = {
                         Text(
                             text = "Name",
                             fontFamily = LocalAppFontFamily.current,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Normal
                         )
                     },
                     leadingIcon = {
