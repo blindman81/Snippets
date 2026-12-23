@@ -51,7 +51,7 @@ fun NameBoxDialog(
                 onClick = submitName,
                 enabled = textState.text.isNotBlank() || !initialName.isNullOrBlank()
             ) {
-                Text("Save", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                Text("Save", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
             }
         },
         dismissButton = {
@@ -61,14 +61,14 @@ fun NameBoxDialog(
                     onDismiss()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
             }
         },
         title = {
             Text(
                 text = "Rename box",
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
