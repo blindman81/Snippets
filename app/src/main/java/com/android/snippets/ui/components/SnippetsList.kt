@@ -77,12 +77,17 @@ fun SnippetsList(
         color = MaterialTheme.colorScheme.surfaceBright
     ) {
         if (snippets.isEmpty() && !shouldShowAddButton) {
+            val useSystemFont = LocalAppFontFamily.current == FontFamily.Default
             Box(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                NoSnippetsYetText(
-                    style = MaterialTheme.typography.labelLarge,
+                Text(
+                    text = "Tap the photo to Add a Snippet, Rate photo and more",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = if (useSystemFont) FontFamily.Default else GoogleSansNoSnippets,
+                        fontWeight = FontWeight.SemiBold
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
             }
