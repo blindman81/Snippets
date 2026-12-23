@@ -185,7 +185,7 @@ private fun ShotCarouselSection(
                 Text(
                     text = "Play",
                     fontFamily = LocalAppBarFontFamily.current,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
