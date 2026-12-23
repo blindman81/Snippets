@@ -376,10 +376,12 @@ fun SnippetsApp(
                                     isSearchOpen = open
                                 },
                                 bottomGridPadding = homeBottomGridPadding,
+                                fabBottomPadding = animatedNavBarTopOffset,
                                 isActiveTab = currentAppTab == AppTab.HOME,
                                 pendingScrollToPhotoId = pendingScrollToPhotoId,
                                 onScrollToPhotoHandled = { pendingScrollToPhotoId = null },
                                 selectionToolbarScrollBehavior = selectionToolbarScrollBehavior,
+                                onAddPhotosClick = onAddPhotosForBox,
                                 onChromeStateChange = { photoExpanded, hiddenByScroll, popupActive ->
                                     isPhotoCardExpanded = photoExpanded
                                     isNavBarHiddenByScroll = hiddenByScroll
@@ -389,11 +391,19 @@ fun SnippetsApp(
                         }
                         AppTab.EDIT_BOX -> {
                             val activeBox = uiState.homeCurrentTab
+                            val activeBoxPhotoCount = remember(uiState.photos, activeBox, uiState.boxIcons) {
+                                com.android.snippets.logic.PhotoSearchHelper.filterPhotosByTab(
+                                    photos = uiState.photos,
+                                    tab = activeBox,
+                                    boxIcons = uiState.boxIcons
+                                ).size
+                            }
                             EditBoxScreen(
                                 box = activeBox,
                                 userBoxes = uiState.userBoxes,
                                 boxNames = uiState.boxNames,
                                 hasEmoji = BoxManager.hasBoxEmoji(activeBox, uiState.boxIcons),
+                                photoCount = activeBoxPhotoCount,
                                 bottomPadding = animatedNavBarTopOffset,
                                 onAction = { action ->
                                     when (action) {
