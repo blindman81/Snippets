@@ -52,7 +52,7 @@ fun SaveShareFormatDialog(
             Text(
                 text = if (isShare) "Share as" else "Save as",
                 fontFamily = LocalAppFontFamily.current,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             )
         },
         text = {
@@ -101,7 +101,7 @@ fun SaveShareFormatDialog(
                 Text(
                     text = if (isShare) "Share" else "Save",
                     fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
             }
         },
@@ -110,7 +110,7 @@ fun SaveShareFormatDialog(
                 Text(
                     text = "Cancel",
                     fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
