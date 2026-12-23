@@ -196,7 +196,7 @@ fun UpdateScreen() {
                             text = "Later",
                             style = ButtonDefaults.textStyleFor(buttonHeight).copy(
                                 fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Normal
                             ),
                             maxLines = 1
                         )
@@ -229,7 +229,7 @@ fun UpdateScreen() {
                             text = actionLabel,
                             style = ButtonDefaults.textStyleFor(buttonHeight).copy(
                                 fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Normal
                             ),
                             maxLines = 1
                         )
@@ -276,7 +276,7 @@ fun UpdateScreen() {
                             count = changelogItems.size,
                             label = entry,
                             labelMaxLines = 6,
-                            labelFontWeight = FontWeight.Medium,
+                            labelFontWeight = FontWeight.Normal,
                             onClick = null
                         )
                     }
