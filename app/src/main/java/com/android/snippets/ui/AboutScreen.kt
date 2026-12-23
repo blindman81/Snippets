@@ -281,7 +281,7 @@ private fun LicenseAgreementBottomSheet(
                 text = license.name,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = GoogleSansFlexRound,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 ),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -289,7 +289,7 @@ private fun LicenseAgreementBottomSheet(
                 text = "${license.license} • ${license.year}",
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Normal
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
