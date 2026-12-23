@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
  * Standard 56x56 Material 3 Floating Action Button.
@@ -22,10 +24,15 @@ fun SnippetsFAB(
     modifier: Modifier = Modifier,
     shape: Shape = FloatingActionButtonDefaults.shape,
     containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    hapticFeedback: HapticFeedbackType? = HapticFeedbackType.Confirm
 ) {
+    val haptic = LocalHapticFeedback.current
     FloatingActionButton(
-        onClick = onClick,
+        onClick = {
+            hapticFeedback?.let { haptic.performHapticFeedback(it) }
+            onClick()
+        },
         modifier = modifier,
         shape = shape,
         containerColor = containerColor,
