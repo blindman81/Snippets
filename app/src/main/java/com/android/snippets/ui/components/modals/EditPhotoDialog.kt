@@ -549,10 +549,8 @@ fun EditPhotoDialog(
                 ) {
                     SectionHeader(title = "Snippets", startPadding = 0.dp)
                     if (currentSnippets.isEmpty()) {
-                        Text(
-                            text = "No snippets yet",
+                        NoSnippetsYetText(
                             style = MaterialTheme.typography.bodyMedium,
-                            fontFamily = LocalAppFontFamily.current,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                     } else {
