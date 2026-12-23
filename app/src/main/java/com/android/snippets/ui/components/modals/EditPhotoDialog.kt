@@ -210,7 +210,7 @@ fun EditPhotoDialog(
                                 Text(
                                     text = "Save",
                                     fontFamily = LocalAppFontFamily.current,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
@@ -313,7 +313,7 @@ fun EditPhotoDialog(
                                                 text = suggestion,
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontFamily = LocalAppFontFamily.current,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    fontWeight = FontWeight.Medium
                                                 ),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -508,7 +508,7 @@ fun EditPhotoDialog(
                                             text = label,
                                             style = MaterialTheme.typography.labelLarge.copy(
                                                 fontFamily = LocalAppFontFamily.current,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontWeight = FontWeight.Medium
                                             ),
                                             maxLines = 1,
                                             softWrap = false,
@@ -571,7 +571,7 @@ fun EditPhotoDialog(
                                             text = snippet,
                                             style = MaterialTheme.typography.labelMedium.copy(
                                                 fontFamily = LocalAppFontFamily.current,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontWeight = FontWeight.Medium
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -607,7 +607,7 @@ fun EditPhotoDialog(
                     Text(
                         text = "Discard unsaved changes?",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             fontFamily = LocalAppFontFamily.current,
                             color = MaterialTheme.colorScheme.onSurface
                         ),
@@ -630,7 +630,7 @@ fun EditPhotoDialog(
                             onDismiss()
                         }
                     ) {
-                        Text("Discard", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                        Text("Discard", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
                     }
                 },
                 dismissButton = {
@@ -640,7 +640,7 @@ fun EditPhotoDialog(
                             showDiscardDialog = false
                         }
                     ) {
-                        Text("Keep editing", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                        Text("Keep editing", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
                     }
                 }
             )
