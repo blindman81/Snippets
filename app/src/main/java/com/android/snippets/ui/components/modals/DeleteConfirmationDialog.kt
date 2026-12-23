@@ -29,7 +29,7 @@ fun DeleteConfirmationDialog(
                     onConfirm(unpublish)
                 }
             ) {
-                Text("Delete", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                Text("Delete", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
             }
         },
         dismissButton = {
@@ -39,14 +39,14 @@ fun DeleteConfirmationDialog(
                     onDismiss()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
             }
         },
         title = {
             Text(
                 text = if (count > 1) "Delete $count photos?" else "Delete photo?",
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
