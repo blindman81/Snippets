@@ -336,7 +336,7 @@ private fun ExpandablePillText(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             ),
             color = textColor,
             maxLines = 1,
