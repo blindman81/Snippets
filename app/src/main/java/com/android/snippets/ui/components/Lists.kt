@@ -67,7 +67,7 @@ fun ExpressiveSegmentedListItem(
     onIconClick: (() -> Unit)? = null,
     labelMaxLines: Int = 1,
     subtextMaxLines: Int = 2,
-    labelFontWeight: FontWeight = FontWeight.SemiBold,
+    labelFontWeight: FontWeight = FontWeight.Medium,
     subtextFontWeight: FontWeight? = null,
     labelContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true
@@ -277,7 +277,7 @@ fun SectionHeader(
         text = title,
         style = MaterialTheme.typography.titleSmall.copy(
             fontFamily = LocalAppFontFamily.current,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Medium
         ),
         color = color,
         modifier = modifier
