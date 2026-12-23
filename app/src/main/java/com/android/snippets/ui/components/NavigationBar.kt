@@ -138,7 +138,7 @@ fun SnippetsNavigationBar(
                     Text(
                         text = tab.label,
                         fontFamily = LocalAppFontFamily.current,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -228,7 +228,7 @@ fun SnippetsNavigationRail(
                     Text(
                         text = tab.label,
                         fontFamily = LocalAppFontFamily.current,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
