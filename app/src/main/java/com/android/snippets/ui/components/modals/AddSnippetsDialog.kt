@@ -64,7 +64,7 @@ fun AddSnippetsDialog(
                 },
                 enabled = textState.text.isNotBlank()
             ) {
-                Text("Add", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                Text("Add", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
             }
         },
         dismissButton = {
@@ -74,14 +74,14 @@ fun AddSnippetsDialog(
                     onClose()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
             }
         },
         title = {
             Text(
                 text = "Add a Snippet",
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
@@ -135,7 +135,7 @@ fun AddSnippetsDialog(
                                         text = suggestion,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = LocalAppFontFamily.current,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.Medium
                                         ),
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
