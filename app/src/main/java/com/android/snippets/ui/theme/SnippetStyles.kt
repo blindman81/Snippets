@@ -18,7 +18,7 @@ fun getSnippetTextStyle(
     return remember(base, fontFamily) {
         base.copy(
             fontFamily = fontFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             platformStyle = SnippetPlatformTextStyle,
             lineHeightStyle = SnippetLineHeightStyle
         )
