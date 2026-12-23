@@ -32,7 +32,7 @@ fun RequestTileServiceDialog(
                     onConfirm()
                 }
             ) {
-                Text("Add", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                Text("Add", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
             }
         },
         dismissButton = {
@@ -42,7 +42,7 @@ fun RequestTileServiceDialog(
                     onDismiss()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
             }
         },
         icon = {
@@ -57,7 +57,7 @@ fun RequestTileServiceDialog(
             Text(
                 text = stringResource(id = R.string.request_tile_title),
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
