@@ -33,18 +33,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.SnippetManager
+import com.android.snippets.ui.theme.GoogleSansNoSnippets
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.theme.getSnippetTextStyle
 import com.android.snippets.ui.util.hapticCombinedClickable
-import com.ln.android.snippets.R
 
 private val SnippetsContainerShape = RoundedCornerShape(
     topStart = 4.dp,
@@ -66,16 +66,11 @@ fun SnippetsList(
     modifier: Modifier = Modifier
 ) {
     val shouldShowAddButton = showAddSnippetButton && snippets.size < SnippetManager.MAX_SNIPPETS_PER_PHOTO
-    val widthModifier = if (snippets.isNotEmpty()) {
-        Modifier.fillMaxWidth()
-    } else {
-        Modifier.wrapContentWidth(Alignment.Start)
-    }
 
     Surface(
         modifier = modifier
             .padding(horizontal = horizontalPadding)
-            .then(widthModifier)
+            .fillMaxWidth()
             .clip(SnippetsContainerShape)
             .hapticCombinedClickable(onClick = onClick, onLongClick = onLongClick),
         shape = SnippetsContainerShape,
@@ -86,11 +81,9 @@ fun SnippetsList(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_text_snippet_off),
-                    contentDescription = "No snippets",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    modifier = Modifier.size(24.dp)
+                NoSnippetsYetText(
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
             }
         } else {
@@ -116,6 +109,24 @@ fun SnippetsList(
             }
         }
     }
+}
+
+@Composable
+fun NoSnippetsYetText(
+    style: TextStyle,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+    modifier: Modifier = Modifier
+) {
+    val useSystemFont = LocalAppFontFamily.current == FontFamily.Default
+    Text(
+        text = "No Snippets Yet",
+        style = style.copy(
+            fontFamily = if (useSystemFont) FontFamily.Default else GoogleSansNoSnippets,
+            fontWeight = FontWeight.SemiBold
+        ),
+        color = color,
+        modifier = modifier
+    )
 }
 
 @Composable
