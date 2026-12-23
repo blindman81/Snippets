@@ -306,7 +306,7 @@ private fun ShotMetadataRow(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFlexRound,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     ),
                     color = shotColorScheme.onSurface,
                     maxLines = 1
@@ -367,7 +367,7 @@ private fun MetadataPill(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFlexRound,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     ),
                     color = contentColor,
                     maxLines = 1,
