@@ -225,7 +225,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         Text(
                             text = "Snippet button",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                                 fontFamily = LocalAppFontFamily.current
                             ),
                             maxLines = 2,
@@ -431,7 +431,7 @@ private fun ThemeConnectedButtonGroup(
                             text = label,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Medium
                             ),
                             maxLines = 1,
                             softWrap = false,
@@ -446,7 +446,7 @@ private fun ThemeConnectedButtonGroup(
                             Text(
                                 text = label,
                                 fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Medium
                             )
                         },
                         onClick = {
@@ -510,7 +510,7 @@ private fun BackupActionsButtonGroup(
                             text = label,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Medium
                             ),
                             maxLines = 1,
                             softWrap = false,
@@ -524,7 +524,7 @@ private fun BackupActionsButtonGroup(
                             Text(
                                 text = label,
                                 fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Medium
                             )
                         },
                         onClick = {
