@@ -64,7 +64,7 @@ fun SmallFlexibleAppBar(
         Text(
             text = title,
             fontFamily = LocalAppFontFamily.current,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
