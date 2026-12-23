@@ -211,7 +211,7 @@ fun FilterSnippetContent(
         val chipTextStyle = getSnippetTextStyle(
             MaterialTheme.typography.bodyMedium.copy(
                 fontFamily = com.android.snippets.ui.theme.LocalAppFontFamily.current,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             )
         )
         val selectedFilterSet = remember(uiState.selectedFilterSnippets) {
