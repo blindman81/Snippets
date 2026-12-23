@@ -139,9 +139,7 @@ fun UpdateScreen() {
                                 contentDescription = "Open Snippets on GitHub",
                                 containerSize = IconButtonDefaults.smallContainerSize(
                                     IconButtonDefaults.IconButtonWidthOption.Uniform
-                                ),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
                             )
                         }
                     }
