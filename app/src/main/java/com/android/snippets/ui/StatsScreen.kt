@@ -155,8 +155,8 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             count = insightItems.size,
                             label = value,
                             subtext = previousLabel,
-                            labelFontWeight = FontWeight.SemiBold,
-                            subtextFontWeight = FontWeight.Medium,
+                            labelFontWeight = FontWeight.Medium,
+                            subtextFontWeight = FontWeight.Normal,
                             onClick = {}
                         )
                     }
@@ -175,8 +175,8 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             count = ratingList.size,
                             label = count.toString(),
                             subtext = ratingLabel,
-                            labelFontWeight = FontWeight.SemiBold,
-                            subtextFontWeight = FontWeight.Medium,
+                            labelFontWeight = FontWeight.Medium,
+                            subtextFontWeight = FontWeight.Normal,
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Rounded.Search,
@@ -203,8 +203,8 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 count = topLocations.size,
                                 label = count.toString(),
                                 subtext = name,
-                                labelFontWeight = FontWeight.SemiBold,
-                                subtextFontWeight = FontWeight.Medium,
+                                labelFontWeight = FontWeight.Medium,
+                                subtextFontWeight = FontWeight.Normal,
                                 trailingContent = {
                                     Icon(
                                         imageVector = Icons.Rounded.Search,
@@ -228,7 +228,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                 Text(
                     text = "Select section",
                     fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
             },
             text = {
@@ -284,7 +284,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                     Text(
                         text = "Share",
                         fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 }
             },
@@ -298,7 +298,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                     Text(
                         text = "Cancel",
                         fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
