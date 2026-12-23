@@ -86,7 +86,7 @@ fun SnippetsList(
                     text = "Tap the photo to Add a Snippet, Rate photo and more",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = if (useSystemFont) FontFamily.Default else GoogleSansNoSnippets,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
@@ -127,7 +127,7 @@ fun NoSnippetsYetText(
         text = "No Snippets yet",
         style = style.copy(
             fontFamily = if (useSystemFont) FontFamily.Default else GoogleSansNoSnippets,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Medium
         ),
         color = color,
         modifier = modifier
@@ -144,7 +144,7 @@ private fun AddSnippetOutlinedButton(
     val textMeasurer = rememberTextMeasurer(cacheSize = 4)
     val buttonTextStyle = MaterialTheme.typography.labelLarge.copy(
         fontFamily = LocalAppFontFamily.current,
-        fontWeight = FontWeight.SemiBold
+        fontWeight = FontWeight.Medium
     )
     // Match SnippetPill height (text height + 4.dp top/bottom padding) so the container never grows taller.
     val buttonHeight = remember(buttonTextStyle, density) {
