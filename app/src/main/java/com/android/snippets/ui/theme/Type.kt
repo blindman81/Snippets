@@ -68,7 +68,7 @@ val GoogleSansNoSnippets = FontFamily(
         R.font.google_sans_flex,
         weight = FontWeight.SemiBold,
         variationSettings = FontVariation.Settings(
-            roundness(0f),
+            roundness(100f),
             FontVariation.weight(600),
             FontVariation.width(100f),
             FontVariation.slant(0f)
