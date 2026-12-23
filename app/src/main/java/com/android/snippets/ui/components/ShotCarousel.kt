@@ -144,7 +144,7 @@ private fun ShotCarouselSection(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontFamily = LocalAppFontFamily.current,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -185,7 +185,7 @@ private fun ShotCarouselSection(
                 Text(
                     text = "Play",
                     fontFamily = LocalAppBarFontFamily.current,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
