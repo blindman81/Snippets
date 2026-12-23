@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.AddReaction
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -57,6 +56,7 @@ fun EditBoxScreen(
     userBoxes: List<String> = emptyList(),
     boxNames: Map<String, String> = emptyMap(),
     hasEmoji: Boolean = true,
+    photoCount: Int = 0,
     bottomPadding: Dp = 0.dp,
     onAction: (EditBoxAction) -> Unit
 ) {
@@ -72,27 +72,7 @@ fun EditBoxScreen(
         BoxManager.getBoxDisplayName("Box", userBoxes, boxNames)
     }
 
-    val actionSections = remember(box, boxDisplayName, homeDisplayName, isHome, hasEmoji) {
-        val addSubtext = if (isHome) "To $boxDisplayName" else "From $homeDisplayName"
-        val removeSubtext = "From $boxDisplayName"
-
-        val addAndRemoveItems = listOfNotNull(
-            EditBoxActionData(
-                id = EditBoxAction.ADD_PHOTOS,
-                label = "Add photos",
-                subtext = addSubtext,
-                icon = Icons.Rounded.AddAPhoto,
-                onClick = { onAction(EditBoxAction.ADD_PHOTOS) }
-            ),
-            if (!isHome) EditBoxActionData(
-                id = EditBoxAction.REMOVE_PHOTOS,
-                label = "Remove photos",
-                subtext = removeSubtext,
-                icon = Icons.Rounded.Remove,
-                onClick = { onAction(EditBoxAction.REMOVE_PHOTOS) }
-            ) else null
-        )
-
+    val actionSections = remember(box, boxDisplayName, homeDisplayName, isHome, hasEmoji, photoCount) {
         val customizeItems = listOf(
             EditBoxActionData(
                 id = EditBoxAction.EDIT_NAME,
@@ -110,12 +90,24 @@ fun EditBoxScreen(
             )
         )
 
-        val deleteItems = if (!isHome) {
+        val removeItems = if (!isHome) {
+            val deleteSubtext = when (photoCount) {
+                0 -> "No photos in $boxDisplayName"
+                1 -> "Your 1 photo will still be in $homeDisplayName"
+                else -> "Your $photoCount photos will still be in $homeDisplayName"
+            }
             listOf(
+                EditBoxActionData(
+                    id = EditBoxAction.REMOVE_PHOTOS,
+                    label = "Remove photos",
+                    subtext = "From $boxDisplayName",
+                    icon = Icons.Rounded.Remove,
+                    onClick = { onAction(EditBoxAction.REMOVE_PHOTOS) }
+                ),
                 EditBoxActionData(
                     id = EditBoxAction.DELETE_BOX,
                     label = "Delete $boxDisplayName",
-                    subtext = "Your photos will still be in $homeDisplayName",
+                    subtext = deleteSubtext,
                     icon = Icons.Rounded.Delete,
                     onClick = { onAction(EditBoxAction.DELETE_BOX) }
                 )
@@ -125,9 +117,8 @@ fun EditBoxScreen(
         }
 
         listOfNotNull(
-            (if (isHome) "Add" else "Add and Remove") to addAndRemoveItems,
             "Customization" to customizeItems,
-            if (deleteItems.isNotEmpty()) "Delete" to deleteItems else null
+            if (removeItems.isNotEmpty()) "Remove" to removeItems else null
         )
     }
 
