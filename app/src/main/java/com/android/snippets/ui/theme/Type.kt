@@ -63,6 +63,19 @@ val GoogleSansAppBar = FontFamily(
     )
 )
 
+val GoogleSansNoSnippets = FontFamily(
+    Font(
+        R.font.google_sans_flex,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            roundness(0f),
+            FontVariation.weight(600),
+            FontVariation.width(100f),
+            FontVariation.slant(0f)
+        )
+    )
+)
+
 private fun buildTypography(fontFamily: FontFamily): Typography {
     val base = Typography(fontFamily = fontFamily)
     return Typography(
