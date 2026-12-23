@@ -36,6 +36,15 @@ val GoogleSansFlexRound = GoogleSans
 val GoogleSansAppBar = FontFamily(
     Font(
         R.font.google_sans_flex,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(
+            roundness(100f),
+            FontVariation.weight(500),
+            FontVariation.width(150f)
+        )
+    ),
+    Font(
+        R.font.google_sans_flex,
         weight = FontWeight.SemiBold,
         variationSettings = FontVariation.Settings(
             roundness(100f),
@@ -66,6 +75,16 @@ val GoogleSansAppBar = FontFamily(
 val GoogleSansNoSnippets = FontFamily(
     Font(
         R.font.google_sans_flex,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(
+            roundness(100f),
+            FontVariation.weight(500),
+            FontVariation.width(100f),
+            FontVariation.slant(0f)
+        )
+    ),
+    Font(
+        R.font.google_sans_flex,
         weight = FontWeight.SemiBold,
         variationSettings = FontVariation.Settings(
             roundness(100f),
@@ -80,18 +99,18 @@ private fun buildTypography(fontFamily: FontFamily): Typography {
     val base = Typography(fontFamily = fontFamily)
     return Typography(
         fontFamily = fontFamily,
-        displayLarge = base.displayLarge.copy(fontWeight = FontWeight.Medium),
-        displayMedium = base.displayMedium.copy(fontWeight = FontWeight.Medium),
-        displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Medium),
-        headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Medium),
-        headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Medium),
-        headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Medium),
-        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        titleSmall = base.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-        bodyLarge = base.bodyLarge.copy(fontWeight = FontWeight.Medium),
-        bodyMedium = base.bodyMedium.copy(fontWeight = FontWeight.Medium),
-        bodySmall = base.bodySmall.copy(fontWeight = FontWeight.Medium),
+        displayLarge = base.displayLarge.copy(fontWeight = FontWeight.Normal),
+        displayMedium = base.displayMedium.copy(fontWeight = FontWeight.Normal),
+        displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Normal),
+        headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Normal),
+        headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Normal),
+        headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Normal),
+        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Medium),
+        titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Medium),
+        titleSmall = base.titleSmall.copy(fontWeight = FontWeight.Medium),
+        bodyLarge = base.bodyLarge.copy(fontWeight = FontWeight.Normal),
+        bodyMedium = base.bodyMedium.copy(fontWeight = FontWeight.Normal),
+        bodySmall = base.bodySmall.copy(fontWeight = FontWeight.Normal),
         labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Bold),
         labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Bold),
         labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Bold)
