@@ -95,7 +95,7 @@ fun SnippetsSortButtonGroup(
                             text = label,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Medium
                             ),
                             maxLines = 1,
                             softWrap = false,
