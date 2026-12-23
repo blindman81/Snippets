@@ -92,7 +92,7 @@ fun PhotoFilterChips(
     val chipTextStyle = getSnippetTextStyle(
         MaterialTheme.typography.bodyMedium.copy(
             fontFamily = LocalAppFontFamily.current,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Medium
         )
     )
     val overscrollEffect = rememberSpringVerticalOverscrollEffect(listState)
