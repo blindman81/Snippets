@@ -162,9 +162,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         ),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-            // --- USER INTERFACE SECTION ---
+            // --- THEME SECTION ---
             SectionHeader(
-                title = "User Interface",
+                title = "Theme",
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
             )
 
@@ -177,28 +177,12 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 0,
-                count = 3,
+                count = 1,
                 label = "Dynamic colors",
                 checkedProvider = dynamicColorsCheckedProvider,
                 onCheckedChange = onDynamicColorsToggle,
                 labelMaxLines = 2,
                 enabled = isDynamicColorsSupported
-            )
-            SettingsSwitchItem(
-                index = 1,
-                count = 3,
-                label = "System font",
-                checkedProvider = useSystemFontCheckedProvider,
-                onCheckedChange = onUseSystemFontToggle,
-                labelMaxLines = 2
-            )
-            SettingsSwitchItem(
-                index = 2,
-                count = 3,
-                label = "Hide navigation bar on scroll",
-                checkedProvider = hideNavigationBarOnScrollCheckedProvider,
-                onCheckedChange = onHideNavigationBarOnScrollToggle,
-                labelMaxLines = 2
             )
 
             // --- GENERAL SECTION ---
@@ -209,7 +193,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 0,
-                count = 2,
+                count = 4,
                 label = "Add a Snippet button",
                 labelContent = {
                     Row(
@@ -240,7 +224,23 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
             SettingsSwitchItem(
                 index = 1,
-                count = 2,
+                count = 4,
+                label = "System font",
+                checkedProvider = useSystemFontCheckedProvider,
+                onCheckedChange = onUseSystemFontToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 2,
+                count = 4,
+                label = "Hide navigation bar on scroll",
+                checkedProvider = hideNavigationBarOnScrollCheckedProvider,
+                onCheckedChange = onHideNavigationBarOnScrollToggle,
+                labelMaxLines = 2
+            )
+            SettingsSwitchItem(
+                index = 3,
+                count = 4,
                 label = "Haptic feedback",
                 checkedProvider = hapticFeedbackCheckedProvider,
                 onCheckedChange = onHapticFeedbackToggle,
