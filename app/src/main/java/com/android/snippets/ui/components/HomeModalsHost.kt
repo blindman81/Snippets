@@ -81,7 +81,7 @@ fun HomeModalsHost(
                         onConfirmDeleteBox(box)
                     }
                 ) {
-                    Text("Delete", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                    Text("Delete", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
                 }
             },
             dismissButton = {
@@ -91,14 +91,14 @@ fun HomeModalsHost(
                         onDismissDeleteBox()
                     }
                 ) {
-                    Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.SemiBold)
+                    Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
                 }
             },
             title = {
                 Text(
                     text = "Delete $boxDisplayName?",
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         fontFamily = LocalAppFontFamily.current,
                         letterSpacing = (-0.5).sp,
                         color = MaterialTheme.colorScheme.onSurface
