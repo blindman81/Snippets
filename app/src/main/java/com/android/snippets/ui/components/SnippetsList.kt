@@ -124,7 +124,7 @@ fun NoSnippetsYetText(
 ) {
     val useSystemFont = LocalAppFontFamily.current == FontFamily.Default
     Text(
-        text = "No Snippets Yet",
+        text = "No Snippets yet",
         style = style.copy(
             fontFamily = if (useSystemFont) FontFamily.Default else GoogleSansNoSnippets,
             fontWeight = FontWeight.SemiBold
