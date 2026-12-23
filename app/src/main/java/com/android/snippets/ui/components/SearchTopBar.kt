@@ -100,7 +100,7 @@ fun SearchTopBar(
                             text = tab.label,
                             fontFamily = LocalAppFontFamily.current,
                             fontWeight = if (selectedSearchTab == index) {
-                                FontWeight.SemiBold
+                                FontWeight.Medium
                             } else {
                                 FontWeight.Normal
                             },
