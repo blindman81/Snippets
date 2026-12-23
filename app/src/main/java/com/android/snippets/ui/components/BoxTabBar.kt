@@ -169,7 +169,7 @@ fun BoxTabBar(
                                                 Text(
                                                     text = selectedPhotoCount.toString(),
                                                     fontFamily = LocalAppFontFamily.current,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    fontWeight = FontWeight.Medium
                                                 )
                                             }
                                         }
@@ -184,7 +184,7 @@ fun BoxTabBar(
                                 Text(
                                     text = displayName,
                                     fontFamily = LocalAppFontFamily.current,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
