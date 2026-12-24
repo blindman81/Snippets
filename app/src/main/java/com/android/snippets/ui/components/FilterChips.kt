@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.ui.EmptyFilterState
@@ -91,8 +90,7 @@ fun PhotoFilterChips(
     val haptic = LocalHapticFeedback.current
     val chipTextStyle = getSnippetTextStyle(
         MaterialTheme.typography.bodyMedium.copy(
-            fontFamily = LocalAppFontFamily.current,
-            fontWeight = FontWeight.Medium
+            fontFamily = LocalAppFontFamily.current
         )
     )
     val overscrollEffect = rememberSpringVerticalOverscrollEffect(listState)
