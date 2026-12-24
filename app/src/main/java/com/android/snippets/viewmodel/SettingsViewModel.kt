@@ -1,4 +1,5 @@
 package com.android.snippets.viewmodel
+import com.android.snippets.model.FontPreference
 import com.android.snippets.model.ShotScrollDirection
 import com.android.snippets.model.ThemePreference
 
@@ -38,7 +39,7 @@ class SettingsViewModel @Inject constructor(
         private set
     var useDynamicColors by mutableStateOf(true)
         private set
-    var useSystemFont by mutableStateOf(userPreferencesRepository.getCachedUseSystemFontSync())
+    var fontPreference by mutableStateOf(userPreferencesRepository.getCachedFontPreferenceSync())
         private set
     var hapticFeedbackEnabled by mutableStateOf(true)
         private set
@@ -78,8 +79,13 @@ class SettingsViewModel @Inject constructor(
                     if (useDynamicColors != prefs.useDynamicColors) {
                         useDynamicColors = prefs.useDynamicColors
                     }
-                    if (useSystemFont != prefs.useSystemFont) {
-                        useSystemFont = prefs.useSystemFont
+                    val resolvedFont = when (prefs.fontPreference.uppercase()) {
+                        "ROBOTO_FLEX" -> FontPreference.ROBOTO_FLEX
+                        "SYSTEM" -> FontPreference.SYSTEM
+                        else -> FontPreference.GOOGLE_SANS_FLEX
+                    }
+                    if (fontPreference != resolvedFont) {
+                        fontPreference = resolvedFont
                     }
                     if (hapticFeedbackEnabled != prefs.hapticFeedbackEnabled) {
                         hapticFeedbackEnabled = prefs.hapticFeedbackEnabled
@@ -136,12 +142,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun updateUseSystemFont(useSystem: Boolean) {
-        if (useSystemFont == useSystem) return
-        useSystemFont = useSystem
-        userPreferencesRepository.cacheUseSystemFontSync(useSystem)
+    fun updateFontPreference(pref: FontPreference) {
+        if (fontPreference == pref) return
+        fontPreference = pref
+        userPreferencesRepository.cacheFontPreferenceSync(pref)
         persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateUseSystemFont(useSystem)
+            userPreferencesRepository.updateFontPreference(pref)
         }
     }
 
