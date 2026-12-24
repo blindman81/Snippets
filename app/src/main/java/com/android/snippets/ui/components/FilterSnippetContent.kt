@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -210,8 +209,7 @@ fun FilterSnippetContent(
         val textMeasurer = rememberTextMeasurer(cacheSize = 256)
         val chipTextStyle = getSnippetTextStyle(
             MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = com.android.snippets.ui.theme.LocalAppFontFamily.current,
-                fontWeight = FontWeight.Medium
+                fontFamily = com.android.snippets.ui.theme.LocalAppFontFamily.current
             )
         )
         val selectedFilterSet = remember(uiState.selectedFilterSnippets) {
