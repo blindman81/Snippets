@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.android.snippets.model.FontPreference
 import com.android.snippets.model.ThemePreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -36,7 +37,7 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 data class UserPreferences(
     val themePreference: String = "SYSTEM",
     val useDynamicColors: Boolean = true,
-    val useSystemFont: Boolean = false,
+    val fontPreference: String = FontPreference.GOOGLE_SANS_FLEX.name,
     val hapticFeedbackEnabled: Boolean = true,
     val expandLabelIcon: Boolean = false,
     val expandCalendarIcon: Boolean = false,
@@ -76,7 +77,7 @@ class UserPreferencesRepository(private val context: Context) {
     var cachedThemePreference: ThemePreference? = null
 
     @Volatile
-    var cachedUseSystemFont: Boolean? = null
+    var cachedFontPreference: FontPreference? = null
 
     @Volatile
     var cachedUseDynamicColors: Boolean? = null
@@ -109,24 +110,34 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     /**
-     * Reads the cached system font preference synchronously without blocking on DataStore I/O.
+     * Reads the cached font preference synchronously without blocking on DataStore I/O.
+     * Falls back to legacy `use_system_font` preferences when no explicit font preference exists yet.
      */
-    fun getCachedUseSystemFontSync(): Boolean {
-        cachedUseSystemFont?.let { return it }
-        val stored = if (themeSyncPrefs.contains(KEY_USE_SYSTEM_FONT_CACHE)) {
-            themeSyncPrefs.getBoolean(KEY_USE_SYSTEM_FONT_CACHE, false)
-        } else {
-            context.applicationContext
+    fun getCachedFontPreferenceSync(): FontPreference {
+        cachedFontPreference?.let { return it }
+        val stored = themeSyncPrefs.getString(KEY_FONT_CACHE, null)
+            ?: context.applicationContext
                 .getSharedPreferences(USER_PREFERENCES_NAME, Context.MODE_PRIVATE)
-                .getBoolean("use_system_font", false)
+                .getString("font_preference", null)
+        val parsed = if (stored != null) {
+            parseFontPreference(stored)
+        } else {
+            val legacyUseSystemFont = if (themeSyncPrefs.contains(KEY_USE_SYSTEM_FONT_CACHE)) {
+                themeSyncPrefs.getBoolean(KEY_USE_SYSTEM_FONT_CACHE, false)
+            } else {
+                context.applicationContext
+                    .getSharedPreferences(USER_PREFERENCES_NAME, Context.MODE_PRIVATE)
+                    .getBoolean("use_system_font", false)
+            }
+            if (legacyUseSystemFont) FontPreference.SYSTEM else FontPreference.GOOGLE_SANS_FLEX
         }
-        cachedUseSystemFont = stored
-        return stored
+        cachedFontPreference = parsed
+        return parsed
     }
 
-    fun cacheUseSystemFontSync(useSystemFont: Boolean) {
-        cachedUseSystemFont = useSystemFont
-        themeSyncPrefs.edit().putBoolean(KEY_USE_SYSTEM_FONT_CACHE, useSystemFont).apply()
+    fun cacheFontPreferenceSync(fontPreference: FontPreference) {
+        cachedFontPreference = fontPreference
+        themeSyncPrefs.edit().putString(KEY_FONT_CACHE, fontPreference.name).apply()
     }
 
     fun getCachedUseDynamicColorsSync(): Boolean {
@@ -155,11 +166,20 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    private fun parseFontPreference(raw: String?): FontPreference {
+        return when (raw?.uppercase()) {
+            "ROBOTO_FLEX" -> FontPreference.ROBOTO_FLEX
+            "SYSTEM" -> FontPreference.SYSTEM
+            else -> FontPreference.GOOGLE_SANS_FLEX
+        }
+    }
+
     val dataStore: DataStore<Preferences> = context.dataStore
 
     object PreferencesKeys {
         val THEME_PREFERENCE = stringPreferencesKey("theme_preference")
         val USE_DYNAMIC_COLORS = booleanPreferencesKey("use_dynamic_colors")
+        val FONT_PREFERENCE = stringPreferencesKey("font_preference")
         val USE_SYSTEM_FONT = booleanPreferencesKey("use_system_font")
         val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
         val EXPAND_LABEL_ICON = booleanPreferencesKey("expand_label_icon")
@@ -211,11 +231,18 @@ class UserPreferencesRepository(private val context: Context) {
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[PreferencesKeys.THEME_PREFERENCE] ?: "SYSTEM" }
 
-    val useSystemFontFlow: Flow<Boolean> = dataStore.data
+    val fontPreferenceFlow: Flow<FontPreference> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map {
-            val value = it[PreferencesKeys.USE_SYSTEM_FONT] ?: false
-            cachedUseSystemFont = value
+        .map { prefs ->
+            val raw = prefs[PreferencesKeys.FONT_PREFERENCE]
+            val value = if (raw != null) {
+                parseFontPreference(raw)
+            } else if (prefs[PreferencesKeys.USE_SYSTEM_FONT] == true) {
+                FontPreference.SYSTEM
+            } else {
+                FontPreference.GOOGLE_SANS_FLEX
+            }
+            cachedFontPreference = value
             value
         }
 
@@ -235,10 +262,19 @@ class UserPreferencesRepository(private val context: Context) {
         val snippetFirstSeenJson = preferences[PreferencesKeys.SNIPPET_FIRST_SEEN_JSON] ?: "{}"
         cachedSnippetFirstSeenJson = snippetFirstSeenJson
 
+        val rawFont = preferences[PreferencesKeys.FONT_PREFERENCE]
+        val resolvedFont = if (rawFont != null) {
+            parseFontPreference(rawFont).name
+        } else if (preferences[PreferencesKeys.USE_SYSTEM_FONT] == true) {
+            FontPreference.SYSTEM.name
+        } else {
+            FontPreference.GOOGLE_SANS_FLEX.name
+        }
+
         return UserPreferences(
             themePreference = preferences[PreferencesKeys.THEME_PREFERENCE] ?: "SYSTEM",
             useDynamicColors = preferences[PreferencesKeys.USE_DYNAMIC_COLORS] ?: true,
-            useSystemFont = preferences[PreferencesKeys.USE_SYSTEM_FONT] ?: false,
+            fontPreference = resolvedFont,
             hapticFeedbackEnabled = preferences[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] ?: true,
             expandLabelIcon = expandLabel,
             expandCalendarIcon = expandCalendar,
@@ -283,10 +319,11 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun updateUseSystemFont(useSystemFont: Boolean) {
-        cacheUseSystemFontSync(useSystemFont)
+    suspend fun updateFontPreference(fontPreference: FontPreference) {
+        cacheFontPreferenceSync(fontPreference)
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.USE_SYSTEM_FONT] = useSystemFont
+            preferences[PreferencesKeys.FONT_PREFERENCE] = fontPreference.name
+            preferences[PreferencesKeys.USE_SYSTEM_FONT] = fontPreference == FontPreference.SYSTEM
         }
     }
 
@@ -377,13 +414,19 @@ class UserPreferencesRepository(private val context: Context) {
         (settings["theme_preference"] as? String)?.let {
             cacheThemePreferenceSync(parseThemePreference(it))
         }
-        (settings["use_system_font"] as? Boolean)?.let {
-            cacheUseSystemFontSync(it)
+        val restoredFont = (settings["font_preference"] as? String)?.let {
+            parseFontPreference(it)
+        } ?: (settings["use_system_font"] as? Boolean)?.let { useSystem ->
+            if (useSystem) FontPreference.SYSTEM else FontPreference.GOOGLE_SANS_FLEX
         }
+        restoredFont?.let { cacheFontPreferenceSync(it) }
         dataStore.edit { preferences ->
             (settings["theme_preference"] as? String)?.let { preferences[PreferencesKeys.THEME_PREFERENCE] = it }
             (settings["use_dynamic_colors"] as? Boolean)?.let { preferences[PreferencesKeys.USE_DYNAMIC_COLORS] = it }
-            (settings["use_system_font"] as? Boolean)?.let { preferences[PreferencesKeys.USE_SYSTEM_FONT] = it }
+            restoredFont?.let {
+                preferences[PreferencesKeys.FONT_PREFERENCE] = it.name
+                preferences[PreferencesKeys.USE_SYSTEM_FONT] = it == FontPreference.SYSTEM
+            }
             (settings["haptic_feedback_enabled"] as? Boolean)?.let { preferences[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] = it }
             ((settings["expand_label_icon"] ?: settings["expand_photo_name_icon"]) as? Boolean)?.let {
                 preferences[PreferencesKeys.EXPAND_LABEL_ICON] = it
@@ -464,6 +507,7 @@ class UserPreferencesRepository(private val context: Context) {
     companion object {
         private const val THEME_CACHE_PREFS = "snippets_theme_cache"
         private const val KEY_THEME_CACHE = "cached_theme"
+        private const val KEY_FONT_CACHE = "cached_font_preference"
         private const val KEY_USE_SYSTEM_FONT_CACHE = "cached_use_system_font"
         private const val KEY_USE_DYNAMIC_COLORS_CACHE = "cached_use_dynamic_colors"
 
