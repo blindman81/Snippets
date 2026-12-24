@@ -118,4 +118,52 @@ private fun buildTypography(fontFamily: FontFamily): Typography {
 }
 
 val Typography = buildTypography(GoogleSans)
+
+val RobotoFlex = FontFamily(
+    Font(R.font.roboto_flex, weight = FontWeight.Thin, variationSettings = FontVariation.Settings(FontVariation.weight(100))),
+    Font(R.font.roboto_flex, weight = FontWeight.Light, variationSettings = FontVariation.Settings(FontVariation.weight(300))),
+    Font(R.font.roboto_flex, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.roboto_flex, weight = FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.roboto_flex, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.roboto_flex, weight = FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    Font(R.font.roboto_flex, weight = FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800))),
+    Font(R.font.roboto_flex, weight = FontWeight.Black, variationSettings = FontVariation.Settings(FontVariation.weight(900)))
+)
+
+val RobotoFlexAppBar = FontFamily(
+    Font(
+        R.font.roboto_flex,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(500),
+            FontVariation.width(150f)
+        )
+    ),
+    Font(
+        R.font.roboto_flex,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(600),
+            FontVariation.width(150f)
+        )
+    ),
+    Font(
+        R.font.roboto_flex,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(700),
+            FontVariation.width(150f)
+        )
+    ),
+    Font(
+        R.font.roboto_flex,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(900),
+            FontVariation.width(150f)
+        )
+    )
+)
+
+val RobotoFlexTypography = buildTypography(RobotoFlex)
 val SystemTypography = buildTypography(FontFamily.Default)
