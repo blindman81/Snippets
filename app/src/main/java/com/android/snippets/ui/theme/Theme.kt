@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 import com.android.snippets.data.preferences.UserPreferencesRepository
+import com.android.snippets.model.FontPreference
 import com.android.snippets.model.ThemePreference
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
@@ -114,7 +115,7 @@ fun SnippetsTheme(
     // Dynamic color is available on Android 12+ (API 31+)
     dynamicColor: Boolean? = null,
     motionScheme: MotionScheme = MotionScheme.expressive(),
-    useSystemFont: Boolean? = null,
+    fontPreference: FontPreference? = null,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -129,11 +130,11 @@ fun SnippetsTheme(
             )
         ).value.useDynamicColors
     }
-    val resolvedUseSystemFont = useSystemFont ?: if (view.isInEditMode) {
-        false
+    val resolvedFontPreference = fontPreference ?: if (view.isInEditMode) {
+        FontPreference.GOOGLE_SANS_FLEX
     } else {
         val repo = remember(context) { UserPreferencesRepository.getInstance(context) }
-        repo.useSystemFontFlow.collectAsState(initial = repo.getCachedUseSystemFontSync()).value
+        repo.fontPreferenceFlow.collectAsState(initial = repo.getCachedFontPreferenceSync()).value
     }
     val resolvedHapticEnabled = if (view.isInEditMode) {
         true
@@ -151,9 +152,21 @@ fun SnippetsTheme(
             }
         }
     }
-    val appFontFamily = if (resolvedUseSystemFont) FontFamily.Default else GoogleSans
-    val appBarFontFamily = if (resolvedUseSystemFont) FontFamily.Default else GoogleSansAppBar
-    val typography = if (resolvedUseSystemFont) SystemTypography else Typography
+    val appFontFamily = when (resolvedFontPreference) {
+        FontPreference.GOOGLE_SANS_FLEX -> GoogleSans
+        FontPreference.ROBOTO_FLEX -> RobotoFlex
+        FontPreference.SYSTEM -> FontFamily.Default
+    }
+    val appBarFontFamily = when (resolvedFontPreference) {
+        FontPreference.GOOGLE_SANS_FLEX -> GoogleSansAppBar
+        FontPreference.ROBOTO_FLEX -> RobotoFlexAppBar
+        FontPreference.SYSTEM -> FontFamily.Default
+    }
+    val typography = when (resolvedFontPreference) {
+        FontPreference.GOOGLE_SANS_FLEX -> Typography
+        FontPreference.ROBOTO_FLEX -> RobotoFlexTypography
+        FontPreference.SYSTEM -> SystemTypography
+    }
 
     val colorScheme = remember(context, darkTheme, resolvedDynamicColor) {
         when {
