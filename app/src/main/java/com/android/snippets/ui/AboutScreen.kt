@@ -147,6 +147,7 @@ fun AboutScreen() {
             LicenseData("AndroidX Core SplashScreen", "Apache License 2.0", "2021–2026"),
             LicenseData("AndroidX Profile Installer", "Apache License 2.0", "2021–2026"),
             LicenseData("Google Sans Flex", "SIL Open Font License 1.1", "2025"),
+            LicenseData("Roboto Flex", "SIL Open Font License 1.1", "2022–2026"),
             LicenseData("GitHub Octicons (mark-github)", "MIT License", "2020–2026")
         )
     }
