@@ -1893,16 +1893,17 @@ class SnippetsViewModel @Inject constructor(
                     )
                     "Already in $boxDisplayName"
                 } else {
-                    val existingBox = activeBoxes.firstOrNull()
-                    if (existingBox != null) {
-                        val existingName = com.android.snippets.logic.BoxManager.getBoxDisplayName(
-                            existingBox,
-                            currentState.userBoxes,
-                            currentState.boxNames
-                        )
-                        "Already in $existingName (max 2 boxes)"
+                    if (activeBoxes.isNotEmpty()) {
+                        val existingNames = activeBoxes.joinToString(", ") {
+                            com.android.snippets.logic.BoxManager.getBoxDisplayName(
+                                it,
+                                currentState.userBoxes,
+                                currentState.boxNames
+                            )
+                        }
+                        "Already in $existingNames (max 3 boxes)"
                     } else {
-                        "Photos can only be in 2 boxes"
+                        "Photos can only be in 3 boxes"
                     }
                 }
                 showSnackbar(message)
