@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.logic.SnippetManager
+import com.android.snippets.ui.theme.GoogleSans
 import com.android.snippets.ui.theme.GoogleSansNoSnippets
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.theme.getSnippetTextStyle
@@ -77,7 +78,7 @@ fun SnippetsList(
         color = MaterialTheme.colorScheme.surfaceBright
     ) {
         if (snippets.isEmpty() && !shouldShowAddButton) {
-            val useSystemFont = LocalAppFontFamily.current == FontFamily.Default
+            val appFont = LocalAppFontFamily.current
             Box(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.CenterStart
@@ -85,7 +86,7 @@ fun SnippetsList(
                 Text(
                     text = "Tap the photo to Add a Snippet, Rate photo and more",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = if (useSystemFont) FontFamily.Default else GoogleSansNoSnippets,
+                        fontFamily = if (appFont == GoogleSans) GoogleSansNoSnippets else appFont,
                         fontWeight = FontWeight.Medium
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -122,11 +123,11 @@ fun NoSnippetsYetText(
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
     modifier: Modifier = Modifier
 ) {
-    val useSystemFont = LocalAppFontFamily.current == FontFamily.Default
+    val appFont = LocalAppFontFamily.current
     Text(
         text = "No Snippets yet",
         style = style.copy(
-            fontFamily = if (useSystemFont) FontFamily.Default else GoogleSansNoSnippets,
+            fontFamily = if (appFont == GoogleSans) GoogleSansNoSnippets else appFont,
             fontWeight = FontWeight.Medium
         ),
         color = color,
@@ -191,7 +192,7 @@ fun SnippetPill(
     textStyle: TextStyle = MaterialTheme.typography.labelLarge,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
 ) {
-    val resolvedTextStyle = getSnippetTextStyle(textStyle)
+    val resolvedTextStyle = getSnippetTextStyle(textStyle.copy(fontWeight = FontWeight.SemiBold))
 
     Surface(
         shape = CircleShape,
