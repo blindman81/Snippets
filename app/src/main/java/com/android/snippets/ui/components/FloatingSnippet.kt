@@ -77,7 +77,7 @@ fun FloatingSnippet(
     val textStyle = getSnippetTextStyle(
         base = tier.baseTypography.copy(
             fontSize = (tier.fontSizeSp * finalScaling).sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
     )
 
