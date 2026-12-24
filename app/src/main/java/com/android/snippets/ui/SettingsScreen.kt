@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.snippets.model.FontPreference
 import com.android.snippets.model.ShotScrollDirection
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
@@ -82,13 +83,13 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
     val onThemeSelect = remember(viewModel) { viewModel::updateThemePreference }
     val onDynamicColorsToggle = remember(viewModel) { viewModel::updateUseDynamicColors }
+    val onFontSelect = remember(viewModel) { viewModel::updateFontPreference }
     val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
     val onExpandCalendarToggle = remember(viewModel) { viewModel::updateExpandCalendarIcon }
     val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
     val onAlwaysShowCardBadgesToggle = remember(viewModel) { viewModel::updateAlwaysShowCardBadges }
     val onShowAddSnippetButtonToggle = remember(viewModel) { viewModel::updateShowAddSnippetButton }
     val onHideNavigationBarOnScrollToggle = remember(viewModel) { viewModel::updateHideNavigationBarOnScroll }
-    val onUseSystemFontToggle = remember(viewModel) { viewModel::updateUseSystemFont }
     val onHapticFeedbackToggle = remember(viewModel) { viewModel::updateHapticFeedbackEnabled }
     val onShotScrollDirectionSelect = remember(viewModel) { viewModel::updateShotScrollDirection }
 
@@ -116,7 +117,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val alwaysShowCardBadgesCheckedProvider = remember(viewModel) { { viewModel.alwaysShowCardBadges } }
     val showAddSnippetButtonCheckedProvider = remember(viewModel) { { viewModel.showAddSnippetButton } }
     val hideNavigationBarOnScrollCheckedProvider = remember(viewModel) { { viewModel.hideNavigationBarOnScroll } }
-    val useSystemFontCheckedProvider = remember(viewModel) { { viewModel.useSystemFont } }
     val dynamicColorsCheckedProvider = remember(viewModel) { { viewModel.useDynamicColors } }
     val hapticFeedbackCheckedProvider = remember(viewModel) { { viewModel.hapticFeedbackEnabled } }
     val autoBackupCheckedProvider = remember(viewModel) {
@@ -162,9 +162,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         ),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-            // --- THEME SECTION ---
+            // --- COLOR SECTION ---
             SectionHeader(
-                title = "Theme",
+                title = "Color",
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
             )
 
@@ -185,6 +185,67 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 enabled = isDynamicColorsSupported
             )
 
+            // --- FONT SECTION ---
+            SectionHeader(
+                title = "Font",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            FontPreferenceRadioGroup(
+                selectedFont = viewModel.fontPreference,
+                onSelectFont = onFontSelect
+            )
+
+            // --- PHOTO CARD SECTION ---
+            SectionHeader(
+                title = "Photo card",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            SettingsCheckboxItem(
+                index = 0,
+                count = 4,
+                label = "Always show day, date and month",
+                checkedProvider = expandCalendarCheckedProvider,
+                onCheckedChange = onExpandCalendarToggle,
+                labelMaxLines = 2
+            )
+            SettingsCheckboxItem(
+                index = 1,
+                count = 4,
+                label = "Always show photo name",
+                checkedProvider = expandLabelCheckedProvider,
+                onCheckedChange = onExpandLabelToggle,
+                labelMaxLines = 2
+            )
+            SettingsCheckboxItem(
+                index = 2,
+                count = 4,
+                label = "Always show location name",
+                checkedProvider = expandLocationCheckedProvider,
+                onCheckedChange = onExpandLocationToggle,
+                labelMaxLines = 2
+            )
+            SettingsCheckboxItem(
+                index = 3,
+                count = 4,
+                label = "Always show box",
+                checkedProvider = alwaysShowCardBadgesCheckedProvider,
+                onCheckedChange = onAlwaysShowCardBadgesToggle,
+                labelMaxLines = 2
+            )
+
+            // --- LIVE SHOT SCROLL ---
+            SectionHeader(
+                title = "Live shot scroll",
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            ShotScrollDirectionRadioGroup(
+                selectedDirection = viewModel.shotScrollDirection,
+                onSelectDirection = onShotScrollDirectionSelect
+            )
+
             // --- GENERAL SECTION ---
             SectionHeader(
                 title = "General",
@@ -193,7 +254,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 0,
-                count = 4,
+                count = 3,
                 label = "Add a Snippet button",
                 labelContent = {
                     Row(
@@ -224,78 +285,20 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
             SettingsSwitchItem(
                 index = 1,
-                count = 4,
-                label = "System font",
-                checkedProvider = useSystemFontCheckedProvider,
-                onCheckedChange = onUseSystemFontToggle,
-                labelMaxLines = 2
-            )
-            SettingsSwitchItem(
-                index = 2,
-                count = 4,
+                count = 3,
                 label = "Hide navigation bar on scroll",
                 checkedProvider = hideNavigationBarOnScrollCheckedProvider,
                 onCheckedChange = onHideNavigationBarOnScrollToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 3,
-                count = 4,
+                index = 2,
+                count = 3,
                 label = "Haptic feedback",
                 checkedProvider = hapticFeedbackCheckedProvider,
                 onCheckedChange = onHapticFeedbackToggle,
                 labelMaxLines = 2,
                 enabled = isSystemHapticFeedbackEnabled
-            )
-
-            // --- LIVE SHOT SCROLL ---
-            SectionHeader(
-                title = "Live shot scroll",
-                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-            )
-
-            ShotScrollDirectionRadioGroup(
-                selectedDirection = viewModel.shotScrollDirection,
-                onSelectDirection = onShotScrollDirectionSelect
-            )
-
-            // --- PHOTO CARD SECTION ---
-            SectionHeader(
-                title = "Photo card",
-                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-            )
-
-            SettingsCheckboxItem(
-                index = 0,
-                count = 4,
-                label = "Always show photo name",
-                checkedProvider = expandLabelCheckedProvider,
-                onCheckedChange = onExpandLabelToggle,
-                labelMaxLines = 2
-            )
-            SettingsCheckboxItem(
-                index = 1,
-                count = 4,
-                label = "Always show day, date and month",
-                checkedProvider = expandCalendarCheckedProvider,
-                onCheckedChange = onExpandCalendarToggle,
-                labelMaxLines = 2
-            )
-            SettingsCheckboxItem(
-                index = 2,
-                count = 4,
-                label = "Always show location name",
-                checkedProvider = expandLocationCheckedProvider,
-                onCheckedChange = onExpandLocationToggle,
-                labelMaxLines = 2
-            )
-            SettingsCheckboxItem(
-                index = 3,
-                count = 4,
-                label = "Always show box",
-                checkedProvider = alwaysShowCardBadgesCheckedProvider,
-                onCheckedChange = onAlwaysShowCardBadgesToggle,
-                labelMaxLines = 2
             )
 
             // --- BACKUP AND RESTORE SECTION ---
@@ -321,6 +324,52 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 onImportClick = onImportClick
             )
             }
+        }
+    }
+}
+
+@Composable
+private fun FontPreferenceRadioGroup(
+    selectedFont: FontPreference,
+    onSelectFont: (FontPreference) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    val options = remember {
+        listOf(
+            FontPreference.GOOGLE_SANS_FLEX to "Google Sans Flex",
+            FontPreference.ROBOTO_FLEX to "Roboto Flex",
+            FontPreference.SYSTEM to "System Font"
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        options.forEachIndexed { index, (font, label) ->
+            val isSelected = selectedFont == font
+            ExpressiveSegmentedListItem(
+                index = index,
+                count = options.size,
+                label = label,
+                selected = isSelected,
+                modifier = Modifier.semantics { role = Role.RadioButton },
+                leadingContent = {
+                    RadioButton(
+                        selected = isSelected,
+                        onClick = null,
+                        modifier = Modifier.padding(end = 10.dp)
+                    )
+                },
+                onClick = {
+                    if (!isSelected) {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelectFont(font)
+                    }
+                }
+            )
         }
     }
 }
