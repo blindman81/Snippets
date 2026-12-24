@@ -312,8 +312,7 @@ fun EditPhotoDialog(
                                             Text(
                                                 text = suggestion,
                                                 style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontFamily = LocalAppFontFamily.current,
-                                                    fontWeight = FontWeight.Medium
+                                                    fontFamily = LocalAppFontFamily.current
                                                 ),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -571,7 +570,7 @@ fun EditPhotoDialog(
                                             text = snippet,
                                             style = MaterialTheme.typography.labelMedium.copy(
                                                 fontFamily = LocalAppFontFamily.current,
-                                                fontWeight = FontWeight.Medium
+                                                fontWeight = FontWeight.SemiBold
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
