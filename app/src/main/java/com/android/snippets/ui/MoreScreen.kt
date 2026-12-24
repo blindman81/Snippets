@@ -136,7 +136,7 @@ fun MoreScreen(
                 MoreItemData(
                     label = "Tips",
                     icon = Icons.Rounded.Lightbulb,
-                    subtext = "Tap gestures",
+                    subtext = "Tap shortcuts",
                     onClick = { context.startActivity(Intent(context, TipsActivity::class.java)) }
                 ),
                 MoreItemData(
