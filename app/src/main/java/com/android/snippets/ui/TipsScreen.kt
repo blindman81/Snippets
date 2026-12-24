@@ -39,10 +39,9 @@ fun TipsScreen() {
     val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    val tapGestureTips = remember {
+    val tapShortcutTips = remember {
         listOf(
             R.drawable.ic_home_rounded_filled to "Tap Home navigation bar icon to go to top",
-            R.drawable.ic_box_edit to "Tap Edit box navigation bar icon to redirect to Home and invoke media picker to add photos",
             Icons.Rounded.Search to "Tap Search navigation bar icon to enter search view",
             R.drawable.ic_cards_stack_filled to "Tap Shots navigation bar icon to open a random live shot",
             R.drawable.ic_more_horiz to "Tap More navigation bar icon to add a box in Home"
@@ -82,15 +81,15 @@ fun TipsScreen() {
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             SectionHeader(
-                title = "Tap gestures",
+                title = "Tap shortcuts",
                 startPadding = 8.dp,
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
             )
 
-            tapGestureTips.forEachIndexed { index, (icon, tip) ->
+            tapShortcutTips.forEachIndexed { index, (icon, tip) ->
                 ExpressiveSegmentedListItem(
                     index = index,
-                    count = tapGestureTips.size,
+                    count = tapShortcutTips.size,
                     label = tip,
                     icon = icon,
                     labelMaxLines = 3,
