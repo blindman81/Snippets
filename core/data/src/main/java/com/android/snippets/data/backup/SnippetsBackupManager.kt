@@ -65,7 +65,8 @@ class SnippetsBackupManager @Inject constructor(
             putJsonObject("settings") {
                 put("theme_preference", userPrefs.themePreference)
                 put("use_dynamic_colors", userPrefs.useDynamicColors)
-                put("use_system_font", userPrefs.useSystemFont)
+                put("font_preference", userPrefs.fontPreference)
+                put("use_system_font", userPrefs.fontPreference == "SYSTEM")
                 put("haptic_feedback_enabled", userPrefs.hapticFeedbackEnabled)
                 put("expand_label_icon", userPrefs.expandLabelIcon)
                 put("expand_calendar_icon", userPrefs.expandCalendarIcon)
