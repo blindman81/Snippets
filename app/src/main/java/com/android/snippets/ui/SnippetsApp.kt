@@ -281,10 +281,7 @@ fun SnippetsApp(
                         viewModel.requestScrollToTop()
                     }
                 }
-                AppTab.EDIT_BOX -> {
-                    currentAppTab = AppTab.HOME
-                    onAddPhotosForBox(uiState.homeCurrentTab)
-                }
+                AppTab.EDIT_BOX -> Unit
                 AppTab.SHOTS -> {
                     val qualifyingShots = shotsViewModel.photos
                         .filter { !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
