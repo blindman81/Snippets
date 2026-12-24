@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 
 private val SnippetPlatformTextStyle = PlatformTextStyle(includeFontPadding = false)
@@ -18,7 +17,6 @@ fun getSnippetTextStyle(
     return remember(base, fontFamily) {
         base.copy(
             fontFamily = fontFamily,
-            fontWeight = FontWeight.Medium,
             platformStyle = SnippetPlatformTextStyle,
             lineHeightStyle = SnippetLineHeightStyle
         )
