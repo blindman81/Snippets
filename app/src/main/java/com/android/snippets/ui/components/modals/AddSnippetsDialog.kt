@@ -134,8 +134,7 @@ fun AddSnippetsDialog(
                                     Text(
                                         text = suggestion,
                                         style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = LocalAppFontFamily.current,
-                                            fontWeight = FontWeight.Medium
+                                            fontFamily = LocalAppFontFamily.current
                                         ),
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
