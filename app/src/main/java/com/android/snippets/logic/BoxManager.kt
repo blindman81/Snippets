@@ -27,9 +27,9 @@ object BoxManager {
 
     /**
      * Maximum number of user-created boxes a photo can be added to in addition to
-     * the default "Box" (Box 1), limiting each photo to 2 boxes total.
+     * the default "Box" (Box 1), limiting each photo to 3 boxes total.
      */
-    const val MAX_EXTRA_BOXES_PER_PHOTO = 1
+    const val MAX_EXTRA_BOXES_PER_PHOTO = 2
 
     fun activeBoxMembership(photo: Photo, userBoxes: List<String> = emptyList()): List<String> {
         return if (userBoxes.isEmpty()) {
