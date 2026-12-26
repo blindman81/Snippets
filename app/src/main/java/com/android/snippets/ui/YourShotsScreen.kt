@@ -1,4 +1,6 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -6,8 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -98,7 +98,7 @@ fun YourShotsScreen(viewModel: ShotsViewModel) {
                     contentAlignment = Alignment.Center
                 ) {
                     PremiumEmptyState(
-                        icon = Icons.Rounded.AddPhotoAlternate
+                        icon = R.drawable.ic_add_photo_alternate
                     )
                 }
             } else {
