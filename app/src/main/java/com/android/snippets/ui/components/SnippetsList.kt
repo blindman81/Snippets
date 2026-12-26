@@ -1,4 +1,7 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Arrangement
@@ -15,8 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -162,7 +163,7 @@ private fun AddSnippetOutlinedButton(
             modifier = Modifier.height(buttonHeight)
         ) {
             Icon(
-                imageVector = Icons.Rounded.Add,
+                painter = painterResource(id = R.drawable.ic_add_symbol),
                 contentDescription = "Add",
                 modifier = Modifier.size(18.dp)
             )
