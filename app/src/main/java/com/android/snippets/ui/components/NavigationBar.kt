@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.snippets.ui.theme.LocalAppFontFamily
@@ -138,7 +137,6 @@ fun SnippetsNavigationBar(
                     Text(
                         text = tab.label,
                         fontFamily = LocalAppFontFamily.current,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -228,7 +226,6 @@ fun SnippetsNavigationRail(
                     Text(
                         text = tab.label,
                         fontFamily = LocalAppFontFamily.current,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
