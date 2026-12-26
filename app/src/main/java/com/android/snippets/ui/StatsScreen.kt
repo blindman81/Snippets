@@ -22,7 +22,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
@@ -107,7 +106,6 @@ fun StatsScreen(viewModel: StatsViewModel) {
                         backDispatcher?.onBackPressed() ?: (context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (context as? ComponentActivity)?.finish()
                     },
                     scrollBehavior = scrollBehavior,
-                    scrollableState = scrollState,
                     actions = {
                         M3IconButton(
                             onClick = {
@@ -155,8 +153,6 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             count = insightItems.size,
                             label = value,
                             subtext = previousLabel,
-                            labelFontWeight = FontWeight.Medium,
-                            subtextFontWeight = FontWeight.Normal,
                             onClick = {}
                         )
                     }
@@ -175,8 +171,6 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             count = ratingList.size,
                             label = count.toString(),
                             subtext = ratingLabel,
-                            labelFontWeight = FontWeight.Medium,
-                            subtextFontWeight = FontWeight.Normal,
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Rounded.Search,
@@ -203,8 +197,6 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 count = topLocations.size,
                                 label = count.toString(),
                                 subtext = name,
-                                labelFontWeight = FontWeight.Medium,
-                                subtextFontWeight = FontWeight.Normal,
                                 trailingContent = {
                                     Icon(
                                         imageVector = Icons.Rounded.Search,
@@ -227,8 +219,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
             title = {
                 Text(
                     text = "Select section",
-                    fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.Medium
+                    fontFamily = LocalAppFontFamily.current
                 )
             },
             text = {
@@ -283,8 +274,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                 ) {
                     Text(
                         text = "Share",
-                        fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.Medium
+                        fontFamily = LocalAppFontFamily.current
                     )
                 }
             },
@@ -297,8 +287,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                 ) {
                     Text(
                         text = "Cancel",
-                        fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.Medium
+                        fontFamily = LocalAppFontFamily.current
                     )
                 }
             }
