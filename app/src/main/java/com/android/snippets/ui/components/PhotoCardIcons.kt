@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -34,14 +33,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.android.snippets.logic.BoxManager
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.util.Motion
 import com.ln.android.snippets.R
@@ -51,7 +46,6 @@ import java.util.Locale
 
 private val CardDateFormat = ThreadLocal.withInitial { SimpleDateFormat("EEE, d MMM", Locale.getDefault()) }
 private val CardIconContainerSize = 32.dp
-private val BadgeIconSize = 16.dp
 
 /**
  * Renders all collapsed-state corner badges and expandable pill icons overlaid on a [PhotoCard].
@@ -65,7 +59,6 @@ fun PhotoCardIcons(
     expandLocationIcon: Boolean,
     expandLabelIcon: Boolean,
     expandCalendarIcon: Boolean,
-    alwaysShowCardBadges: Boolean = true,
     alphaProvider: () -> Float,
     modifier: Modifier = Modifier
 ) {
@@ -74,12 +67,6 @@ fun PhotoCardIcons(
     val formattedDate = remember(photo.date) {
         CardDateFormat.get()?.format(Date(photo.date)).orEmpty()
     }
-
-    val haptic = LocalHapticFeedback.current
-    var isBadgesExpanded by remember("${photo.id}_badges", alwaysShowCardBadges) {
-        mutableStateOf(alwaysShowCardBadges)
-    }
-    val hasExpandableBadges = validCollections.isNotEmpty()
 
     Box(
         modifier = modifier
@@ -126,114 +113,32 @@ fun PhotoCardIcons(
             )
         }
 
-        if (photo.rating > 0 || (isBadgesExpanded && hasExpandableBadges)) {
+        if (photo.rating > 0) {
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp)
-                    .height(CardIconContainerSize)
-                    .widthIn(min = CardIconContainerSize)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        enabled = hasExpandableBadges,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            isBadgesExpanded = !isBadgesExpanded
-                        }
-                    ),
+                    .size(CardIconContainerSize),
                 shape = CircleShape,
                 color = containerColor,
                 contentColor = iconColor
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    AnimatedVisibility(
-                        visible = isBadgesExpanded && hasExpandableBadges,
-                        enter = Motion.horizontalChipExpandEnter(expandFrom = Alignment.End),
-                        exit = Motion.horizontalChipShrinkExit(shrinkTowards = Alignment.End)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            validCollections.forEach { collection ->
-                                PhotoCardCollectionBadge(
-                                    collection = collection,
-                                    boxIcons = boxIcons,
-                                    iconColor = iconColor
-                                )
-                            }
-                        }
-                    }
-
-                    if (photo.rating > 0) {
-                        PhotoCardBadgeSlot {
-                            Icon(
-                                imageVector = if (photo.rating >= 4) {
-                                    Icons.Rounded.Star
-                                } else {
-                                    Icons.AutoMirrored.Rounded.StarHalf
-                                },
-                                contentDescription = "Rating ${photo.rating}",
-                                tint = iconColor,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
+                    Icon(
+                        imageVector = if (photo.rating >= 4) {
+                            Icons.Rounded.Star
+                        } else {
+                            Icons.AutoMirrored.Rounded.StarHalf
+                        },
+                        contentDescription = "Rating ${photo.rating}",
+                        tint = iconColor,
+                        modifier = Modifier.size(19.dp)
+                    )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun PhotoCardBadgeSlot(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit
-) {
-    Box(
-        modifier = modifier.size(CardIconContainerSize),
-        contentAlignment = Alignment.Center,
-        content = content
-    )
-}
-
-@Composable
-private fun PhotoCardCollectionBadge(
-    collection: String,
-    boxIcons: Map<String, String>,
-    iconColor: Color
-) {
-    val iconOrEmoji = BoxManager.getBoxIcon(
-        box = collection,
-        editingBoxEmoji = null,
-        editingEmojiPreview = null,
-        boxIcons = boxIcons
-    )
-    PhotoCardBadgeSlot {
-        when (iconOrEmoji) {
-            is String -> Text(
-                text = iconOrEmoji,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center
-            )
-            is ImageVector -> Icon(
-                imageVector = iconOrEmoji,
-                contentDescription = collection,
-                tint = iconColor,
-                modifier = Modifier.size(BadgeIconSize)
-            )
-            is Int -> Icon(
-                painter = painterResource(id = iconOrEmoji),
-                contentDescription = collection,
-                tint = iconColor,
-                modifier = Modifier.size(BadgeIconSize)
-            )
-            else -> Icon(
-                painter = painterResource(id = R.drawable.ic_box),
-                contentDescription = collection,
-                tint = iconColor,
-                modifier = Modifier.size(BadgeIconSize)
-            )
         }
     }
 }
@@ -335,8 +240,7 @@ private fun ExpandablePillText(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium
+                fontSize = 11.sp
             ),
             color = textColor,
             maxLines = 1,
