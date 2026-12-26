@@ -1,4 +1,7 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.*
@@ -8,8 +11,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.android.snippets.ui.EmptyFilterState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -390,7 +391,7 @@ private fun SnippetFilterChip(
         shapes = FilterChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
         leadingIcon = {
             Icon(
-                imageVector = Icons.AutoMirrored.Rounded.TextSnippet,
+                painter = painterResource(id = R.drawable.ic_text_snippet),
                 contentDescription = null,
                 modifier = Modifier.size(FilterChipDefaults.IconSize)
             )
