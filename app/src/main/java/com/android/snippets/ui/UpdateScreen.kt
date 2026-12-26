@@ -41,7 +41,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.logic.AppUpdateManager
@@ -195,8 +194,7 @@ fun UpdateScreen() {
                         Text(
                             text = "Later",
                             style = ButtonDefaults.textStyleFor(buttonHeight).copy(
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Normal
+                                fontFamily = LocalAppFontFamily.current
                             ),
                             maxLines = 1
                         )
@@ -228,8 +226,7 @@ fun UpdateScreen() {
                         Text(
                             text = actionLabel,
                             style = ButtonDefaults.textStyleFor(buttonHeight).copy(
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Normal
+                                fontFamily = LocalAppFontFamily.current
                             ),
                             maxLines = 1
                         )
@@ -276,7 +273,6 @@ fun UpdateScreen() {
                             count = changelogItems.size,
                             label = entry,
                             labelMaxLines = 6,
-                            labelFontWeight = FontWeight.Normal,
                             onClick = null
                         )
                     }
