@@ -5,7 +5,9 @@ import android.net.Uri
 import androidx.room.withTransaction
 import com.android.snippets.data.SnippetsDatabase
 import com.android.snippets.data.CollectionEntity
+import com.android.snippets.data.preferences.PhotoPrivacyPrefs
 import com.android.snippets.data.preferences.UserPreferencesRepository
+import com.android.snippets.data.repository.GroupStore
 import com.android.snippets.data.toEntity
 import com.android.snippets.model.Photo
 import kotlinx.coroutines.flow.first
@@ -51,7 +53,8 @@ class SnippetsBackupManager @Inject constructor(
         photos: List<Photo>,
         userCollections: List<String>,
         collectionIcons: Map<String, String>,
-        snippetFirstSeenTimes: Map<String, Long>
+        snippetFirstSeenTimes: Map<String, Long>,
+        context: Context? = null
     ): JsonObject {
         val userPrefs = userPreferencesRepository.userPreferencesFlow.first()
         return buildJsonObject {
@@ -89,6 +92,10 @@ class SnippetsBackupManager @Inject constructor(
                 put("box_names_json", userPrefs.boxNamesJson)
                 put("home_box_icon", userPrefs.homeBoxIcon)
                 put("box_1_icon", userPrefs.box1Icon)
+                if (context != null) {
+                    put("hide_location_in_public_live_shots_ids", json.encodeToJsonElement(PhotoPrivacyPrefs.getHiddenLocationPhotoIds(context).sorted()))
+                    put("hidden_from_groups_photo_ids", json.encodeToJsonElement(GroupStore.getHiddenFromGroupsPhotoIds(context).sorted()))
+                }
             }
         }
     }
@@ -284,6 +291,16 @@ class SnippetsBackupManager @Inject constructor(
                     }
                 }.toMap()
                 userPreferencesRepository.restorePreferences(settingsValues)
+                if (context != null) {
+                    (settingsValues["hide_location_in_public_live_shots_ids"] as? Set<*>)
+                        ?.filterIsInstance<String>()
+                        ?.toSet()
+                        ?.let { PhotoPrivacyPrefs.setHiddenLocationPhotoIds(context, it) }
+                    (settingsValues["hidden_from_groups_photo_ids"] as? Set<*>)
+                        ?.filterIsInstance<String>()
+                        ?.toSet()
+                        ?.let { GroupStore.setHiddenFromGroupsPhotoIds(context, it) }
+                }
             }
         } else if (rootElement is JsonArray) {
             val importedPhotos: List<Photo> = json.decodeFromJsonElement(rootElement)

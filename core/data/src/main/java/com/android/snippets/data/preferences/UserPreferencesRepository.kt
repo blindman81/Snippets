@@ -42,7 +42,6 @@ data class UserPreferences(
     val expandLabelIcon: Boolean = false,
     val expandCalendarIcon: Boolean = false,
     val expandLocationIcon: Boolean = false,
-    val alwaysShowCardBadges: Boolean = true,
     val showAddSnippetButton: Boolean = false,
     val hideNavigationBarOnScroll: Boolean = false,
     val shotScrollDirection: String = "VERTICAL",
@@ -187,7 +186,6 @@ class UserPreferencesRepository(private val context: Context) {
         val EXPAND_CALENDAR_ICON = booleanPreferencesKey("expand_calendar_icon")
         val EXPAND_DAY_AND_DATE_ICON = booleanPreferencesKey("expand_day_and_date_icon")
         val EXPAND_LOCATION_ICON = booleanPreferencesKey("expand_location_icon")
-        val ALWAYS_SHOW_CARD_BADGES = booleanPreferencesKey("always_show_card_badges")
         val SHOW_ADD_SNIPPET_BUTTON = booleanPreferencesKey("show_add_snippet_button")
         val HIDE_NAVIGATION_BAR_ON_SCROLL = booleanPreferencesKey("hide_navigation_bar_on_scroll")
         val SHOT_SCROLL_DIRECTION = stringPreferencesKey("shot_scroll_direction")
@@ -279,7 +277,6 @@ class UserPreferencesRepository(private val context: Context) {
             expandLabelIcon = expandLabel,
             expandCalendarIcon = expandCalendar,
             expandLocationIcon = preferences[PreferencesKeys.EXPAND_LOCATION_ICON] ?: false,
-            alwaysShowCardBadges = preferences[PreferencesKeys.ALWAYS_SHOW_CARD_BADGES] ?: true,
             showAddSnippetButton = preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] ?: false,
             hideNavigationBarOnScroll = preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] ?: false,
             shotScrollDirection = preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] ?: "VERTICAL",
@@ -350,12 +347,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateExpandLocationIcon(expand: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = expand
-        }
-    }
-
-    suspend fun updateAlwaysShowCardBadges(alwaysShow: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.ALWAYS_SHOW_CARD_BADGES] = alwaysShow
         }
     }
 
@@ -437,7 +428,6 @@ class UserPreferencesRepository(private val context: Context) {
                 preferences[PreferencesKeys.EXPAND_DAY_AND_DATE_ICON] = it
             }
             (settings["expand_location_icon"] as? Boolean)?.let { preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = it }
-            (settings["always_show_card_badges"] as? Boolean)?.let { preferences[PreferencesKeys.ALWAYS_SHOW_CARD_BADGES] = it }
             (settings["show_add_snippet_button"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = it }
             (settings["hide_navigation_bar_on_scroll"] as? Boolean)?.let { preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = it }
             (settings["shot_scroll_direction"] as? String)?.let { preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] = it }
