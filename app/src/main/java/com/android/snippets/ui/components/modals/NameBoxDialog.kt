@@ -1,10 +1,8 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,7 +96,7 @@ fun NameBoxDialog(
                             }
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Cancel,
+                                painter = painterResource(id = R.drawable.ic_cancel),
                                 contentDescription = "Clear box name"
                             )
                         }
