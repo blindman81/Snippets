@@ -1,4 +1,6 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,12 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.rounded.AddReaction
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -78,14 +74,14 @@ fun EditBoxScreen(
                 id = EditBoxAction.EDIT_NAME,
                 label = "Edit name",
                 subtext = "Of $boxDisplayName",
-                icon = Icons.AutoMirrored.Rounded.Label,
+                icon = R.drawable.ic_label,
                 onClick = { onAction(EditBoxAction.EDIT_NAME) }
             ),
             EditBoxActionData(
                 id = EditBoxAction.EDIT_EMOJI,
                 label = if (hasEmoji) "Edit emoji" else "Add emoji",
                 subtext = if (hasEmoji) "Of $boxDisplayName" else "To $boxDisplayName",
-                icon = if (hasEmoji) Icons.Rounded.Edit else Icons.Rounded.AddReaction,
+                icon = if (hasEmoji) R.drawable.ic_edit else R.drawable.ic_add_reaction,
                 onClick = { onAction(EditBoxAction.EDIT_EMOJI) }
             )
         )
@@ -101,14 +97,14 @@ fun EditBoxScreen(
                     id = EditBoxAction.REMOVE_PHOTOS,
                     label = "Remove photos",
                     subtext = "From $boxDisplayName",
-                    icon = Icons.Rounded.Remove,
+                    icon = R.drawable.ic_remove,
                     onClick = { onAction(EditBoxAction.REMOVE_PHOTOS) }
                 ),
                 EditBoxActionData(
                     id = EditBoxAction.DELETE_BOX,
                     label = "Delete $boxDisplayName",
                     subtext = deleteSubtext,
-                    icon = Icons.Rounded.Delete,
+                    icon = R.drawable.ic_delete,
                     onClick = { onAction(EditBoxAction.DELETE_BOX) }
                 )
             )
