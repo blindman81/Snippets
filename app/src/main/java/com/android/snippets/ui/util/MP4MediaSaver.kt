@@ -71,7 +71,7 @@ object MP4MediaSaver {
     private const val VIDEO_WIDTH = 720
     private const val VIDEO_HEIGHT = 1440
     private const val FRAME_RATE = 24
-    private const val DURATION_SECONDS = 15
+    private const val DURATION_SECONDS = 10
     private const val TOTAL_FRAMES = FRAME_RATE * DURATION_SECONDS
     private const val BIT_RATE = 4_000_000
     private const val I_FRAME_INTERVAL = 1
