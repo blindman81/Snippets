@@ -49,8 +49,6 @@ class SettingsViewModel @Inject constructor(
         private set
     var expandLocationIcon by mutableStateOf(false)
         private set
-    var alwaysShowCardBadges by mutableStateOf(true)
-        private set
     var showAddSnippetButton by mutableStateOf(false)
         private set
     var hideNavigationBarOnScroll by mutableStateOf(false)
@@ -98,9 +96,6 @@ class SettingsViewModel @Inject constructor(
                     }
                     if (expandLocationIcon != prefs.expandLocationIcon) {
                         expandLocationIcon = prefs.expandLocationIcon
-                    }
-                    if (alwaysShowCardBadges != prefs.alwaysShowCardBadges) {
-                        alwaysShowCardBadges = prefs.alwaysShowCardBadges
                     }
                     if (showAddSnippetButton != prefs.showAddSnippetButton) {
                         showAddSnippetButton = prefs.showAddSnippetButton
@@ -180,14 +175,6 @@ class SettingsViewModel @Inject constructor(
         expandLocationIcon = expand
         persistenceScope.launch(Dispatchers.IO) {
             userPreferencesRepository.updateExpandLocationIcon(expand)
-        }
-    }
-
-    fun updateAlwaysShowCardBadges(alwaysShow: Boolean) {
-        if (alwaysShowCardBadges == alwaysShow) return
-        alwaysShowCardBadges = alwaysShow
-        persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateAlwaysShowCardBadges(alwaysShow)
         }
     }
 
