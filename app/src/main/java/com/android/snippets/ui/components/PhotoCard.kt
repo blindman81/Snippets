@@ -1,4 +1,7 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
@@ -18,8 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -359,7 +360,7 @@ private fun PhotoMediaContent(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Favorite,
+                        painter = painterResource(id = R.drawable.ic_favorite_filled),
                         contentDescription = "Favorites",
                         modifier = Modifier.size(14.dp)
                     )
