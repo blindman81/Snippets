@@ -1,4 +1,7 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.*
@@ -11,9 +14,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TextSnippet
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -97,7 +97,7 @@ fun AddSnippetsDialog(
                     maxLength = 15,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.TextSnippet,
+                            painter = painterResource(id = R.drawable.ic_text_snippet),
                             contentDescription = null
                         )
                     },
@@ -141,7 +141,7 @@ fun AddSnippetsDialog(
                                 shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.TextSnippet,
+                                        painter = painterResource(id = R.drawable.ic_text_snippet),
                                         contentDescription = null,
                                         modifier = Modifier.size(InputChipDefaults.IconSize)
                                     )
@@ -149,7 +149,7 @@ fun AddSnippetsDialog(
                                 trailingIcon = if (isSelected) {
                                     {
                                         Icon(
-                                            imageVector = Icons.Rounded.Close,
+                                            painter = painterResource(id = R.drawable.ic_close),
                                             contentDescription = "Clear snippet",
                                             modifier = Modifier.size(InputChipDefaults.IconSize)
                                         )
