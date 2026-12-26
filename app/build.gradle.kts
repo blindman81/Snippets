@@ -20,9 +20,9 @@ android {
     defaultConfig {
         applicationId = "com.ln.android.snippets"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 44
-        versionName = "8.0.7"
+        targetSdk = 37
+        versionCode = 47
+        versionName = "8.0.8"
     }
 
     buildTypes {
