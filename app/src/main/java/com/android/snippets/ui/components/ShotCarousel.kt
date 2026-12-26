@@ -1,4 +1,7 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import android.content.Context
 import android.content.Intent
@@ -24,9 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -181,7 +181,7 @@ private fun ShotCarouselSection(
                 modifier = Modifier.height(buttonSize)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.PlayArrow,
+                    painter = painterResource(id = R.drawable.ic_play_arrow),
                     contentDescription = null,
                     modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonSize))
                 )
@@ -321,7 +321,7 @@ private fun ShotCarouselCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Favorite,
+                        painter = painterResource(id = R.drawable.ic_favorite_filled),
                         contentDescription = "Favorites",
                         tint = Color.White,
                         modifier = Modifier.size(18.dp)
