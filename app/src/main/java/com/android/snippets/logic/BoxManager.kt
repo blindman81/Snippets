@@ -25,12 +25,6 @@ data class DeleteBoxResult(
 
 object BoxManager {
 
-    /**
-     * Maximum number of user-created boxes a photo can be added to in addition to
-     * the default "Box" (Box 1), limiting each photo to 3 boxes total.
-     */
-    const val MAX_EXTRA_BOXES_PER_PHOTO = 2
-
     fun activeBoxMembership(photo: Photo, userBoxes: List<String> = emptyList()): List<String> {
         return if (userBoxes.isEmpty()) {
             photo.collections.filter { it != "Box" && it != "Home" }
@@ -47,8 +41,7 @@ object BoxManager {
     ): Boolean {
         if (box == "Box" || box == "Home") return true
         val activeBoxes = activeBoxMembership(photo, userBoxes)
-        if (box in activeBoxes) return false
-        return activeBoxes.size < MAX_EXTRA_BOXES_PER_PHOTO
+        return box !in activeBoxes
     }
 
     fun getBoxDisplayName(
@@ -73,6 +66,22 @@ object BoxManager {
 
         val idx = userBoxes.indexOf(box)
         return if (idx >= 0) "Box ${idx + 2}" else "Box 2"
+    }
+
+    /**
+     * Returns a combined identifier encompassing the box's emoji (if any) and display name.
+     */
+    fun getBoxId(
+        box: String,
+        userBoxes: List<String> = emptyList(),
+        boxIcons: Map<String, String> = emptyMap(),
+        boxNames: Map<String, String> = emptyMap()
+    ): String {
+        val displayName = getBoxDisplayName(box, userBoxes, boxNames)
+        val emoji = (boxIcons[box] ?: if (box == "Box" || box == "Home") boxIcons["Box"] ?: boxIcons["Home"] else null)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+        return if (emoji != null) "$emoji $displayName" else displayName
     }
 
     fun generateNextBoxName(userBoxes: List<String>): String {
