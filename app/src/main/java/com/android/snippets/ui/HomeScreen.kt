@@ -1,5 +1,8 @@
 package com.android.snippets.ui
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +32,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarScrollBehavior
@@ -458,10 +460,27 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             if (!uiState.isSelectionMode && uiState.activePhotoId == null) {
-                com.android.snippets.ui.components.SnippetsFAB(
-                    icon = Icons.Rounded.AddAPhoto,
-                    contentDescription = "Add photos",
-                    onClick = { onAddPhotosClick(currentTab) },
+                val capturePhotoLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.StartActivityForResult()
+                ) { result ->
+                    if (result.resultCode == Activity.RESULT_OK) {
+                        val uriStr = result.data?.getStringExtra(PhotoCaptureActivity.EXTRA_CAPTURED_URI)
+                        if (!uriStr.isNullOrBlank()) {
+                            val uri = Uri.parse(uriStr)
+                            if (currentTab != "Box" && currentTab != "Home") {
+                                viewModel.addPhotosToBox(listOf(uri), currentTab)
+                            } else {
+                                viewModel.addPhotos(listOf(uri))
+                            }
+                        }
+                    }
+                }
+
+                com.android.snippets.ui.components.SnippetsFABMenu(
+                    onAddPhotos = { onAddPhotosClick(currentTab) },
+                    onCapturePhoto = {
+                        capturePhotoLauncher.launch(Intent(context, PhotoCaptureActivity::class.java))
+                    },
                     modifier = Modifier.padding(bottom = fabBottomPadding)
                 )
             }
