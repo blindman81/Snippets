@@ -27,8 +27,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -57,7 +55,6 @@ import com.android.snippets.logic.BoxManager
 import com.android.snippets.data.repository.GroupItem
 import com.android.snippets.data.repository.GroupStore
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
-import com.android.snippets.ui.components.M3IconButton
 import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.components.StatusBarBrush
 import com.android.snippets.ui.components.statusBarBlur
