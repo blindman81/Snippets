@@ -23,8 +23,8 @@ fun SnippetsFAB(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = FloatingActionButtonDefaults.shape,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     hapticFeedback: HapticFeedbackType? = HapticFeedbackType.Confirm
 ) {
     val haptic = LocalHapticFeedback.current
