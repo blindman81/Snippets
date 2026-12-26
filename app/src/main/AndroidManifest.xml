@@ -170,6 +170,14 @@
             android:theme="@style/Theme.Snippets" />
 
         <activity
+            android:name="com.android.snippets.ui.GroupHistoryActivity"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="uiMode"
+            android:theme="@style/Theme.Snippets" />
+
+        <activity
             android:name="com.android.snippets.ui.QrScannerActivity"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
