@@ -7,7 +7,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.android.snippets.ui.theme.LocalAppFontFamily
 
@@ -29,7 +28,7 @@ fun DeleteConfirmationDialog(
                     onConfirm(unpublish)
                 }
             ) {
-                Text("Delete", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
+                Text("Delete", fontFamily = LocalAppFontFamily.current)
             }
         },
         dismissButton = {
@@ -39,14 +38,13 @@ fun DeleteConfirmationDialog(
                     onDismiss()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
+                Text("Cancel", fontFamily = LocalAppFontFamily.current)
             }
         },
         title = {
             Text(
                 text = if (count > 1) "Delete $count photos?" else "Delete photo?",
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Medium,
                     fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
