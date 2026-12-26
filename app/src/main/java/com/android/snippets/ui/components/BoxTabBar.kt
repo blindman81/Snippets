@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -168,8 +167,7 @@ fun BoxTabBar(
                                             Badge {
                                                 Text(
                                                     text = selectedPhotoCount.toString(),
-                                                    fontFamily = LocalAppFontFamily.current,
-                                                    fontWeight = FontWeight.Medium
+                                                    fontFamily = LocalAppFontFamily.current
                                                 )
                                             }
                                         }
@@ -184,7 +182,6 @@ fun BoxTabBar(
                                 Text(
                                     text = displayName,
                                     fontFamily = LocalAppFontFamily.current,
-                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
