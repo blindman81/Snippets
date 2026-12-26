@@ -23,10 +23,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="PLACEHOLDER" />
-                  <option name="mobileSdkAppId" value="" />
-                  <option name="projectId" value="" />
-                  <option name="projectNumber" value="" />
+                  <option name="appId" value="com.ln.android.snippets" />
+                  <option name="mobileSdkAppId" value="1:1011997083953:android:11a45bde1ddd40005d4810" />
+                  <option name="projectId" value="snippets-d2bc5ccf" />
+                  <option name="projectNumber" value="1011997083953" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />
