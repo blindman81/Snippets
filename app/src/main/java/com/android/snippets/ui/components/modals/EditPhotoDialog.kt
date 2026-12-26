@@ -1,5 +1,8 @@
-// Full-screen dialog (Material 3) for editing photo details.
+﻿// Full-screen dialog (Material 3) for editing photo details.
 package com.android.snippets.ui.components
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import android.content.Context
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,16 +28,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.automirrored.rounded.StarHalf
-import androidx.compose.material.icons.automirrored.rounded.TextSnippet
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -101,7 +94,7 @@ fun EditPhotoDialog(
     initialLocationName: String? = null,
     locationSuggestions: List<String> = emptyList(),
     photoId: String = "",
-    initialIsPublic: Boolean = false,
+    initialIsPublic: Boolean = true,
     onTogglePublic: (Boolean) -> Unit = {},
     initialRating: Int,
     initialSnippets: List<String> = emptyList(),
@@ -200,10 +193,10 @@ fun EditPhotoDialog(
         if (photoId.isNotBlank() && hideFromGroups != initialHideFromGroups) {
             GroupStore.togglePhotoShownInGroups(context, photoId)
         }
+        onSave(trimmedName, trimmedLocationName, selectedRating, currentSnippets)
         if (isLiveShotPublic != initialIsPublic) {
             onTogglePublic(isLiveShotPublic)
         }
-        onSave(trimmedName, trimmedLocationName, selectedRating, currentSnippets)
     }
 
     Dialog(
@@ -223,7 +216,7 @@ fun EditPhotoDialog(
                 topBar = {
                     SmallFlexibleAppBar(
                         title = "Edit photo",
-                        navigationIcon = Icons.Rounded.Close,
+                        navigationIcon = R.drawable.ic_close,
                         navigationContentDescription = "Close",
                         onNavigationClick = requestDismiss,
                         useStandardNavigationIconButton = true,
@@ -265,7 +258,7 @@ fun EditPhotoDialog(
                         placeholder = { Text("Photo name", fontFamily = LocalAppFontFamily.current) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Label,
+                                painter = painterResource(id = R.drawable.ic_label),
                                 contentDescription = null
                             )
                         },
@@ -282,7 +275,7 @@ fun EditPhotoDialog(
                                         }
                                     }
                                 }) {
-                                    Icon(Icons.Rounded.ContentPaste, contentDescription = "Paste")
+                                    Icon(painter = painterResource(id = R.drawable.ic_content_paste), contentDescription = "Paste")
                                 }
                             },
                             supportingText = {
@@ -346,7 +339,7 @@ fun EditPhotoDialog(
                                         shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                         leadingIcon = {
                                             Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.Label,
+                                                painter = painterResource(id = R.drawable.ic_label),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(InputChipDefaults.IconSize)
                                             )
@@ -354,7 +347,7 @@ fun EditPhotoDialog(
                                         trailingIcon = if (isSelected) {
                                             {
                                                 Icon(
-                                                    imageVector = Icons.Rounded.Close,
+                                                    painter = painterResource(id = R.drawable.ic_close),
                                                     contentDescription = "Clear name",
                                                     modifier = Modifier.size(InputChipDefaults.IconSize)
                                                 )
@@ -380,7 +373,7 @@ fun EditPhotoDialog(
                         label = { Text("Location name", fontFamily = LocalAppFontFamily.current) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Rounded.LocationOn,
+                                painter = painterResource(id = R.drawable.ic_location_on_filled),
                                 contentDescription = null
                             )
                         },
@@ -398,7 +391,7 @@ fun EditPhotoDialog(
                                         }
                                     }
                                 }) {
-                                    Icon(Icons.Rounded.ContentPaste, contentDescription = "Paste")
+                                    Icon(painter = painterResource(id = R.drawable.ic_content_paste), contentDescription = "Paste")
                                 }
                             },
                             supportingText = {
@@ -457,7 +450,7 @@ fun EditPhotoDialog(
                                             shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                             leadingIcon = {
                                                 Icon(
-                                                    imageVector = Icons.Rounded.Place,
+                                                    painter = painterResource(id = R.drawable.ic_location_on_filled),
                                                     contentDescription = null,
                                                     modifier = Modifier.size(InputChipDefaults.IconSize)
                                                 )
@@ -465,7 +458,7 @@ fun EditPhotoDialog(
                                             trailingIcon = if (isSelected) {
                                                 {
                                                     Icon(
-                                                        imageVector = Icons.Rounded.Close,
+                                                        painter = painterResource(id = R.drawable.ic_close),
                                                         contentDescription = "Clear location",
                                                         modifier = Modifier.size(InputChipDefaults.IconSize)
                                                     )
@@ -479,16 +472,18 @@ fun EditPhotoDialog(
                             }
                         }
 
-                    val locCheckPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Check)
-                    val locClosePainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Close)
+                    val locCheckPainter = painterResource(id = R.drawable.ic_check)
+                    val locClosePainter = painterResource(id = R.drawable.ic_close)
                     ExpressiveSegmentedListItem(
                         index = 0,
                         count = 1,
                         label = "Show location name in public live shots",
                         labelMaxLines = 2,
+                        enabled = isLiveShotPublic,
                         trailingContent = {
                             androidx.compose.material3.Switch(
                                 checked = showLocationInPublicLiveShots,
+                                enabled = isLiveShotPublic,
                                 onCheckedChange = {
                                     haptic.performHapticFeedback(
                                         if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
@@ -507,12 +502,16 @@ fun EditPhotoDialog(
                                 }
                             )
                         },
-                        onClick = {
-                            val next = !showLocationInPublicLiveShots
-                            haptic.performHapticFeedback(
-                                if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-                            )
-                            showLocationInPublicLiveShots = next
+                        onClick = if (isLiveShotPublic) {
+                            {
+                                val next = !showLocationInPublicLiveShots
+                                haptic.performHapticFeedback(
+                                    if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                )
+                                showLocationInPublicLiveShots = next
+                            }
+                        } else {
+                            null
                         }
                     )
                 }
@@ -528,8 +527,8 @@ fun EditPhotoDialog(
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
                     val ratingOptions = listOf(
-                        Triple("Half star", Icons.AutoMirrored.Rounded.StarHalf, 3),
-                        Triple("Full star", Icons.Rounded.Star, MAX_RATING)
+                        Triple("Half star", R.drawable.ic_star_half, 3),
+                        Triple("Full star", R.drawable.ic_star_filled, MAX_RATING)
                     )
                     val ratingContentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
                         buttonSize = FilledTonalToggleButtonDefaults.size,
@@ -564,7 +563,7 @@ fun EditPhotoDialog(
                                             .animateWidth(interactionSource)
                                     ) {
                                         Icon(
-                                            imageVector = icon,
+                                            painter = painterResource(id = icon),
                                             contentDescription = null,
                                             modifier = Modifier.size(ButtonDefaults.IconSize)
                                         )
@@ -590,7 +589,7 @@ fun EditPhotoDialog(
                                         },
                                         leadingIcon = {
                                             Icon(
-                                                imageVector = icon,
+                                                painter = painterResource(id = icon),
                                                 contentDescription = null
                                             )
                                         },
@@ -616,8 +615,8 @@ fun EditPhotoDialog(
                         startPadding = 8.dp,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
-                    val checkPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Check)
-                    val closePainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Close)
+                    val checkPainter = painterResource(id = R.drawable.ic_check)
+                    val closePainter = painterResource(id = R.drawable.ic_close)
                     ExpressiveSegmentedListItem(
                         index = 0,
                         count = 2,
@@ -729,14 +728,14 @@ fun EditPhotoDialog(
                                     shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                     leadingIcon = {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.TextSnippet,
+                                            painter = painterResource(id = R.drawable.ic_text_snippet),
                                             contentDescription = null,
                                             modifier = Modifier.size(InputChipDefaults.IconSize)
                                         )
                                     },
                                     trailingIcon = {
                                         Icon(
-                                            imageVector = Icons.Rounded.Close,
+                                            painter = painterResource(id = R.drawable.ic_close),
                                             contentDescription = "Remove snippet",
                                             modifier = Modifier.size(InputChipDefaults.IconSize)
                                         )
