@@ -1,13 +1,11 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
+
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -77,7 +75,7 @@ fun PhotoSplitButtonMenu(
                 shape = MenuDefaults.itemShape(0, 2).shape,
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.Edit,
+                        painter = painterResource(id = R.drawable.ic_edit),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
@@ -134,7 +132,7 @@ fun PhotoSplitButtonMenu(
                 enabled = hasSnippets,
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.Share,
+                        painter = painterResource(id = R.drawable.ic_share),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
@@ -157,7 +155,7 @@ fun PhotoSplitButtonMenu(
                 shape = MenuDefaults.itemShape(0, 1).shape,
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.Delete,
+                        painter = painterResource(id = R.drawable.ic_delete),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
