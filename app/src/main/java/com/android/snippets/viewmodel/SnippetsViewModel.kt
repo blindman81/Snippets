@@ -1876,12 +1876,6 @@ class SnippetsViewModel @Inject constructor(
         setPhotosInternal(photos, recomputeDerived = true)
     }
 
-    fun togglePhotoPublic(photoId: String) {
-        updateSinglePhoto(photoId) {
-            it.copy(isPublic = !it.isPublic)
-        }
-    }
-
     fun setPhotoPublic(photoId: String, isPublic: Boolean) {
         updateSinglePhoto(photoId) {
             it.copy(isPublic = isPublic)
