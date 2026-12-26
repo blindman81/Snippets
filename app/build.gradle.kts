@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.androidx.baselineprofile)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -109,4 +110,13 @@ dependencies {
     // Baseline Profiles
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
+
+    // Firebase
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+
+    // QR Code Scanner & Generator
+    implementation(libs.play.services.code.scanner)
+    implementation(libs.zxing.core)
 }

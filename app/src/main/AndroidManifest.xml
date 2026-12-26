@@ -136,6 +136,42 @@
             android:theme="@style/Theme.Snippets" />
 
         <activity
+            android:name="com.android.snippets.ui.YourShotsActivity"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="uiMode"
+            android:theme="@style/Theme.Snippets" />
+
+        <activity
+            android:name="com.android.snippets.ui.GroupActivity"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="uiMode"
+            android:theme="@style/Theme.Snippets" />
+
+        <activity
+            android:name="com.android.snippets.ui.AboutGroupActivity"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="uiMode"
+            android:theme="@style/Theme.Snippets" />
+
+        <activity
+            android:name="com.android.snippets.ui.BrowseGroupsActivity"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="uiMode"
+            android:theme="@style/Theme.Snippets" />
+
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
+        <activity
             android:name="com.android.snippets.ui.ProfileActivity"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
