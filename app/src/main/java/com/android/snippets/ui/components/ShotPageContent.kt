@@ -1,7 +1,11 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
 import android.text.format.DateFormat
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,17 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.automirrored.rounded.StarHalf
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CopyAll
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
@@ -259,7 +252,7 @@ fun ShotPageContent(
                         modifier = Modifier.size(buttonSize)
                     ) {
                         Icon(
-                            imageVector = if (isFavorited) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            painter = painterResource(id = if (isFavorited) R.drawable.ic_favorite_filled else R.drawable.ic_favorite),
                             contentDescription = "Favorite",
                             modifier = Modifier.size(iconSize)
                         )
@@ -279,7 +272,7 @@ fun ShotPageContent(
                         modifier = Modifier.size(buttonSize)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.CopyAll,
+                            painter = painterResource(id = R.drawable.ic_copy_all),
                             contentDescription = "Copy all",
                             modifier = Modifier.size(iconSize)
                         )
@@ -299,7 +292,7 @@ fun ShotPageContent(
                         modifier = Modifier.size(buttonSize)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Share,
+                            painter = painterResource(id = R.drawable.ic_share),
                             contentDescription = "Share",
                             modifier = Modifier.size(iconSize)
                         )
@@ -360,7 +353,7 @@ private fun ShotMetadataStack(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Person,
+                                painter = painterResource(id = R.drawable.ic_person_filled),
                                 contentDescription = "Profile",
                                 tint = shotColorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
@@ -398,7 +391,7 @@ private fun ShotMetadataStack(
         // Order: Calendar, Photo name (with trailing star rating), Location name
         MetadataPill(
             text = dateString.uppercase(),
-            icon = Icons.Rounded.CalendarMonth,
+            icon = R.drawable.ic_calendar_month,
             contentDescription = "Date",
             containerColor = shotColorScheme.surface,
             contentColor = shotColorScheme.onSurface
@@ -411,7 +404,7 @@ private fun ShotMetadataStack(
             ) {
                 MetadataPill(
                     text = photoName,
-                    icon = Icons.AutoMirrored.Rounded.Label,
+                    icon = R.drawable.ic_label,
                     contentDescription = "Photo name",
                     containerColor = shotColorScheme.surface,
                     contentColor = shotColorScheme.onSurface
@@ -419,11 +412,13 @@ private fun ShotMetadataStack(
 
                 if (photo.rating > 0) {
                     Icon(
-                        imageVector = if (photo.rating >= 4) {
-                            Icons.Rounded.Star
-                        } else {
-                            Icons.AutoMirrored.Rounded.StarHalf
-                        },
+                        painter = painterResource(
+                            id = if (photo.rating >= 4) {
+                                R.drawable.ic_star_filled
+                            } else {
+                                R.drawable.ic_star_half
+                            }
+                        ),
                         contentDescription = "Rating ${photo.rating}",
                         tint = shotColorScheme.surface,
                         modifier = Modifier.size(18.dp)
@@ -435,7 +430,7 @@ private fun ShotMetadataStack(
         if (!locationText.isNullOrBlank()) {
             MetadataPill(
                 text = locationText,
-                icon = Icons.Rounded.LocationOn,
+                icon = R.drawable.ic_location_on_filled,
                 contentDescription = "Location",
                 containerColor = shotColorScheme.surface,
                 contentColor = shotColorScheme.onSurface
@@ -447,7 +442,7 @@ private fun ShotMetadataStack(
 @Composable
 private fun MetadataPill(
     text: String,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     contentDescription: String,
     containerColor: Color,
     contentColor: Color,
@@ -469,7 +464,7 @@ private fun MetadataPill(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(id = icon),
                     contentDescription = contentDescription,
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
