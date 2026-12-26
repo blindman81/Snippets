@@ -1,6 +1,10 @@
 package com.android.snippets.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -41,11 +46,14 @@ import com.android.snippets.model.ShotScrollDirection
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ShotPageContent
 import com.android.snippets.ui.components.ShotPlaybackPrefs
+import com.android.snippets.ui.components.modals.SaveShareFormatDialog
 import com.android.snippets.ui.theme.getAppColorScheme
+import com.android.snippets.ui.util.PhotoCardExporter
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.ShotsViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -164,7 +172,7 @@ fun ShotScreen(
                         if (lastTime != 0L) {
                             val deltaSec = ((frameTime - lastTime) / 1_000_000_000f).coerceAtMost(0.05f)
                             currentShotProgressState.floatValue =
-                                (currentShotProgressState.floatValue + deltaSec / 10f).coerceAtMost(1f)
+                                (currentShotProgressState.floatValue + deltaSec / 15f).coerceAtMost(1f)
                         }
                     }
                     lastTime = frameTime
@@ -191,6 +199,14 @@ fun ShotScreen(
 
     val shotColorScheme = remember(context, viewModel.useDynamicColors) {
         getAppColorScheme(context, isDark = false, dynamicColors = viewModel.useDynamicColors)
+    }
+    val coroutineScope = rememberCoroutineScope()
+    var pendingSharePhoto by remember { mutableStateOf<com.android.snippets.model.Photo?>(null) }
+
+    LaunchedEffect(photo.id, photo.isPublic) {
+        if (photo.isPublic) {
+            viewModel.checkShotLiked(photo.id)
+        }
     }
 
     Box(
@@ -219,6 +235,29 @@ fun ShotScreen(
                 rotationAngleProvider = { rotationAngleState.floatValue },
                 shotColorScheme = shotColorScheme,
                 useDynamicColors = viewModel.useDynamicColors,
+                profileName = viewModel.profileName,
+                profilePhotoUri = viewModel.profilePhotoUri,
+                isFavorited = pagePhoto.id in viewModel.favoritedShotIds,
+                onFavoriteClick = {
+                    viewModel.toggleShotLike(pagePhoto.id)
+                },
+                onCopyAllClick = {
+                    val copiedText = listOfNotNull(
+                        pagePhoto.name?.trim()?.takeIf { it.isNotBlank() },
+                        pagePhoto.locationName?.trim()?.takeIf { it.isNotBlank() }
+                    ).joinToString("\n")
+                    if (copiedText.isNotBlank()) {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("Shot details", copiedText))
+                        Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "Nothing to copy", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onShareClick = {
+                    isPaused = true
+                    pendingSharePhoto = pagePhoto
+                },
                 onCookieClick = {
                     val intent = Intent(context, MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -247,6 +286,31 @@ fun ShotScreen(
             ) { page ->
                 renderShotPage(page)
             }
+        }
+
+        pendingSharePhoto?.let { shareTarget ->
+            SaveShareFormatDialog(
+                isShare = true,
+                requestKey = shareTarget.id,
+                onConfirm = { format ->
+                    pendingSharePhoto = null
+                    isPaused = false
+                    coroutineScope.launch {
+                        PhotoCardExporter.sharePhotoCard(
+                            context = context,
+                            photo = shareTarget,
+                            pureSnippets = shareTarget.snippets,
+                            isDark = isDarkTheme,
+                            bgColor = if (isDarkTheme) android.graphics.Color.BLACK else android.graphics.Color.WHITE,
+                            format = format
+                        )
+                    }
+                },
+                onDismiss = {
+                    pendingSharePhoto = null
+                    isPaused = false
+                }
+            )
         }
     }
 }
