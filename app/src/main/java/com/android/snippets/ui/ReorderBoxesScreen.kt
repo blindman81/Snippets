@@ -147,8 +147,7 @@ fun ReorderBoxesScreen(
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onNavigateBack()
                 },
-                scrollBehavior = scrollBehavior,
-                scrollableState = lazyListState
+                scrollBehavior = scrollBehavior
             )
         }
     ) { innerPadding ->
