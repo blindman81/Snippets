@@ -50,6 +50,11 @@ class ShotsViewModel @Inject constructor(
     var otherUsersLiveShots by mutableStateOf<List<Photo>>(emptyList())
         private set
 
+    var isRefreshing by mutableStateOf(false)
+        private set
+
+    private var remoteShotsJob: kotlinx.coroutines.Job? = null
+
     var shotLikeCounts by mutableStateOf<Map<String, Int>>(emptyMap())
         private set
 
@@ -108,11 +113,7 @@ class ShotsViewModel @Inject constructor(
                 boxIcons = boxIcons + dbIcons
             }
         }
-        viewModelScope.launch {
-            remoteShotsRepository.observeOtherUsersLiveShots().collectLatest {
-                otherUsersLiveShots = it
-            }
-        }
+        startObservingRemoteShots()
         viewModelScope.launch {
             remoteShotsRepository.observeMyShotLikes().collectLatest {
                 shotLikeCounts = it
@@ -178,6 +179,25 @@ class ShotsViewModel @Inject constructor(
         activePhotoId = null
         activeShotsSnapshot = resolved
         currentShotIndex = startIndex.coerceIn(0, (resolved.size - 1).coerceAtLeast(0))
+    }
+
+    private fun startObservingRemoteShots() {
+        remoteShotsJob?.cancel()
+        remoteShotsJob = viewModelScope.launch {
+            remoteShotsRepository.observeOtherUsersLiveShots().collectLatest {
+                otherUsersLiveShots = it
+            }
+        }
+    }
+
+    fun refreshShots() {
+        if (isRefreshing) return
+        viewModelScope.launch {
+            isRefreshing = true
+            startObservingRemoteShots()
+            kotlinx.coroutines.delay(650L)
+            isRefreshing = false
+        }
     }
 
     fun checkShotLiked(shotId: String) {

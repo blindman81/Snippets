@@ -1882,6 +1882,12 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
+    fun setPhotoPublic(photoId: String, isPublic: Boolean) {
+        updateSinglePhoto(photoId) {
+            it.copy(isPublic = isPublic)
+        }
+    }
+
     fun replacePhotoImage(photoId: String, newUri: Uri) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val app = getApplication<Application>()
