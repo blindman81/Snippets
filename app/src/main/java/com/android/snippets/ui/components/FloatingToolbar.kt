@@ -1,15 +1,13 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -71,7 +69,7 @@ fun SelectionFloatingToolbar(
                     }
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        painter = painterResource(id = R.drawable.ic_close),
                         contentDescription = "Close"
                     )
                 }
@@ -91,7 +89,7 @@ fun SelectionFloatingToolbar(
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Check,
+                            painter = painterResource(id = R.drawable.ic_check),
                             contentDescription = "Confirm"
                         )
                     }
@@ -106,7 +104,7 @@ fun SelectionFloatingToolbar(
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Share,
+                            painter = painterResource(id = R.drawable.ic_share),
                             contentDescription = "Share"
                         )
                     }
@@ -120,7 +118,7 @@ fun SelectionFloatingToolbar(
                         }
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Delete,
+                            painter = painterResource(id = R.drawable.ic_delete),
                             contentDescription = "Delete"
                         )
                     }
