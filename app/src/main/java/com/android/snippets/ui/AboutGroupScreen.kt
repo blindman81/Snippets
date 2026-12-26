@@ -1,4 +1,7 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -33,14 +36,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PersonRemove
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.PublicOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,6 +44,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -209,17 +205,28 @@ fun AboutGroupScreen(
                 scrollBehavior = scrollBehavior,
                 actions = {
                     if (isOwner) {
-                        M3IconButton(
+                        FilledIconButton(
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 val updated = GroupStore.toggleGroupPublic(context, groupId)
                                 group = updated.find { it.id == groupId }
                                 val statusText = if (group?.isPublic == true) "Group is now public" else "Group is now private"
                                 Toast.makeText(context, statusText, Toast.LENGTH_SHORT).show()
                             },
-                            icon = if (isPublic) Icons.Rounded.Public else Icons.Rounded.PublicOff,
-                            contentDescription = if (isPublic) "Make group private" else "Make group public",
-                            containerSize = uniformSmallSize
-                        )
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.size(uniformSmallSize)
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = if (isPublic) R.drawable.ic_public else R.drawable.ic_public_off),
+                                    contentDescription = if (isPublic) "Make group private" else "Make group public",
+                                    modifier = Modifier.size(IconButtonDefaults.smallIconSize)
+                                )
+                            }
+                        }
                     }
                 }
             )
@@ -267,12 +274,7 @@ fun AboutGroupScreen(
                                 value = emojiDraft,
                                 onValueChange = { raw ->
                                     val trimmed = raw.trim()
-                                    val nextEmoji = if (trimmed.isNotEmpty()) {
-                                        val lastStart = trimmed.offsetByCodePoints(trimmed.codePointCount(0, trimmed.length) - 1, 0)
-                                        trimmed.substring(lastStart)
-                                    } else {
-                                        ""
-                                    }
+                                    val nextEmoji = extractLastGrapheme(trimmed)
                                     emojiDraft = nextEmoji
                                     if (nextEmoji.isNotEmpty()) {
                                         val updated = GroupStore.updateGroupEmoji(context, groupId, nextEmoji)
@@ -314,7 +316,7 @@ fun AboutGroupScreen(
                         }
                     } else {
                         Icon(
-                            imageVector = Icons.Rounded.Group,
+                            painter = painterResource(id = R.drawable.ic_group),
                             contentDescription = "Group icon placeholder",
                             modifier = Modifier
                                 .padding(34.dp)
@@ -453,7 +455,7 @@ fun AboutGroupScreen(
                         },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Rounded.Group,
+                                painter = painterResource(id = R.drawable.ic_group),
                                 contentDescription = null
                             )
                         },
@@ -495,7 +497,7 @@ fun AboutGroupScreen(
                             subtext = if (selectedBox != null) "Selected box" else "Choose a box to share photos",
                             trailingContent = {
                                 Icon(
-                                    imageVector = if (isBoxesExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    painter = painterResource(id = if (isBoxesExpanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
                                     contentDescription = if (isBoxesExpanded) "Collapse boxes" else "Expand boxes"
                                 )
                             },
@@ -561,17 +563,39 @@ fun AboutGroupScreen(
 
                         val hasOtherMembers = otherMembers.isNotEmpty()
                         val totalMemberRows = if (isMembersExpanded && hasOtherMembers) 1 + otherMembers.size else 1
+                        val currentUserName = uiState.profileName.trim()
+                        val currentUserPhotoUri = uiState.profilePhotoUri
+
+                        val isOwnerCurrentUser = (owner.id == "owner_self") ||
+                            (currentUid != null && owner.id == currentUid) ||
+                            (owner.isOwner && isOwner)
+                        val ownerDisplayName = if (isOwnerCurrentUser && currentUserName.isNotBlank()) currentUserName else owner.name
+                        val ownerPhotoUri = if (isOwnerCurrentUser) currentUserPhotoUri else ""
 
                         ExpressiveSegmentedListItem(
                             index = 0,
                             count = totalMemberRows,
-                            label = owner.name,
+                            label = ownerDisplayName,
                             subtext = "Owner",
-                            icon = Icons.Rounded.Person,
+                            icon = R.drawable.ic_person_filled,
+                            leadingContent = if (ownerPhotoUri.isNotBlank()) {
+                                {
+                                    AsyncImage(
+                                        model = ownerPhotoUri,
+                                        contentDescription = ownerDisplayName,
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                             trailingContent = if (hasOtherMembers) {
                                 {
                                     Icon(
-                                        imageVector = if (isMembersExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        painter = painterResource(id = if (isMembersExpanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
                                         contentDescription = if (isMembersExpanded) "Collapse members" else "Expand members"
                                     )
                                 }
@@ -592,11 +616,28 @@ fun AboutGroupScreen(
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     otherMembers.forEachIndexed { idx, member ->
+                                        val isCurrentUser = currentUid != null && member.id == currentUid
+                                        val memberDisplayName = if (isCurrentUser && currentUserName.isNotBlank()) currentUserName else member.name
+                                        val memberPhotoUri = if (isCurrentUser) currentUserPhotoUri else ""
                                         ExpressiveSegmentedListItem(
                                             index = idx + 1,
                                             count = totalMemberRows,
-                                            label = member.name,
-                                            icon = Icons.Rounded.Person,
+                                            label = memberDisplayName,
+                                            icon = R.drawable.ic_person_filled,
+                                            leadingContent = if (memberPhotoUri.isNotBlank()) {
+                                                {
+                                                    AsyncImage(
+                                                        model = memberPhotoUri,
+                                                        contentDescription = memberDisplayName,
+                                                        modifier = Modifier
+                                                            .size(40.dp)
+                                                            .clip(CircleShape),
+                                                        contentScale = ContentScale.Crop
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
                                             trailingContent = if (isOwner) {
                                                 {
                                                     IconButton(
@@ -607,8 +648,8 @@ fun AboutGroupScreen(
                                                         }
                                                     ) {
                                                         Icon(
-                                                            imageVector = Icons.Rounded.PersonRemove,
-                                                            contentDescription = "Remove ${member.name}"
+                                                            painter = painterResource(id = R.drawable.ic_person_remove),
+                                                            contentDescription = "Remove $memberDisplayName"
                                                         )
                                                     }
                                                 }
@@ -628,7 +669,7 @@ fun AboutGroupScreen(
                     Spacer(modifier = Modifier.height(20.dp))
 
                     val smallButtonHeight = ButtonDefaults.MinHeight
-                    FilledTonalButton(
+                    Button(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                             showDeleteConfirm = true
@@ -698,7 +739,7 @@ fun AboutGroupScreen(
                     onClick = {
                         showSelectSourceDialog = false
                         if (selectedSourceOption == "Emoji") {
-                            emojiDraft = groupEmoji
+                            emojiDraft = ""
                             isEditingEmoji = true
                         } else {
                             isEditingEmoji = false
@@ -765,5 +806,18 @@ fun AboutGroupScreen(
                 }
             }
         )
+    }
+}
+
+private fun extractLastGrapheme(text: String): String {
+    if (text.isEmpty()) return ""
+    val iterator = java.text.BreakIterator.getCharacterInstance()
+    iterator.setText(text)
+    val end = iterator.last()
+    val start = iterator.previous()
+    return if (start != java.text.BreakIterator.DONE && end != java.text.BreakIterator.DONE && start < end) {
+        text.substring(start, end)
+    } else {
+        ""
     }
 }
