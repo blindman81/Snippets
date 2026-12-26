@@ -1,14 +1,10 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.rounded.StarHalf
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -143,11 +139,13 @@ fun FilterPhotosPager(
                     bottomPadding = bottomPadding,
                     leadingIcon = { item ->
                         Icon(
-                            imageVector = if (item == "Full star") {
-                                Icons.Rounded.Star
-                            } else {
-                                Icons.AutoMirrored.Rounded.StarHalf
-                            },
+                            painter = painterResource(
+                                id = if (item == "Full star") {
+                                    R.drawable.ic_star_filled
+                                } else {
+                                    R.drawable.ic_star_half
+                                }
+                            ),
                             contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
@@ -179,7 +177,7 @@ fun FilterPhotosPager(
                     bottomPadding = bottomPadding,
                     leadingIcon = { _ ->
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Label,
+                            painter = painterResource(id = R.drawable.ic_label),
                             contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
