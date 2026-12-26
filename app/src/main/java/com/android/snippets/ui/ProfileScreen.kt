@@ -51,7 +51,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,8 +104,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                         ?: (context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed()
                         ?: (context as? ComponentActivity)?.finish()
                 },
-                scrollBehavior = scrollBehavior,
-                scrollableState = scrollState
+                scrollBehavior = scrollBehavior
             )
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -268,14 +266,12 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                 TextField(
                     state = viewModel.profileNameState,
                     textStyle = LocalTextStyle.current.copy(
-                        fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.Medium
+                        fontFamily = LocalAppFontFamily.current
                     ),
                     label = {
                         Text(
                             text = "Name",
-                            fontFamily = LocalAppFontFamily.current,
-                            fontWeight = FontWeight.Normal
+                            fontFamily = LocalAppFontFamily.current
                         )
                     },
                     leadingIcon = {
