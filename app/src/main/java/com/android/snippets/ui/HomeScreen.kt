@@ -460,6 +460,7 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             if (!uiState.isSelectionMode && uiState.activePhotoId == null) {
+                val context = androidx.compose.ui.platform.LocalContext.current
                 val capturePhotoLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartActivityForResult()
                 ) { result ->
