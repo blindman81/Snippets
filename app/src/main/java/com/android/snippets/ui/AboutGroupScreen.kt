@@ -45,7 +45,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -92,7 +91,6 @@ import coil3.compose.AsyncImage
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.data.repository.GroupStore
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
-import com.android.snippets.ui.components.M3IconButton
 import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.theme.LocalAppFontFamily
