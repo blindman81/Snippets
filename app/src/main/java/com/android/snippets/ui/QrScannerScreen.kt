@@ -1,4 +1,6 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -26,10 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FlashOff
-import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -209,7 +207,7 @@ fun QrScannerScreen(
         ) {
             M3IconButton(
                 onClick = onClose,
-                icon = Icons.Rounded.Close,
+                icon = R.drawable.ic_close,
                 contentDescription = "Close scanner",
                 containerSize = uniformSmallSize,
                 containerColor = Color.Black.copy(alpha = 0.5f),
@@ -222,7 +220,7 @@ fun QrScannerScreen(
                         torchEnabled = !torchEnabled
                         camera?.cameraControl?.enableTorch(torchEnabled)
                     },
-                    icon = if (torchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
+                    icon = if (torchEnabled) R.drawable.ic_flash_on else R.drawable.ic_flash_off,
                     contentDescription = if (torchEnabled) "Turn off flash" else "Turn on flash",
                     containerSize = uniformSmallSize,
                     containerColor = Color.Black.copy(alpha = 0.5f),
