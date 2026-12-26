@@ -1,4 +1,6 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,10 +9,15 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,12 +32,14 @@ import com.android.snippets.ui.components.StatusBarBrush
 import com.android.snippets.ui.components.statusBarBlur
 import com.android.snippets.viewmodel.ShotsViewModel
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShotsScreen(
     viewModel: ShotsViewModel = hiltViewModel(),
     bottomPadding: Dp = 0.dp
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val pullToRefreshState = rememberPullToRefreshState()
 
     val boxGroups = remember(
         viewModel.otherUsersLiveShots,
@@ -64,31 +73,48 @@ fun ShotsScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            if (boxGroups.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            top = statusBarTop,
-                            bottom = innerPadding.calculateBottomPadding() + bottomPadding
+            PullToRefreshBox(
+                isRefreshing = viewModel.isRefreshing,
+                onRefresh = { viewModel.refreshShots() },
+                state = pullToRefreshState,
+                indicator = {
+                    PullToRefreshDefaults.LoadingIndicator(
+                        state = pullToRefreshState,
+                        isRefreshing = viewModel.isRefreshing,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = statusBarTop)
+                    )
+                },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (boxGroups.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                top = statusBarTop,
+                                bottom = innerPadding.calculateBottomPadding() + bottomPadding
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PremiumEmptyState(
+                            icon = R.drawable.ic_add_photo_alternate
+                        )
+                    }
+                } else {
+                    ShotCarouselsContainer(
+                        monthlyGroups = boxGroups,
+                        contentPadding = PaddingValues(
+                            top = statusBarTop + 16.dp,
+                            bottom = innerPadding.calculateBottomPadding() + bottomPadding + 16.dp
                         ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    PremiumEmptyState(
-                        icon = Icons.Rounded.AddPhotoAlternate
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarBlur(statusBarTop = statusBarTop)
                     )
                 }
-            } else {
-                ShotCarouselsContainer(
-                    monthlyGroups = boxGroups,
-                    contentPadding = PaddingValues(
-                        top = statusBarTop + 16.dp,
-                        bottom = innerPadding.calculateBottomPadding() + bottomPadding + 16.dp
-                    ),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarBlur(statusBarTop = statusBarTop)
-                )
             }
 
             StatusBarBrush(
