@@ -28,6 +28,9 @@ class GroupActivity : ComponentActivity() {
         configurePredictiveBackTransition()
 
         val groupId = intent.getStringExtra(EXTRA_GROUP_ID) ?: "group_1"
+        val previewName = intent.getStringExtra(EXTRA_GROUP_NAME)
+        val previewRegion = intent.getStringExtra(EXTRA_GROUP_REGION)
+        val previewIsPublic = intent.getBooleanExtra(EXTRA_GROUP_IS_PUBLIC, false)
 
         setContent {
             val isDarkTheme = when (settingsViewModel.themePreference) {
@@ -45,6 +48,9 @@ class GroupActivity : ComponentActivity() {
                 ) {
                     GroupScreen(
                         groupId = groupId,
+                        previewName = previewName,
+                        previewRegion = previewRegion,
+                        previewIsPublic = previewIsPublic,
                         snippetsViewModel = snippetsViewModel,
                         settingsViewModel = settingsViewModel
                     )
@@ -55,5 +61,8 @@ class GroupActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_GROUP_ID = "group_id"
+        const val EXTRA_GROUP_NAME = "group_name"
+        const val EXTRA_GROUP_REGION = "group_region"
+        const val EXTRA_GROUP_IS_PUBLIC = "group_is_public"
     }
 }
