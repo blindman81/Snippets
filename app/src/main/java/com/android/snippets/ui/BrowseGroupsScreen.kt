@@ -1,11 +1,14 @@
 package com.android.snippets.ui
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,9 +89,6 @@ import com.android.snippets.ui.util.Motion
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -113,6 +113,31 @@ fun BrowseGroupsScreen() {
     LaunchedEffect(pagerState.currentPage) {
         if (pagerState.currentPage != 0) {
             selectedGroupIds = emptySet()
+        }
+    }
+
+    val qrScannerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val rawValue = result.data?.getStringExtra(QrScannerActivity.EXTRA_QR_RESULT)?.trim().orEmpty()
+            val parsedUri = runCatching { Uri.parse(rawValue) }.getOrNull()
+            if (parsedUri?.scheme == "snippets" && parsedUri.host == "group") {
+                val scannedGroupId = parsedUri.lastPathSegment?.takeIf { it.isNotBlank() }
+                val scannedGroupName = parsedUri.getQueryParameter("name")
+                if (scannedGroupId != null) {
+                    val joined = GroupStore.joinOrGetGroup(context, scannedGroupId, scannedGroupName)
+                    myGroups = GroupStore.loadGroups(context)
+                    val intent = Intent(context, GroupActivity::class.java).apply {
+                        putExtra(GroupActivity.EXTRA_GROUP_ID, joined.id)
+                    }
+                    context.startActivity(intent)
+                } else {
+                    Toast.makeText(context, "Invalid group QR code", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                Toast.makeText(context, "Invalid group QR code", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -179,35 +204,7 @@ fun BrowseGroupsScreen() {
                             ) {
                                 M3IconButton(
                                     onClick = {
-                                        val options = GmsBarcodeScannerOptions.Builder()
-                                            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                                            .enableAutoZoom()
-                                            .build()
-                                        GmsBarcodeScanning.getClient(context, options)
-                                            .startScan()
-                                            .addOnSuccessListener { barcode ->
-                                                val rawValue = barcode.rawValue?.trim().orEmpty()
-                                                val parsedUri = runCatching { Uri.parse(rawValue) }.getOrNull()
-                                                if (parsedUri?.scheme == "snippets" && parsedUri.host == "group") {
-                                                    val scannedGroupId = parsedUri.lastPathSegment?.takeIf { it.isNotBlank() }
-                                                    val scannedGroupName = parsedUri.getQueryParameter("name")
-                                                    if (scannedGroupId != null) {
-                                                        val joined = GroupStore.joinOrGetGroup(context, scannedGroupId, scannedGroupName)
-                                                        myGroups = GroupStore.loadGroups(context)
-                                                        val intent = Intent(context, GroupActivity::class.java).apply {
-                                                            putExtra(GroupActivity.EXTRA_GROUP_ID, joined.id)
-                                                        }
-                                                        context.startActivity(intent)
-                                                    } else {
-                                                        Toast.makeText(context, "Invalid group QR code", Toast.LENGTH_SHORT).show()
-                                                    }
-                                                } else {
-                                                    Toast.makeText(context, "Invalid group QR code", Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                            .addOnFailureListener {
-                                                Toast.makeText(context, "Unable to open QR scanner", Toast.LENGTH_SHORT).show()
-                                            }
+                                        qrScannerLauncher.launch(Intent(context, QrScannerActivity::class.java))
                                     },
                                     icon = Icons.Rounded.QrCodeScanner,
                                     contentDescription = "Scan group QR code",
