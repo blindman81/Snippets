@@ -123,9 +123,9 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             }
 
             val workManager = WorkManager.getInstance(appContext)
-            val existingInfos = withContext(Dispatchers.IO) {
-                runCatching { workManager.getWorkInfosForUniqueWork(UNIQUE_WORK_NAME).get() }.getOrNull()
-            }.orEmpty()
+            val existingInfos = runCatching {
+                workManager.getWorkInfosForUniqueWorkFlow(UNIQUE_WORK_NAME).first()
+            }.getOrDefault(emptyList())
             val hasActiveSchedule = existingInfos.any { info ->
                 !info.state.isFinished && WORK_TAG_9PM in info.tags
             }
@@ -375,7 +375,8 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 photos = roomPhotos,
                 userCollections = collectionNames,
                 collectionIcons = collectionIcons,
-                snippetFirstSeenTimes = snippetFirstSeenTimes
+                snippetFirstSeenTimes = snippetFirstSeenTimes,
+                context = appContext
             )
 
             return BackupData(
