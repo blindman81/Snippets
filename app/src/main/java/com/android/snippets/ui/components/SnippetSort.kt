@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.viewmodel.SnippetSortType
@@ -94,8 +93,7 @@ fun SnippetsSortButtonGroup(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Medium
+                                fontFamily = LocalAppFontFamily.current
                             ),
                             maxLines = 1,
                             softWrap = false,
