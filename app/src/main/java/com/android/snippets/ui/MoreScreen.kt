@@ -1,4 +1,6 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import androidx.compose.ui.res.painterResource
 
 import android.content.Intent
 import androidx.compose.foundation.clickable
@@ -21,14 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.QueryStats
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -159,7 +153,7 @@ fun MoreScreen(
                 ),
                 MoreItemData(
                     label = "Stats",
-                    icon = Icons.Rounded.QueryStats,
+                    icon = R.drawable.ic_query_stats,
                     subtext = "Insights, ratings, location",
                     onClick = { context.startActivity(Intent(context, StatsActivity::class.java)) }
                 )
@@ -181,19 +175,19 @@ fun MoreScreen(
             "App" to listOf(
                 MoreItemData(
                     label = "Settings",
-                    icon = Icons.Rounded.Settings,
+                    icon = R.drawable.ic_settings,
                     subtext = "Theme, customization, backup",
                     onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }
                 ),
                 MoreItemData(
                     label = "Tips",
-                    icon = Icons.Rounded.Lightbulb,
+                    icon = R.drawable.ic_lightbulb,
                     subtext = "Tap shortcuts, long press",
                     onClick = { context.startActivity(Intent(context, TipsActivity::class.java)) }
                 ),
                 MoreItemData(
                     label = "About",
-                    icon = Icons.Rounded.Info,
+                    icon = R.drawable.ic_info,
                     subtext = "Credits, licenses, contact mail",
                     onClick = { context.startActivity(Intent(context, AboutActivity::class.java)) }
                 )
@@ -254,7 +248,7 @@ fun MoreScreen(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
+                                    painter = painterResource(id = R.drawable.ic_chevron_right),
                                     contentDescription = "Browse groups",
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
@@ -302,7 +296,7 @@ fun MoreScreen(
                                     index = index,
                                     count = recentGroups.size,
                                     label = group.name,
-                                    icon = Icons.Rounded.Group,
+                                    icon = R.drawable.ic_group,
                                     leadingContent = groupLeading,
                                     trailingContent = if (group.newPhotosCount > 0) {
                                         {
