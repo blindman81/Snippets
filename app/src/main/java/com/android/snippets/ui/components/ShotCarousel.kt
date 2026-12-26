@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +42,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -95,6 +97,7 @@ private fun showPlayingShotsToast(context: Context, remainingCount: Int) {
 fun ShotCarouselsContainer(
     monthlyGroups: List<Pair<String, List<Photo>>>,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    likeCounts: Map<String, Int>? = null,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -114,6 +117,7 @@ fun ShotCarouselsContainer(
             ShotCarouselSection(
                 title = monthLabel,
                 shots = monthShots,
+                likeCounts = likeCounts,
                 modifier = Modifier.adaptiveContentWidth(maxWidth = 1120.dp)
             )
         }
@@ -125,6 +129,7 @@ fun ShotCarouselsContainer(
 private fun ShotCarouselSection(
     title: String,
     shots: List<Photo>,
+    likeCounts: Map<String, Int>? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -144,7 +149,6 @@ private fun ShotCarouselSection(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontFamily = LocalAppFontFamily.current,
-                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -193,6 +197,7 @@ private fun ShotCarouselSection(
         ShotCarousel(
             shots = shots,
             playlistKey = title,
+            likeCounts = likeCounts,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(205.dp)
@@ -205,7 +210,8 @@ private fun ShotCarouselSection(
 fun ShotCarousel(
     shots: List<Photo>,
     modifier: Modifier = Modifier,
-    playlistKey: String? = null
+    playlistKey: String? = null,
+    likeCounts: Map<String, Int>? = null
 ) {
     val carouselState = rememberCarouselState { shots.size }
     val carouselOverscrollEffect = rememberSpringHorizontalOverscrollEffect(carouselState)
@@ -235,6 +241,7 @@ fun ShotCarousel(
                 index = index,
                 allShotIds = allShotIds,
                 playlistKey = playlistKey,
+                likeCount = likeCounts?.get(photo.id) ?: if (likeCounts != null) 0 else null,
                 modifier = Modifier
                     .fillMaxSize()
                     .maskClip(cardShape)
@@ -255,6 +262,7 @@ private fun ShotCarouselCard(
     index: Int,
     allShotIds: List<String>,
     playlistKey: String? = null,
+    likeCount: Int? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -300,5 +308,32 @@ private fun ShotCarouselCard(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+
+        if (likeCount != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.25f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Favorite,
+                        contentDescription = "Favorites",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = likeCount.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = LocalAppFontFamily.current,
+                        color = Color.White
+                    )
+                }
+            }
+        }
     }
 }
