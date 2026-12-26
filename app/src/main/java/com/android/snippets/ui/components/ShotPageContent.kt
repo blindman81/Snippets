@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,22 +24,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.automirrored.rounded.StarHalf
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CopyAll
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +55,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,6 +86,12 @@ fun ShotPageContent(
     rotationAngleProvider: () -> Float,
     shotColorScheme: ColorScheme,
     useDynamicColors: Boolean,
+    profileName: String = "",
+    profilePhotoUri: String = "",
+    isFavorited: Boolean = false,
+    onFavoriteClick: () -> Unit = {},
+    onCopyAllClick: () -> Unit = {},
+    onShareClick: () -> Unit = {},
     onCookieClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -140,44 +148,23 @@ fun ShotPageContent(
                     .padding(bottom = 14.dp)
             )
 
-            if (photo.rating > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 14.dp)
-                        .size(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (photo.rating >= 4) {
-                            Icons.Rounded.Star
-                        } else {
-                            Icons.AutoMirrored.Rounded.StarHalf
-                        },
-                        contentDescription = "Rating ${photo.rating}",
-                        tint = shotColorScheme.surface,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            ShotMetadataRow(
+            ShotMetadataStack(
                 photo = photo,
-                shotColorScheme = shotColorScheme
+                shotColorScheme = shotColorScheme,
+                profileName = profileName,
+                profilePhotoUri = profilePhotoUri
             )
         }
 
-        // Center 9-sided cookie & bottom snippets cloud
-        Column(
+        // Center 9-sided cookie positioned in exact center middle
+        // Center 9-sided cookie positioned in exact vertical middle
+        val shape = cookieShape()
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            contentAlignment = Alignment.Center
         ) {
-            Spacer(modifier = Modifier.height(156.dp))
-
-            val shape = cookieShape()
             Card(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -218,27 +205,103 @@ fun ShotPageContent(
                         }
                 )
             }
+        }
 
-            Spacer(modifier = Modifier.weight(1f))
-
-            Box(
+        // Bottom snippets cloud + optional public action buttons
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .systemBarsPadding()
+                .padding(bottom = 28.dp, top = 16.dp)
+                .graphicsLayer { alpha = uiAlpha },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 48.dp, top = 24.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
             ) {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                photo.snippets.forEach { snippet ->
+                    FloatingSnippet(
+                        text = snippet,
+                        total = photo.snippets.size,
+                        dynamicColors = useDynamicColors,
+                        sizeScale = 0.78f
+                    )
+                }
+            }
+
+            if (photo.isPublic) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    photo.snippets.forEach { snippet ->
-                        FloatingSnippet(
-                            text = snippet,
-                            total = photo.snippets.size,
-                            dynamicColors = useDynamicColors
+                    val buttonSize = IconButtonDefaults.smallContainerSize()
+                    val iconSize = IconButtonDefaults.smallIconSize
+                    val shapes = IconButtonDefaults.shapes()
+                    val outlineBorder = BorderStroke(1.dp, shotColorScheme.surface)
+
+                    OutlinedIconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onFavoriteClick()
+                        },
+                        shapes = shapes,
+                        border = outlineBorder,
+                        colors = IconButtonDefaults.outlinedIconButtonColors(
+                            containerColor = if (isFavorited) shotColorScheme.surface else Color.Transparent,
+                            contentColor = if (isFavorited) shotColorScheme.primary else shotColorScheme.surface
+                        ),
+                        modifier = Modifier.size(buttonSize)
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorited) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = "Favorite",
+                            modifier = Modifier.size(iconSize)
+                        )
+                    }
+
+                    OutlinedIconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onCopyAllClick()
+                        },
+                        shapes = shapes,
+                        border = outlineBorder,
+                        colors = IconButtonDefaults.outlinedIconButtonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = shotColorScheme.surface
+                        ),
+                        modifier = Modifier.size(buttonSize)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CopyAll,
+                            contentDescription = "Copy all",
+                            modifier = Modifier.size(iconSize)
+                        )
+                    }
+
+                    OutlinedIconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onShareClick()
+                        },
+                        shapes = shapes,
+                        border = outlineBorder,
+                        colors = IconButtonDefaults.outlinedIconButtonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = shotColorScheme.surface
+                        ),
+                        modifier = Modifier.size(buttonSize)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Share",
+                            modifier = Modifier.size(iconSize)
                         )
                     }
                 }
@@ -248,9 +311,11 @@ fun ShotPageContent(
 }
 
 @Composable
-private fun ShotMetadataRow(
+private fun ShotMetadataStack(
     photo: Photo,
-    shotColorScheme: ColorScheme
+    shotColorScheme: ColorScheme,
+    profileName: String,
+    profilePhotoUri: String
 ) {
     val context = LocalContext.current
     val is24Hour = DateFormat.is24HourFormat(context)
@@ -260,76 +325,121 @@ private fun ShotMetadataRow(
     }
     val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
     val photoName = photo.name?.takeIf { it.isNotBlank() }
+    val trimmedProfileName = profileName.trim()
+    val hasProfile = trimmedProfileName.isNotBlank() || profilePhotoUri.isNotBlank()
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            if (photoName != null) {
+        if (hasProfile) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = shotColorScheme.surface,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    if (profilePhotoUri.isNotBlank()) {
+                        AsyncImage(
+                            model = profilePhotoUri,
+                            contentDescription = trimmedProfileName.ifBlank { "Profile" },
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Person,
+                                contentDescription = "Profile",
+                                tint = shotColorScheme.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (trimmedProfileName.isNotBlank()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = shotColorScheme.surface,
+                        contentColor = shotColorScheme.onSurface,
+                        modifier = Modifier.height(26.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = trimmedProfileName,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFlexRound
+                                ),
+                                color = shotColorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Order: Calendar, Photo name (with trailing star rating), Location name
+        MetadataPill(
+            text = dateString.uppercase(),
+            icon = Icons.Rounded.CalendarMonth,
+            contentDescription = "Date",
+            containerColor = shotColorScheme.surface,
+            contentColor = shotColorScheme.onSurface
+        )
+
+        if (photoName != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 MetadataPill(
                     text = photoName,
                     icon = Icons.AutoMirrored.Rounded.Label,
                     contentDescription = "Photo name",
-                    pillKey = photo.id,
                     containerColor = shotColorScheme.surface,
-                    contentColor = shotColorScheme.onSurface,
-                    modifier = Modifier.padding(end = 4.dp)
+                    contentColor = shotColorScheme.onSurface
                 )
+
+                if (photo.rating > 0) {
+                    Icon(
+                        imageVector = if (photo.rating >= 4) {
+                            Icons.Rounded.Star
+                        } else {
+                            Icons.AutoMirrored.Rounded.StarHalf
+                        },
+                        contentDescription = "Rating ${photo.rating}",
+                        tint = shotColorScheme.surface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
 
-        Surface(
-            shape = CircleShape,
-            color = shotColorScheme.surface,
-            contentColor = shotColorScheme.onSurface,
-            modifier = Modifier.height(24.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CalendarMonth,
-                    contentDescription = "Date",
-                    tint = shotColorScheme.onSurface,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    text = dateString.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFlexRound,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = shotColorScheme.onSurface,
-                    maxLines = 1
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            val currentLoc = locationText
-            if (!currentLoc.isNullOrBlank()) {
-                MetadataPill(
-                    text = currentLoc,
-                    icon = Icons.Rounded.LocationOn,
-                    contentDescription = "Location",
-                    pillKey = photo.id,
-                    containerColor = shotColorScheme.surface,
-                    contentColor = shotColorScheme.onSurface,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
+        if (!locationText.isNullOrBlank()) {
+            MetadataPill(
+                text = locationText,
+                icon = Icons.Rounded.LocationOn,
+                contentDescription = "Location",
+                containerColor = shotColorScheme.surface,
+                contentColor = shotColorScheme.onSurface
+            )
         }
     }
 }
@@ -339,44 +449,52 @@ private fun MetadataPill(
     text: String,
     icon: ImageVector,
     contentDescription: String,
-    pillKey: Any?,
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
-        modifier = modifier.height(24.dp)
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        Surface(
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = contentColor,
+            modifier = Modifier.size(32.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = contentColor,
-                modifier = Modifier.size(12.dp)
-            )
-            key(pillKey, text) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = contentColor,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Surface(
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = contentColor,
+            modifier = Modifier.height(26.dp)
+        ) {
+            Box(
+                modifier = Modifier.padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFlexRound,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFlexRound
                     ),
                     color = contentColor,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier.basicMarquee(
-                        iterations = Int.MAX_VALUE,
-                        initialDelayMillis = 600
-                    )
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
