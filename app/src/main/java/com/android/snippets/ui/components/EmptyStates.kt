@@ -1,5 +1,6 @@
 package com.android.snippets.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -9,20 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.FilterListOff
-import androidx.compose.material.icons.rounded.LocationOff
-import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.snippets.ui.shapes.cookieShape
@@ -31,7 +26,7 @@ import com.ln.android.snippets.R
 @Composable
 fun PremiumEmptyState(
     modifier: Modifier = Modifier,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     cookieSize: Dp = 170.dp,
     iconSize: Dp = 72.dp,
     fillContainer: Boolean = true,
@@ -46,7 +41,7 @@ fun PremiumEmptyState(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(id = icon),
                 contentDescription = null,
                 modifier = Modifier.size(iconSize),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -105,14 +100,14 @@ fun EmptyHomeState(
 ) {
     PremiumEmptyState(
         modifier = modifier,
-        icon = ImageVector.vectorResource(R.drawable.ic_box_add)
+        icon = R.drawable.ic_box_add
     )
 }
 
 @Composable
 fun EmptyBoxState(
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Rounded.AddPhotoAlternate,
+    @DrawableRes icon: Int = R.drawable.ic_add_photo_alternate,
     onClick: (() -> Unit)? = null
 ) {
     PremiumEmptyState(
@@ -125,7 +120,7 @@ fun EmptyBoxState(
 @Composable
 fun EmptyFilterState(
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Rounded.FilterListOff,
+    @DrawableRes icon: Int = R.drawable.ic_filter_list_off,
     onClick: (() -> Unit)? = null
 ) {
     PremiumEmptyState(
@@ -138,7 +133,7 @@ fun EmptyFilterState(
 @Composable
 fun EmptyLocationState(
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Rounded.LocationOff,
+    @DrawableRes icon: Int = R.drawable.ic_location_off,
     onClick: (() -> Unit)? = null
 ) {
     PremiumEmptyState(
@@ -152,7 +147,7 @@ fun EmptyLocationState(
 @Composable
 fun EmptyUpdateState(
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Rounded.Update,
+    @DrawableRes icon: Int = R.drawable.ic_update,
     onClick: (() -> Unit)? = null
 ) {
     PremiumEmptyState(
