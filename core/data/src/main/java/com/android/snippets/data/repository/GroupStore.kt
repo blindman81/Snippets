@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.Locale
 import java.util.UUID
 
 @Serializable
@@ -30,15 +31,25 @@ data class GroupItem(
     val emoji: String = "",
     val selectedBox: String? = null,
     val ownerUid: String? = null,
+    val regionId: String = defaultRegionId(),
     val lastActivityTime: Long = 0L,
     val newPhotosCount: Int = 0,
     val members: List<GroupMember> = emptyList()
 )
 
+fun defaultRegionId(): String {
+    val locale = Locale.getDefault()
+    return locale.displayCountry.trim().ifBlank {
+        locale.country.trim().ifBlank { "Global" }
+    }
+}
+
 object GroupStore {
     private const val TAG = "GroupStore"
     private const val PREFS_NAME = "snippets_groups_prefs"
     private const val KEY_GROUPS_JSON = "groups_json"
+    private const val KEY_JOINED_HISTORY_JSON = "joined_group_history_json"
+    private const val KEY_VIEWED_HISTORY_JSON = "viewed_group_history_json"
     private const val KEY_HIDDEN_PHOTO_IDS = "hidden_from_groups_photo_ids"
     private const val GROUPS_COLLECTION = "groups"
 
@@ -76,6 +87,7 @@ object GroupStore {
             name = "Group $nextNumber",
             isPublic = false,
             ownerUid = uid,
+            regionId = defaultRegionId(),
             lastActivityTime = System.currentTimeMillis(),
             newPhotosCount = 0,
             members = listOf(GroupMember(id = uid ?: "owner_self", name = resolvedOwner, isOwner = true))
@@ -179,9 +191,44 @@ object GroupStore {
         return updated
     }
 
+    fun loadJoinedHistory(context: Context): List<GroupItem> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_JOINED_HISTORY_JSON, null) ?: return emptyList()
+        return runCatching {
+            json.decodeFromString<List<GroupItem>>(raw)
+        }.getOrDefault(emptyList())
+    }
+
+    fun loadViewedHistory(context: Context): List<GroupItem> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_VIEWED_HISTORY_JSON, null) ?: return emptyList()
+        return runCatching {
+            json.decodeFromString<List<GroupItem>>(raw)
+        }.getOrDefault(emptyList())
+    }
+
+    fun recordJoinedGroup(context: Context, group: GroupItem) {
+        val current = loadJoinedHistory(context).filterNot { it.id == group.id }
+        val updated = listOf(group) + current
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_JOINED_HISTORY_JSON, json.encodeToString(updated))
+            .apply()
+    }
+
+    fun recordViewedGroup(context: Context, group: GroupItem) {
+        val current = loadViewedHistory(context).filterNot { it.id == group.id }
+        val updated = listOf(group) + current
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_VIEWED_HISTORY_JSON, json.encodeToString(updated))
+            .apply()
+    }
+
     fun markGroupOpened(context: Context, groupId: String): List<GroupItem> {
         val current = loadGroups(context)
         val target = current.find { it.id == groupId } ?: return current
+        recordViewedGroup(context, target)
         if (target.newPhotosCount == 0) return current
         val updated = current.map {
             if (it.id == groupId) it.copy(newPhotosCount = 0) else it
@@ -213,6 +260,11 @@ object GroupStore {
         val targets = current.filter { it.id in groupIds }
         val updated = current.filterNot { it.id in groupIds }
         saveGroups(context, updated)
+        val filteredViewed = loadViewedHistory(context).filterNot { it.id in groupIds }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_VIEWED_HISTORY_JSON, json.encodeToString(filteredViewed))
+            .apply()
         if (isFirebaseInitialized()) {
             val uid = FirebaseAuth.getInstance().currentUser?.uid
             if (uid != null) {
@@ -253,6 +305,7 @@ object GroupStore {
             members = listOf(GroupMember(id = "owner_remote", name = "Creator", isOwner = true))
         )
         saveGroups(context, current + newGroup)
+        recordJoinedGroup(context, newGroup)
         return newGroup
     }
 
@@ -270,6 +323,7 @@ object GroupStore {
         )
         val updated = current + joined
         saveGroups(context, updated)
+        recordJoinedGroup(context, joined)
         return updated
     }
 
@@ -308,6 +362,7 @@ object GroupStore {
                         isPublic = true,
                         photoUri = doc.getString("photoUri").orEmpty(),
                         ownerUid = ownerUid,
+                        regionId = doc.getString("regionId")?.trim()?.takeIf { it.isNotBlank() } ?: defaultRegionId(),
                         members = listOf(
                             GroupMember(
                                 id = ownerUid ?: "owner_remote",
@@ -340,7 +395,8 @@ object GroupStore {
             "name" to group.name,
             "isPublic" to true,
             "ownerUid" to (group.ownerUid ?: uid),
-            "ownerName" to ownerName
+            "ownerName" to ownerName,
+            "regionId" to group.regionId.ifBlank { defaultRegionId() }
         )
         db.collection(GROUPS_COLLECTION)
             .document(group.id)
