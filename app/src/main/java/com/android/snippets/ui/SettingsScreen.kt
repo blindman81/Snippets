@@ -1,4 +1,4 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
 
 import android.content.Context
 import android.database.ContentObserver
@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -740,8 +737,8 @@ private fun ExpressiveSwitch(
     enabled: Boolean = true
 ) {
     val haptic = LocalHapticFeedback.current
-    val checkPainter = rememberVectorPainter(Icons.Rounded.Check)
-    val closePainter = rememberVectorPainter(Icons.Rounded.Close)
+    val checkPainter = painterResource(id = R.drawable.ic_check)
+    val closePainter = painterResource(id = R.drawable.ic_close)
     val handleCheckedChange = remember(haptic, onCheckedChange) {
         { nextChecked: Boolean ->
             haptic.performHapticFeedback(
