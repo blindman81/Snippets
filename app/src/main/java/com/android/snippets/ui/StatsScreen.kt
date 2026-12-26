@@ -1,4 +1,7 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import android.content.Intent
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -10,9 +13,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -112,7 +112,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 selectedShareSection = "Insights"
                                 showShareSectionDialog = true
                             },
-                            icon = Icons.Rounded.Share,
+                            icon = R.drawable.ic_share,
                             contentDescription = "Share stats",
                             containerSize = IconButtonDefaults.smallContainerSize(
                                 IconButtonDefaults.IconButtonWidthOption.Uniform
@@ -173,7 +173,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             subtext = ratingLabel,
                             trailingContent = {
                                 Icon(
-                                    imageVector = Icons.Rounded.Search,
+                                    painter = painterResource(id = R.drawable.ic_search),
                                     contentDescription = "Search $ratingLabel",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -199,7 +199,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 subtext = name,
                                 trailingContent = {
                                     Icon(
-                                        imageVector = Icons.Rounded.Search,
+                                        painter = painterResource(id = R.drawable.ic_search),
                                         contentDescription = "Search $name",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
