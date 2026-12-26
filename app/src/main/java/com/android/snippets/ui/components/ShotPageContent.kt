@@ -57,6 +57,7 @@ import coil3.size.Precision
 import coil3.size.Size as CoilSize
 import coil3.size.pxOrElse
 import coil3.transform.Transformation
+import com.android.snippets.data.preferences.PhotoPrivacyPrefs
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.shapes.cookieShape
 import com.android.snippets.ui.theme.GoogleSansFlexRound
@@ -313,7 +314,8 @@ private fun ShotMetadataStack(
         val timeFormat = if (is24Hour) "HH:mm" else "h:mm a"
         SimpleDateFormat("EEE, d MMM, $timeFormat", Locale.getDefault()).format(Date(photo.date))
     }
-    val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+    val showLocation = !photo.isPublic || PhotoPrivacyPrefs.isLocationShownInPublicLiveShots(context, photo.id)
+    val locationText = if (showLocation) photo.locationName?.trim()?.takeIf { it.isNotBlank() } else null
     val photoName = photo.name?.takeIf { it.isNotBlank() }
     val trimmedProfileName = profileName.trim()
     val hasProfile = trimmedProfileName.isNotBlank() || profilePhotoUri.isNotBlank()
