@@ -48,6 +48,7 @@ import com.android.snippets.ui.shapes.CookiePolygon
 import com.android.snippets.ui.theme.getAppColorScheme
 import com.ln.android.snippets.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
@@ -68,9 +69,9 @@ object MP4MediaSaver {
 
     private const val VIDEO_MIME = MediaFormat.MIMETYPE_VIDEO_AVC
     private const val VIDEO_WIDTH = 720
-    private const val VIDEO_HEIGHT = 1280
+    private const val VIDEO_HEIGHT = 1440
     private const val FRAME_RATE = 24
-    private const val DURATION_SECONDS = 10
+    private const val DURATION_SECONDS = 15
     private const val TOTAL_FRAMES = FRAME_RATE * DURATION_SECONDS
     private const val BIT_RATE = 4_000_000
     private const val I_FRAME_INTERVAL = 1
@@ -263,11 +264,11 @@ object MP4MediaSaver {
                 overrideLocationText = overrideLocationText
             )
 
-            // Cookie geometry (matching PNGMediaSaver)
+            // Cookie geometry centered vertically in middle of frame
             val radius = 624f * s
             val cookieDiameter = 2f * radius
             val cx = width / 2f
-            val cy = 1040f * s
+            val cy = height / 2f
 
             val basePath = CookiePolygon.toPath()
             val bounds = RectF()
@@ -444,118 +445,154 @@ object MP4MediaSaver {
         val photoName = photo.name?.takeIf { it.isNotBlank() }
 
         val hasRating = photo.rating > 0
-        val headerCenterY = if (hasRating) 230f * s else 180f * s
-
-        if (hasRating) {
-            val starSize = 28f * dp
-            val starLeft = (width - starSize) / 2f
-            val starTop = 42f * s
-            val starRes = if (photo.rating >= 4) R.drawable.ic_star_filled else R.drawable.ic_star_half
-            val starDrawable = ResourcesCompat.getDrawable(context.resources, starRes, null)
-            if (starDrawable != null) {
-                starDrawable.setBounds(starLeft.toInt(), starTop.toInt(), (starLeft + starSize).toInt(), (starTop + starSize).toInt())
-                val tinted = starDrawable.mutate()
-                DrawableCompat.setTint(tinted, surfaceColor)
-                tinted.draw(canvas)
-            }
-        }
 
         val paddingX = 48f * s
-        val pillH = 16f * dp
+        val circleSize = 32f * dp
+        val circleRadius = circleSize / 2f
+        val pillH = 26f * dp
         val pillRadius = pillH / 2f
-        val pillTextSize = 8f * dp
-        val pillIconSize = 8.5f * dp
-        val pillItemSpacing = 3f * dp
-        val pillHorizontalPadding = 5.5f * dp
-        val gapFromCalendar = 4f * dp
+        val pillTextSize = 10f * dp
+        val iconSize = 16f * dp
+        val circleToPillGap = 8f * dp
+        val rowGap = 6f * dp
+        val pillHorizontalPadding = 10f * dp
+        val maxPillWidth = (width - paddingX * 2 - circleSize - circleToPillGap).coerceAtLeast(10f)
 
-        val pillBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val surfaceBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = surfaceColor
             style = Paint.Style.FILL
         }
 
-        val datePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = onSurfaceColor
-            textSize = pillTextSize
-            typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val dateTextWidth = datePaint.measureText(dateString)
-        val centerPillW = pillHorizontalPadding * 2 + pillIconSize + pillItemSpacing + dateTextWidth
-        val centerPillLeft = (width - centerPillW) / 2f
-        val centerPillTop = headerCenterY - (pillH / 2f)
-        val centerPillRect = RectF(centerPillLeft, centerPillTop, centerPillLeft + centerPillW, centerPillTop + pillH)
-        canvas.drawRoundRect(centerPillRect, pillRadius, pillRadius, pillBgPaint)
+        fun drawCircleIconRow(topY: Float, text: String, iconRes: Int): Float {
+            val rowCenterY = topY + circleRadius
+            val cxCircle = paddingX + circleRadius
+            canvas.drawCircle(cxCircle, rowCenterY, circleRadius, surfaceBgPaint)
 
-        val calDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_calendar_month, null)
-        val calIconX = centerPillLeft + pillHorizontalPadding
-        val calIconY = headerCenterY - (pillIconSize / 2f)
-        if (calDrawable != null) {
-            calDrawable.setBounds(calIconX.toInt(), calIconY.toInt(), (calIconX + pillIconSize).toInt(), (calIconY + pillIconSize).toInt())
-            val tinted = calDrawable.mutate()
-            DrawableCompat.setTint(tinted, onSurfaceColor)
-            tinted.draw(canvas)
-        }
-        val dateTextY = headerCenterY - ((datePaint.descent() + datePaint.ascent()) / 2f)
-        datePaint.textAlign = Paint.Align.LEFT
-        canvas.drawText(dateString, calIconX + pillIconSize + pillItemSpacing, dateTextY, datePaint)
-
-        if (!photoName.isNullOrBlank()) {
-            val namePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = onSurfaceColor
-                textSize = pillTextSize
-                typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            }
-            val pillRight = centerPillRect.left - gapFromCalendar
-            val maxLeftPillWidth = (pillRight - paddingX).coerceAtLeast(10f)
-            val maxTextWidth = (maxLeftPillWidth - pillHorizontalPadding * 2 - pillIconSize - pillItemSpacing).coerceAtLeast(10f)
-            val ellipsizedName = TextUtils.ellipsize(photoName, namePaint, maxTextWidth, TextUtils.TruncateAt.END).toString()
-            val textWidth = namePaint.measureText(ellipsizedName)
-            val pillW = pillHorizontalPadding * 2 + pillIconSize + pillItemSpacing + textWidth
-            val pillLeft = pillRight - pillW
-            val pillTop = headerCenterY - (pillH / 2f)
-            canvas.drawRoundRect(RectF(pillLeft, pillTop, pillRight, pillTop + pillH), pillRadius, pillRadius, pillBgPaint)
-
-            val labelDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_label, null)
-            val iconX = pillLeft + pillHorizontalPadding
-            val iconY = headerCenterY - (pillIconSize / 2f)
-            if (labelDrawable != null) {
-                labelDrawable.setBounds(iconX.toInt(), iconY.toInt(), (iconX + pillIconSize).toInt(), (iconY + pillIconSize).toInt())
-                val tinted = labelDrawable.mutate()
+            val iconDrawable = ResourcesCompat.getDrawable(context.resources, iconRes, null)
+            if (iconDrawable != null) {
+                val ix = cxCircle - iconSize / 2f
+                val iy = rowCenterY - iconSize / 2f
+                iconDrawable.setBounds(ix.toInt(), iy.toInt(), (ix + iconSize).toInt(), (iy + iconSize).toInt())
+                val tinted = iconDrawable.mutate()
                 DrawableCompat.setTint(tinted, onSurfaceColor)
                 tinted.draw(canvas)
             }
-            val textY = headerCenterY - ((namePaint.descent() + namePaint.ascent()) / 2f)
-            namePaint.textAlign = Paint.Align.LEFT
-            canvas.drawText(ellipsizedName, iconX + pillIconSize + pillItemSpacing, textY, namePaint)
+
+            val pillTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = onSurfaceColor
+                textSize = pillTextSize
+                typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100")
+                    ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            val maxTextW = (maxPillWidth - pillHorizontalPadding * 2).coerceAtLeast(10f)
+            val ellipsized = TextUtils.ellipsize(text, pillTextPaint, maxTextW, TextUtils.TruncateAt.END).toString()
+            val textW = pillTextPaint.measureText(ellipsized)
+            val pillLeft = paddingX + circleSize + circleToPillGap
+            val pillW = pillHorizontalPadding * 2 + textW
+            val pillTop = rowCenterY - pillH / 2f
+            canvas.drawRoundRect(
+                RectF(pillLeft, pillTop, pillLeft + pillW, pillTop + pillH),
+                pillRadius,
+                pillRadius,
+                surfaceBgPaint
+            )
+
+            val textY = rowCenterY - ((pillTextPaint.descent() + pillTextPaint.ascent()) / 2f)
+            pillTextPaint.textAlign = Paint.Align.LEFT
+            canvas.drawText(ellipsized, pillLeft + pillHorizontalPadding, textY, pillTextPaint)
+            return pillLeft + pillW
+        }
+
+        // Order: Profile (if configured), Calendar, Photo name (with trailing star rating), Location name
+        var nextPillTop = 72f * s
+        val prefs = com.android.snippets.data.preferences.UserPreferencesRepository.getInstance(context)
+        val cachedPrefs = kotlinx.coroutines.runBlocking {
+            runCatching { prefs.userPreferencesFlow.first() }.getOrNull()
+        }
+        val profileName = cachedPrefs?.profileName?.trim().orEmpty()
+        val profilePhotoUri = cachedPrefs?.profilePhotoUri?.trim().orEmpty()
+        if (profileName.isNotBlank() || profilePhotoUri.isNotBlank()) {
+            val rowCenterY = nextPillTop + circleRadius
+            val cxCircle = paddingX + circleRadius
+            canvas.drawCircle(cxCircle, rowCenterY, circleRadius, surfaceBgPaint)
+            val profileBmp = if (profilePhotoUri.isNotBlank()) {
+                kotlinx.coroutines.runBlocking { runCoil(context, Uri.parse(profilePhotoUri)) }
+            } else null
+            if (profileBmp != null) {
+                val clipPath = Path().apply { addCircle(cxCircle, rowCenterY, circleRadius, Path.Direction.CW) }
+                canvas.save()
+                canvas.clipPath(clipPath)
+                val pScale = circleSize / minOf(profileBmp.width.toFloat(), profileBmp.height.toFloat())
+                val pMatrix = Matrix().apply {
+                    postScale(pScale, pScale)
+                    postTranslate(
+                        cxCircle - profileBmp.width * pScale * 0.5f,
+                        rowCenterY - profileBmp.height * pScale * 0.5f
+                    )
+                }
+                canvas.drawBitmap(profileBmp, pMatrix, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                canvas.restore()
+                profileBmp.recycle()
+            } else {
+                val iconDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_person_filled, null)
+                if (iconDrawable != null) {
+                    val ix = cxCircle - iconSize / 2f
+                    val iy = rowCenterY - iconSize / 2f
+                    iconDrawable.setBounds(ix.toInt(), iy.toInt(), (ix + iconSize).toInt(), (iy + iconSize).toInt())
+                    val tinted = iconDrawable.mutate()
+                    DrawableCompat.setTint(tinted, onSurfaceColor)
+                    tinted.draw(canvas)
+                }
+            }
+            if (profileName.isNotBlank()) {
+                val pillTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = onSurfaceColor
+                    textSize = pillTextSize
+                    typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100")
+                        ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                }
+                val maxTextW = (maxPillWidth - pillHorizontalPadding * 2).coerceAtLeast(10f)
+                val ellipsized = TextUtils.ellipsize(profileName, pillTextPaint, maxTextW, TextUtils.TruncateAt.END).toString()
+                val textW = pillTextPaint.measureText(ellipsized)
+                val pillLeft = paddingX + circleSize + circleToPillGap
+                val pillW = pillHorizontalPadding * 2 + textW
+                val pillTop = rowCenterY - pillH / 2f
+                canvas.drawRoundRect(RectF(pillLeft, pillTop, pillLeft + pillW, pillTop + pillH), pillRadius, pillRadius, surfaceBgPaint)
+                val textY = rowCenterY - ((pillTextPaint.descent() + pillTextPaint.ascent()) / 2f)
+                pillTextPaint.textAlign = Paint.Align.LEFT
+                canvas.drawText(ellipsized, pillLeft + pillHorizontalPadding, textY, pillTextPaint)
+            }
+            nextPillTop += circleSize + rowGap
+        }
+
+        drawCircleIconRow(nextPillTop, dateString, R.drawable.ic_calendar_month)
+        nextPillTop += circleSize + rowGap
+
+        if (!photoName.isNullOrBlank()) {
+            val namePillRight = drawCircleIconRow(nextPillTop, photoName, R.drawable.ic_label)
+            if (hasRating) {
+                val starSize = 18f * dp
+                val starLeft = namePillRight + 6f * dp
+                val starTop = nextPillTop + (circleSize - starSize) / 2f
+                val starRes = if (photo.rating >= 4) R.drawable.ic_star_filled else R.drawable.ic_star_half
+                val starDrawable = ResourcesCompat.getDrawable(context.resources, starRes, null)
+                if (starDrawable != null) {
+                    starDrawable.setBounds(
+                        starLeft.toInt(),
+                        starTop.toInt(),
+                        (starLeft + starSize).toInt(),
+                        (starTop + starSize).toInt()
+                    )
+                    val tinted = starDrawable.mutate()
+                    DrawableCompat.setTint(tinted, surfaceColor)
+                    tinted.draw(canvas)
+                }
+            }
+            nextPillTop += circleSize + rowGap
         }
 
         if (!locationText.isNullOrBlank()) {
-            val locTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = onSurfaceColor
-                textSize = pillTextSize
-                typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            }
-            val locPillLeft = centerPillRect.right + gapFromCalendar
-            val maxRightPillWidth = (width - paddingX - locPillLeft).coerceAtLeast(10f)
-            val maxTextWidth = (maxRightPillWidth - pillHorizontalPadding * 2 - pillIconSize - pillItemSpacing).coerceAtLeast(10f)
-            val ellipsizedLoc = TextUtils.ellipsize(locationText, locTextPaint, maxTextWidth, TextUtils.TruncateAt.END).toString()
-            val textWidth = locTextPaint.measureText(ellipsizedLoc)
-            val pillW = pillHorizontalPadding * 2 + pillIconSize + pillItemSpacing + textWidth
-            val pillTop = headerCenterY - (pillH / 2f)
-            canvas.drawRoundRect(RectF(locPillLeft, pillTop, locPillLeft + pillW, pillTop + pillH), pillRadius, pillRadius, pillBgPaint)
-
-            val locDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_location_on_filled, null)
-            val iconX = locPillLeft + pillHorizontalPadding
-            val iconY = headerCenterY - (pillIconSize / 2f)
-            if (locDrawable != null) {
-                locDrawable.setBounds(iconX.toInt(), iconY.toInt(), (iconX + pillIconSize).toInt(), (iconY + pillIconSize).toInt())
-                val tinted = locDrawable.mutate()
-                DrawableCompat.setTint(tinted, onSurfaceColor)
-                tinted.draw(canvas)
-            }
-            val textY = headerCenterY - ((locTextPaint.descent() + locTextPaint.ascent()) / 2f)
-            locTextPaint.textAlign = Paint.Align.LEFT
-            canvas.drawText(ellipsizedLoc, iconX + pillIconSize + pillItemSpacing, textY, locTextPaint)
+            drawCircleIconRow(nextPillTop, locationText, R.drawable.ic_location_on_filled)
         }
 
         if (snippets.isEmpty()) return
@@ -591,7 +628,7 @@ object MP4MediaSaver {
             val stableRandom = Random(trimmed.hashCode().toLong())
             val personality = stableRandom.nextInt(0, 5)
             val rotation = stableRandom.nextFloat() * 16f - 8f
-            val scalingFactor = DistributionMath.getCloudScalingFactor(snippets.size)
+            val scalingFactor = DistributionMath.getCloudScalingFactor(snippets.size) * 0.78f
             val typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
             val baseFontSize = when (personality) {
@@ -639,8 +676,8 @@ object MP4MediaSaver {
             rowHeights.add(currentRowHeight)
         }
 
-        val snippetAreaTop = 1740f * s
-        val snippetAreaBottom = height - 160f * s
+        val snippetAreaTop = (height / 2f) + 624f * s + 48f * s
+        val snippetAreaBottom = height - 96f * s
         val snippetAreaHeight = (snippetAreaBottom - snippetAreaTop).coerceAtLeast(1f)
         val totalHeight = rowHeights.sum() + (rows.size - 1) * spacingY
         val fitScale = (snippetAreaHeight / totalHeight.coerceAtLeast(1f)).coerceAtMost(1f)
