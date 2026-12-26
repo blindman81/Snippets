@@ -20,9 +20,7 @@ import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.data.toPhoto
 import com.android.snippets.model.Photo
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
