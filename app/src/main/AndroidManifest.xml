@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <intent>
@@ -167,9 +169,19 @@
             android:configChanges="uiMode"
             android:theme="@style/Theme.Snippets" />
 
-        <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode_ui" />
+        <activity
+            android:name="com.android.snippets.ui.QrScannerActivity"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false"
+            android:configChanges="uiMode"
+            android:theme="@style/Theme.Snippets" />
+
+        <activity
+            android:name="com.android.snippets.ui.PhotoCaptureActivity"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false"
+            android:configChanges="uiMode"
+            android:theme="@style/Theme.Snippets" />
 
         <activity
             android:name="com.android.snippets.ui.ProfileActivity"
