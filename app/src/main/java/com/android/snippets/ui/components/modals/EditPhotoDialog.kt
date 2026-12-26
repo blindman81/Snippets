@@ -1,3 +1,4 @@
+// Full-screen dialog (Material 3) for editing photo details.
 package com.android.snippets.ui.components
 
 import android.content.Context
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.automirrored.rounded.StarHalf
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.LocationOn
@@ -72,13 +74,14 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.android.snippets.data.preferences.PhotoPrivacyPrefs
+import com.android.snippets.data.repository.GroupStore
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import kotlinx.coroutines.launch
 
@@ -87,7 +90,8 @@ private const val MAX_LOCATION_NAME_LENGTH = 25
 private const val MAX_RATING = 5
 
 /**
- * Full-screen Material 3 dialog for editing a photo's name, location, rating, and snippets.
+ * Full-screen Material 3 dialog for editing a photo's name, location (with per-photo public
+ * location visibility), rating, public/group visibility settings, and snippets.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -96,6 +100,9 @@ fun EditPhotoDialog(
     nameSuggestions: List<String> = emptyList(),
     initialLocationName: String? = null,
     locationSuggestions: List<String> = emptyList(),
+    photoId: String = "",
+    initialIsPublic: Boolean = false,
+    onTogglePublic: (Boolean) -> Unit = {},
     initialRating: Int,
     initialSnippets: List<String> = emptyList(),
     onDismiss: () -> Unit,
@@ -128,6 +135,18 @@ fun EditPhotoDialog(
 
     val locationTextState = rememberTextFieldState(startingLocationName)
     val currentLocationText = locationTextState.text.toString()
+    var showLocationInPublicLiveShots by remember(photoId) {
+        mutableStateOf(PhotoPrivacyPrefs.isLocationShownInPublicLiveShots(context, photoId))
+    }
+    var isLiveShotPublic by remember(photoId, initialIsPublic) {
+        mutableStateOf(initialIsPublic)
+    }
+    val initialHideFromGroups = remember(photoId) {
+        if (photoId.isBlank()) false else !GroupStore.isPhotoShownInGroups(context, photoId)
+    }
+    var hideFromGroups by remember(photoId, initialHideFromGroups) {
+        mutableStateOf(initialHideFromGroups)
+    }
     val filteredLocationSuggestions = remember(
         currentLocationText,
         locationSuggestions
@@ -177,6 +196,13 @@ fun EditPhotoDialog(
         val trimmedName = nameState.text.toString().trim().takeIf { it.isNotBlank() }
         val trimmedLocationName = locationTextState.text.toString().trim()
             .takeIf { it.isNotBlank() }
+        PhotoPrivacyPrefs.setLocationShownInPublicLiveShots(context, photoId, showLocationInPublicLiveShots)
+        if (photoId.isNotBlank() && hideFromGroups != initialHideFromGroups) {
+            GroupStore.togglePhotoShownInGroups(context, photoId)
+        }
+        if (isLiveShotPublic != initialIsPublic) {
+            onTogglePublic(isLiveShotPublic)
+        }
         onSave(trimmedName, trimmedLocationName, selectedRating, currentSnippets)
     }
 
@@ -209,8 +235,7 @@ fun EditPhotoDialog(
                             ) {
                                 Text(
                                     text = "Save",
-                                    fontFamily = LocalAppFontFamily.current,
-                                    fontWeight = FontWeight.Medium
+                                    fontFamily = LocalAppFontFamily.current
                                 )
                             }
                         }
@@ -453,14 +478,55 @@ fun EditPhotoDialog(
                                 }
                             }
                         }
+
+                    val locCheckPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Check)
+                    val locClosePainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Close)
+                    ExpressiveSegmentedListItem(
+                        index = 0,
+                        count = 1,
+                        label = "Show location name in public live shots",
+                        labelMaxLines = 2,
+                        trailingContent = {
+                            androidx.compose.material3.Switch(
+                                checked = showLocationInPublicLiveShots,
+                                onCheckedChange = {
+                                    haptic.performHapticFeedback(
+                                        if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                    )
+                                    showLocationInPublicLiveShots = it
+                                },
+                                colors = androidx.compose.material3.SwitchDefaults.colors(
+                                    checkedIconColor = MaterialTheme.colorScheme.primary
+                                ),
+                                thumbContent = {
+                                    Icon(
+                                        painter = if (showLocationInPublicLiveShots) locCheckPainter else locClosePainter,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        },
+                        onClick = {
+                            val next = !showLocationInPublicLiveShots
+                            haptic.performHapticFeedback(
+                                if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                            )
+                            showLocationInPublicLiveShots = next
+                        }
+                    )
                 }
 
                 // Rate photo
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    SectionHeader(title = "Rate photo", startPadding = 0.dp)
+                    SectionHeader(
+                        title = "Rate photo",
+                        startPadding = 8.dp,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
                     val ratingOptions = listOf(
                         Triple("Half star", Icons.AutoMirrored.Rounded.StarHalf, 3),
                         Triple("Full star", Icons.Rounded.Star, MAX_RATING)
@@ -506,8 +572,7 @@ fun EditPhotoDialog(
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = LocalAppFontFamily.current,
-                                                fontWeight = FontWeight.Medium
+                                                fontFamily = LocalAppFontFamily.current
                                             ),
                                             maxLines = 1,
                                             softWrap = false,
@@ -541,12 +606,98 @@ fun EditPhotoDialog(
                     }
                 }
 
+                // Public
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    SectionHeader(
+                        title = "Public",
+                        startPadding = 8.dp,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    val checkPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Check)
+                    val closePainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Close)
+                    ExpressiveSegmentedListItem(
+                        index = 0,
+                        count = 2,
+                        label = "Make live shot public",
+                        labelMaxLines = 2,
+                        trailingContent = {
+                            androidx.compose.material3.Switch(
+                                checked = isLiveShotPublic,
+                                onCheckedChange = {
+                                    haptic.performHapticFeedback(
+                                        if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                    )
+                                    isLiveShotPublic = it
+                                },
+                                colors = androidx.compose.material3.SwitchDefaults.colors(
+                                    checkedIconColor = MaterialTheme.colorScheme.primary
+                                ),
+                                thumbContent = {
+                                    Icon(
+                                        painter = if (isLiveShotPublic) checkPainter else closePainter,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        },
+                        onClick = {
+                            val next = !isLiveShotPublic
+                            haptic.performHapticFeedback(
+                                if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                            )
+                            isLiveShotPublic = next
+                        }
+                    )
+                    ExpressiveSegmentedListItem(
+                        index = 1,
+                        count = 2,
+                        label = "Hide from groups",
+                        labelMaxLines = 2,
+                        trailingContent = {
+                            androidx.compose.material3.Switch(
+                                checked = hideFromGroups,
+                                onCheckedChange = {
+                                    haptic.performHapticFeedback(
+                                        if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                    )
+                                    hideFromGroups = it
+                                },
+                                colors = androidx.compose.material3.SwitchDefaults.colors(
+                                    checkedIconColor = MaterialTheme.colorScheme.primary
+                                ),
+                                thumbContent = {
+                                    Icon(
+                                        painter = if (hideFromGroups) checkPainter else closePainter,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        },
+                        onClick = {
+                            val next = !hideFromGroups
+                            haptic.performHapticFeedback(
+                                if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                            )
+                            hideFromGroups = next
+                        }
+                    )
+                }
+
                 // Snippets
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    SectionHeader(title = "Snippets", startPadding = 0.dp)
+                    SectionHeader(
+                        title = "Snippets",
+                        startPadding = 8.dp,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
                     if (currentSnippets.isEmpty()) {
                         NoSnippetsYetText(
                             style = MaterialTheme.typography.bodyMedium,
@@ -569,8 +720,7 @@ fun EditPhotoDialog(
                                         Text(
                                             text = snippet,
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = LocalAppFontFamily.current,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontFamily = LocalAppFontFamily.current
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -606,7 +756,6 @@ fun EditPhotoDialog(
                     Text(
                         text = "Discard unsaved changes?",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Medium,
                             fontFamily = LocalAppFontFamily.current,
                             color = MaterialTheme.colorScheme.onSurface
                         ),
@@ -629,7 +778,7 @@ fun EditPhotoDialog(
                             onDismiss()
                         }
                     ) {
-                        Text("Discard", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
+                        Text("Discard", fontFamily = LocalAppFontFamily.current)
                     }
                 },
                 dismissButton = {
@@ -639,7 +788,7 @@ fun EditPhotoDialog(
                             showDiscardDialog = false
                         }
                     ) {
-                        Text("Keep editing", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
+                        Text("Keep editing", fontFamily = LocalAppFontFamily.current)
                     }
                 }
             )
