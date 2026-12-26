@@ -1,4 +1,4 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
 
 import android.content.Intent
 import android.net.Uri
@@ -9,9 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.ContactMail
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -88,7 +85,7 @@ fun AboutScreen() {
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    painter = painterResource(id = R.drawable.ic_chevron_right),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
@@ -108,7 +105,7 @@ fun AboutScreen() {
                 trailingContent = {
                     M3IconButton(
                         onClick = onContactMailClick,
-                        icon = Icons.Rounded.ContactMail,
+                        icon = R.drawable.ic_contact_mail,
                         contentDescription = "Contact Mail"
                     )
                 },
