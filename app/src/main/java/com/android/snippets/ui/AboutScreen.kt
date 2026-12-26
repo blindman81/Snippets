@@ -19,7 +19,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -146,6 +145,9 @@ fun AboutScreen() {
             LicenseData("AndroidX ExifInterface", "Apache License 2.0", "2016–2026"),
             LicenseData("AndroidX Core SplashScreen", "Apache License 2.0", "2021–2026"),
             LicenseData("AndroidX Profile Installer", "Apache License 2.0", "2021–2026"),
+            LicenseData("Firebase (Auth, Firestore)", "Apache License 2.0", "2016–2026"),
+            LicenseData("Google Play Services Code Scanner", "Apache License 2.0", "2022–2026"),
+            LicenseData("ZXing Core", "Apache License 2.0", "2007–2026"),
             LicenseData("Google Sans Flex", "SIL Open Font License 1.1", "2025"),
             LicenseData("Roboto Flex", "SIL Open Font License 1.1", "2022–2026"),
             LicenseData("GitHub Octicons (mark-github)", "MIT License", "2020–2026")
@@ -168,8 +170,7 @@ fun AboutScreen() {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         backDispatcher?.onBackPressed() ?: (context as? androidx.activity.ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (context as? androidx.activity.ComponentActivity)?.finish()
                     },
-                    scrollBehavior = scrollBehavior,
-                    scrollableState = scrollState
+                    scrollBehavior = scrollBehavior
                 )
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -281,16 +282,14 @@ private fun LicenseAgreementBottomSheet(
             Text(
                 text = license.name,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFlexRound,
-                    fontWeight = FontWeight.Medium
+                    fontFamily = GoogleSansFlexRound
                 ),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = "${license.license} • ${license.year}",
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.Normal
+                    fontFamily = LocalAppFontFamily.current
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
