@@ -21,7 +21,7 @@ android {
         applicationId = "com.ln.android.snippets"
         minSdk = 24
         targetSdk = 37
-        versionCode = 47
+        versionCode = 45
         versionName = "8.0.8"
     }
 
