@@ -29,7 +29,7 @@ data class PhotoEntity(
     val collections: List<String> = emptyList(),
     val widthPx: Int = 0,
     val heightPx: Int = 0,
-    val isPublic: Boolean = false,
+    val isPublic: Boolean = true,
     val locationName: String? = null,
     val rating: Int = 0,
     val name: String? = null,
