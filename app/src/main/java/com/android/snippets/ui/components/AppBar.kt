@@ -1,6 +1,5 @@
 package com.android.snippets.ui.components
 
-import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -42,7 +41,6 @@ fun SmallFlexibleAppBar(
     navigationIcon: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack,
     navigationContentDescription: String = "Back",
     scrollBehavior: TopAppBarScrollBehavior? = null,
-    scrollableState: ScrollableState? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     scrolledContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     titleHorizontalAlignment: Alignment.Horizontal = Alignment.Start,
@@ -64,7 +62,6 @@ fun SmallFlexibleAppBar(
         Text(
             text = title,
             fontFamily = LocalAppFontFamily.current,
-            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

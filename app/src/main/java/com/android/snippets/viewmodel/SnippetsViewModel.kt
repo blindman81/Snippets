@@ -40,6 +40,7 @@ import coil3.size.Size
 import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.data.repository.PhotoRepository
 import com.android.snippets.data.repository.CollectionRepository
+import com.android.snippets.data.repository.RemoteShotsRepository
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -54,7 +55,8 @@ class SnippetsViewModel @Inject constructor(
     application: Application,
     val photoRepository: PhotoRepository,
     val collectionRepository: CollectionRepository,
-    val userPreferencesRepository: UserPreferencesRepository
+    val userPreferencesRepository: UserPreferencesRepository,
+    private val remoteShotsRepository: RemoteShotsRepository
 ) : AndroidViewModel(application) {
 
     sealed interface PendingExportRequest {
@@ -152,6 +154,7 @@ class SnippetsViewModel @Inject constructor(
                         }
                         photoRepository.updatePhoto(merged)
                         lastPersistedPhotosById = lastPersistedPhotosById + (merged.id to merged)
+                        syncRemoteShot(previous = dbPhoto, updated = merged)
                         if (merged != target) {
                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                                 val latestList = _uiState.value.photos.map { if (it.id == merged.id) merged else it }
@@ -1405,6 +1408,42 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
+    private fun Photo.isLiveShotEligible(): Boolean =
+        isPublic && !name.isNullOrBlank() && snippets.isNotEmpty()
+
+    private fun syncRemoteShot(previous: Photo?, updated: Photo) {
+        val wasLive = previous?.isLiveShotEligible() == true
+        val isLive = updated.isLiveShotEligible()
+        if (!wasLive && !isLive) return
+        if (wasLive && isLive &&
+            previous?.uriString == updated.uriString &&
+            previous.name == updated.name &&
+            previous.snippets == updated.snippets &&
+            previous.collections == updated.collections &&
+            previous.date == updated.date &&
+            previous.widthPx == updated.widthPx &&
+            previous.heightPx == updated.heightPx &&
+            previous.locationName == updated.locationName &&
+            previous.rating == updated.rating
+        ) {
+            return
+        }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (isLive) {
+                remoteShotsRepository.publishShot(updated)
+            } else {
+                remoteShotsRepository.unpublishShot(updated.id)
+            }
+        }
+    }
+
+    private fun deleteRemoteShot(photo: Photo) {
+        if (!photo.isLiveShotEligible()) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            remoteShotsRepository.unpublishShot(photo.id)
+        }
+    }
+
     private var lastSavePhotosJob: kotlinx.coroutines.Job? = null
 
     private fun savePhotos(): kotlinx.coroutines.Job {
@@ -1420,6 +1459,7 @@ class SnippetsViewModel @Inject constructor(
                         val deletedEntities = previousById.values.filter { it.id !in currentIds }
                         if (deletedEntities.isNotEmpty()) {
                             photoRepository.deletePhotos(deletedEntities)
+                            deletedEntities.forEach { deleteRemoteShot(it) }
                         }
 
                         val changedPhotos = snapshot.filter { previousById[it.id] != it }
@@ -1433,6 +1473,9 @@ class SnippetsViewModel @Inject constructor(
                         }
                         if (mergedChanged.isNotEmpty()) {
                             photoRepository.insertPhotos(mergedChanged)
+                            mergedChanged.forEach { updated ->
+                                syncRemoteShot(previous = previousById[updated.id], updated = updated)
+                            }
                         }
 
                         val mergedById = mergedChanged.associateBy { it.id }
@@ -1820,14 +1863,23 @@ class SnippetsViewModel @Inject constructor(
         val coercedRating = rating.coerceIn(0, 5)
 
         updateSinglePhoto(photoId) {
+            val nextSnippets = snippets ?: it.snippets
+            val becameWithSnippet = it.snippets.isEmpty() && nextSnippets.isNotEmpty()
             it.copy(
                 name = trimmedName,
                 locationName = trimmedLocationName,
                 rating = coercedRating,
-                snippets = snippets ?: it.snippets
+                snippets = nextSnippets,
+                isPublic = if (becameWithSnippet) true else it.isPublic
             )
         }
         setPhotosInternal(photos, recomputeDerived = true)
+    }
+
+    fun togglePhotoPublic(photoId: String) {
+        updateSinglePhoto(photoId) {
+            it.copy(isPublic = !it.isPublic)
+        }
     }
 
     fun replacePhotoImage(photoId: String, newUri: Uri) {
