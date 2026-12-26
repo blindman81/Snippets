@@ -1,7 +1,5 @@
 package com.android.snippets.logic
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import com.android.snippets.model.Photo
 import com.ln.android.snippets.R
 
@@ -289,16 +287,16 @@ object BoxManager {
         }
 
         return when (iconName) {
-            "Landscape" -> Icons.Rounded.Landscape
-            "Nature" -> Icons.Rounded.Nature
-            "Person" -> Icons.Rounded.Person
-            "Group" -> Icons.Rounded.Groups
-            "LocalDrink" -> Icons.Rounded.LocalDrink
-            "Cookie" -> Icons.Rounded.Cookie
-            "Pets" -> Icons.Rounded.Pets
-            "Travel" -> Icons.Rounded.Flight
-            "Waves" -> Icons.Rounded.Waves
-            "Apartment" -> Icons.Rounded.Apartment
+            "Landscape" -> R.drawable.ic_landscape
+            "Nature" -> R.drawable.ic_nature
+            "Person" -> R.drawable.ic_person_filled
+            "Group" -> R.drawable.ic_groups
+            "LocalDrink" -> R.drawable.ic_local_drink
+            "Cookie" -> R.drawable.ic_cookie
+            "Pets" -> R.drawable.ic_pets
+            "Travel" -> R.drawable.ic_flight
+            "Waves" -> R.drawable.ic_waves
+            "Apartment" -> R.drawable.ic_apartment
             else -> if (iconName.isBlank()) {
                 R.drawable.ic_box
             } else if (iconName.none { it in 'a'..'z' || it in 'A'..'Z' }) {
