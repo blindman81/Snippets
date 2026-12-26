@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
@@ -109,11 +108,6 @@ fun SearchTopBar(
                         Text(
                             text = tab.label,
                             fontFamily = LocalAppFontFamily.current,
-                            fontWeight = if (selectedSearchTab == index) {
-                                FontWeight.Medium
-                            } else {
-                                FontWeight.Normal
-                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
