@@ -1,4 +1,7 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.core.animateFloatAsState
@@ -6,9 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -67,7 +67,7 @@ fun PhotoSplitButton(
                     contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(size)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        painter = painterResource(id = R.drawable.ic_add_symbol),
                         contentDescription = null,
                         modifier = Modifier.size(SplitButtonDefaults.leadingButtonIconSizeFor(size))
                     )
@@ -111,7 +111,7 @@ fun PhotoSplitButton(
                             label = "Trailing Icon Rotation"
                         )
                         Icon(
-                            imageVector = Icons.Filled.KeyboardArrowDown,
+                            painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
                             contentDescription = null,
                             modifier = Modifier
                                 .size(SplitButtonDefaults.trailingButtonIconSizeFor(size))
