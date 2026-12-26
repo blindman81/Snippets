@@ -1,11 +1,7 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuOpen
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -195,11 +191,13 @@ fun SnippetsNavigationRail(
                 }
             ) {
                 Icon(
-                    imageVector = if (isExpanded) {
-                        Icons.AutoMirrored.Rounded.MenuOpen
-                    } else {
-                        Icons.Rounded.Menu
-                    },
+                    painter = painterResource(
+                        id = if (isExpanded) {
+                            R.drawable.ic_menu_open
+                        } else {
+                            R.drawable.ic_menu
+                        }
+                    ),
                     contentDescription = if (isExpanded) "Collapse navigation rail" else "Expand navigation rail"
                 )
             }
@@ -279,7 +277,7 @@ private fun NavigationTabIcon(
             )
         } else {
             Icon(
-                imageVector = Icons.Rounded.Search,
+                painter = painterResource(id = R.drawable.ic_search),
                 contentDescription = tab.label
             )
         }
