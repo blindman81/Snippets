@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -81,7 +80,7 @@ fun HomeModalsHost(
                         onConfirmDeleteBox(box)
                     }
                 ) {
-                    Text("Delete", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
+                    Text("Delete", fontFamily = LocalAppFontFamily.current)
                 }
             },
             dismissButton = {
@@ -91,14 +90,13 @@ fun HomeModalsHost(
                         onDismissDeleteBox()
                     }
                 ) {
-                    Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
+                    Text("Cancel", fontFamily = LocalAppFontFamily.current)
                 }
             },
             title = {
                 Text(
                     text = "Delete $boxDisplayName?",
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Medium,
                         fontFamily = LocalAppFontFamily.current,
                         letterSpacing = (-0.5).sp,
                         color = MaterialTheme.colorScheme.onSurface
