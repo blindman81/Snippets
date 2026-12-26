@@ -172,7 +172,7 @@ fun ShotScreen(
                         if (lastTime != 0L) {
                             val deltaSec = ((frameTime - lastTime) / 1_000_000_000f).coerceAtMost(0.05f)
                             currentShotProgressState.floatValue =
-                                (currentShotProgressState.floatValue + deltaSec / 15f).coerceAtMost(1f)
+                                (currentShotProgressState.floatValue + deltaSec / 10f).coerceAtMost(1f)
                         }
                     }
                     lastTime = frameTime
