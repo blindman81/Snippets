@@ -16,11 +16,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.Surface
@@ -76,14 +80,15 @@ fun PhotoCard(
     expandLocationIcon: Boolean = false,
     expandLabelIcon: Boolean = false,
     expandCalendarIcon: Boolean = false,
-    alwaysShowCardBadges: Boolean = true,
     showAddSnippetButton: Boolean = false,
+    showSplitButton: Boolean = true,
     isExpanded: Boolean = false,
     onAddSnippet: () -> Unit = {},
     onDownload: () -> Unit = {},
     onShare: () -> Unit = {},
     onEditPhoto: () -> Unit = {},
     onChangePhoto: () -> Unit = {},
+    likeCount: Int = 0,
     onDeletePhoto: () -> Unit = {},
     horizontalPadding: Dp = 16.dp
 ) {
@@ -132,12 +137,13 @@ fun PhotoCard(
                 expandLocationIcon = expandLocationIcon,
                 expandLabelIcon = expandLabelIcon,
                 expandCalendarIcon = expandCalendarIcon,
-                alwaysShowCardBadges = alwaysShowCardBadges,
+                showSplitButton = showSplitButton,
                 onAddSnippet = onAddSnippet,
                 onDownload = onDownload,
                 onShare = onShare,
                 onEditPhoto = onEditPhoto,
                 onChangePhoto = onChangePhoto,
+                likeCount = likeCount,
                 onDeletePhoto = onDeletePhoto
             )
         }
@@ -167,12 +173,13 @@ private fun PhotoMediaContent(
     expandLocationIcon: Boolean,
     expandLabelIcon: Boolean,
     expandCalendarIcon: Boolean,
-    alwaysShowCardBadges: Boolean,
+    showSplitButton: Boolean,
     onAddSnippet: () -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
     onEditPhoto: () -> Unit,
     onChangePhoto: () -> Unit,
+    likeCount: Int,
     onDeletePhoto: () -> Unit
 ) {
     val selectionBlurRadius by animateDpAsState(
@@ -289,7 +296,6 @@ private fun PhotoMediaContent(
                 expandLocationIcon = expandLocationIcon,
                 expandLabelIcon = expandLabelIcon,
                 expandCalendarIcon = expandCalendarIcon,
-                alwaysShowCardBadges = alwaysShowCardBadges,
                 alphaProvider = { circleBadgesAlphaState.value }
             )
         }
@@ -319,15 +325,50 @@ private fun PhotoMediaContent(
             ) {
                 PhotoCardPill(text = formattedTime)
 
-                PhotoSplitButton(
-                    photo = photo,
-                    onAdd = onAddSnippet,
-                    onDownload = onDownload,
-                    onShare = onShare,
-                    onEditPhoto = onEditPhoto,
-                    onChangePhoto = onChangePhoto,
-                    onDelete = onDeletePhoto
-                )
+                if (showSplitButton) {
+                    PhotoSplitButton(
+                        photo = photo,
+                        onAdd = onAddSnippet,
+                        onDownload = onDownload,
+                        onShare = onShare,
+                        onEditPhoto = onEditPhoto,
+                        onChangePhoto = onChangePhoto,
+                        onDelete = onDeletePhoto
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = isExpanded && !isSelected,
+            enter = Motion.scaleFadeEnter(initialScale = 0.85f),
+            exit = Motion.fastScaleFadeExit(targetScale = 0.82f),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(100),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.height(SplitButtonDefaults.SmallContainerHeight)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Favorite,
+                        contentDescription = "Favorites",
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = likeCount.toString(),
+                        style = ButtonDefaults.textStyleFor(SplitButtonDefaults.SmallContainerHeight),
+                        maxLines = 1
+                    )
+                }
             }
         }
 
