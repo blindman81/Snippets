@@ -84,7 +84,6 @@ fun SearchResultsList(
                 expandLocationIcon = settingsViewModel.expandLocationIcon,
                 expandLabelIcon = settingsViewModel.expandLabelIcon,
                 expandCalendarIcon = settingsViewModel.expandCalendarIcon,
-                alwaysShowCardBadges = settingsViewModel.alwaysShowCardBadges,
                 showAddSnippetButton = false,
                 isExpanded = false,
                 onClick = {
