@@ -53,6 +53,7 @@ fun ExpressiveSegmentedListItem(
     label: String,
     icon: Any? = null, // ImageVector, Int (@DrawableRes), String/Number, or null for text-only item
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     subtext: String? = null,
     trailingContent: (@Composable () -> Unit)? = null,
@@ -67,7 +68,7 @@ fun ExpressiveSegmentedListItem(
     onIconClick: (() -> Unit)? = null,
     labelMaxLines: Int = 1,
     subtextMaxLines: Int = 2,
-    labelFontWeight: FontWeight = FontWeight.Medium,
+    labelFontWeight: FontWeight? = null,
     subtextFontWeight: FontWeight? = null,
     labelContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true
@@ -163,7 +164,6 @@ fun ExpressiveSegmentedListItem(
                         is String -> Text(
                             text = icon,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
                                 fontFamily = LocalAppFontFamily.current,
                                 fontSize = if (icon.length > 3) 12.sp else 15.sp
                             ),
@@ -174,7 +174,6 @@ fun ExpressiveSegmentedListItem(
                         is Number -> Text(
                             text = icon.toString(),
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
                                 fontFamily = LocalAppFontFamily.current,
                                 fontSize = if (icon.toString().length > 3) 12.sp else 15.sp
                             ),
@@ -193,10 +192,11 @@ fun ExpressiveSegmentedListItem(
             if (labelContent != null) {
                 labelContent()
             } else {
+                val baseLabelStyle = MaterialTheme.typography.titleMedium
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = labelFontWeight,
+                    style = baseLabelStyle.copy(
+                        fontWeight = labelFontWeight ?: baseLabelStyle.fontWeight,
                         fontFamily = LocalAppFontFamily.current
                     ),
                     maxLines = labelMaxLines,
@@ -241,6 +241,7 @@ fun ExpressiveSegmentedListItem(
     SegmentedListItem(
         selected = selected,
         onClick = onItemClick,
+        onLongClick = onLongClick,
         enabled = enabled,
         shapes = itemShapes,
         interactionSource = interactionSource,
@@ -276,8 +277,7 @@ fun SectionHeader(
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmall.copy(
-            fontFamily = LocalAppFontFamily.current,
-            fontWeight = FontWeight.Medium
+            fontFamily = LocalAppFontFamily.current
         ),
         color = color,
         modifier = modifier
