@@ -1,4 +1,7 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import android.content.ClipData
 import android.content.Intent
@@ -38,14 +41,11 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.QrCodeScanner
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -82,11 +82,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.snippets.data.repository.GroupItem
 import com.android.snippets.data.repository.GroupStore
 import com.android.snippets.logic.PhotoSearchHelper
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ActionTooltipBox
-import com.android.snippets.ui.components.M3IconButton
 import com.android.snippets.ui.components.Scrollbar
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.components.modals.SaveShareFormatDialog
@@ -107,7 +107,10 @@ import kotlin.coroutines.cancellation.CancellationException
 fun GroupScreen(
     groupId: String,
     snippetsViewModel: SnippetsViewModel,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
+    previewName: String? = null,
+    previewRegion: String? = null,
+    previewIsPublic: Boolean = false
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -136,15 +139,25 @@ fun GroupScreen(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, context, activeGroupId) {
+    DisposableEffect(lifecycleOwner, context, activeGroupId, previewName, previewRegion, previewIsPublic) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                GroupStore.markGroupOpened(context, activeGroupId)
                 val reloaded = GroupStore.getGroupById(context, activeGroupId)
-                if (reloaded == null) {
-                    (context as? ComponentActivity)?.finish()
-                } else {
+                if (reloaded != null) {
+                    GroupStore.markGroupOpened(context, activeGroupId)
                     group = reloaded
+                } else if (!previewName.isNullOrBlank()) {
+                    GroupStore.recordViewedGroup(
+                        context,
+                        GroupItem(
+                            id = activeGroupId,
+                            name = previewName,
+                            isPublic = previewIsPublic,
+                            regionId = previewRegion.orEmpty()
+                        )
+                    )
+                } else {
+                    (context as? ComponentActivity)?.finish()
                 }
             }
         }
@@ -152,7 +165,8 @@ fun GroupScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val title = group?.name ?: "Group"
+    val isJoined = group != null
+    val title = group?.name ?: previewName ?: "Group"
     val selectedBox = group?.selectedBox
 
     val groupPhotos = remember(uiState.photos, selectedBox, uiState.boxIcons) {
@@ -202,41 +216,122 @@ fun GroupScreen(
                     },
                     scrollBehavior = scrollBehavior,
                     actions = {
-                        val leadingShapes = IconButtonShapes(
-                            shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-                            pressedShape = RoundedCornerShape(10.dp)
-                        )
-                        val trailingShapes = IconButtonShapes(
-                            shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp),
-                            pressedShape = RoundedCornerShape(10.dp)
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ButtonGroup(
+                            overflowIndicator = { menuState ->
+                                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+                            },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            M3IconButton(
-                                onClick = { showQrOverlay = true },
-                                icon = Icons.Rounded.QrCodeScanner,
-                                contentDescription = "Group QR code",
-                                containerSize = uniformSmallSize,
-                                shapes = leadingShapes,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-
-                            M3IconButton(
-                                onClick = {
-                                    val intent = Intent(context, AboutGroupActivity::class.java).apply {
-                                        putExtra(GroupActivity.EXTRA_GROUP_ID, activeGroupId)
+                            if (!isJoined) {
+                                customItem(
+                                    buttonGroupContent = {
+                                        val interactionSource = remember { MutableInteractionSource() }
+                                        FilledIconButton(
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                                val targetGroup = GroupItem(
+                                                    id = activeGroupId,
+                                                    name = title,
+                                                    isPublic = previewIsPublic,
+                                                    regionId = previewRegion.orEmpty()
+                                                )
+                                                val updated = GroupStore.joinPublicGroup(context, targetGroup)
+                                                group = updated.find { it.id == activeGroupId }
+                                                Toast.makeText(context, "Joined $title", Toast.LENGTH_SHORT).show()
+                                            },
+                                            shapes = IconButtonDefaults.shapes(),
+                                            interactionSource = interactionSource,
+                                            modifier = Modifier.animateWidth(interactionSource)
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_group_add),
+                                                contentDescription = "Join group"
+                                            )
+                                        }
+                                    },
+                                    menuContent = { state ->
+                                        DropdownMenuItem(
+                                            text = { Text("Join group") },
+                                            leadingIcon = { Icon(painter = painterResource(id = R.drawable.ic_group_add), contentDescription = null) },
+                                            onClick = {
+                                                state.dismiss()
+                                                val targetGroup = GroupItem(
+                                                    id = activeGroupId,
+                                                    name = title,
+                                                    isPublic = previewIsPublic,
+                                                    regionId = previewRegion.orEmpty()
+                                                )
+                                                val updated = GroupStore.joinPublicGroup(context, targetGroup)
+                                                group = updated.find { it.id == activeGroupId }
+                                                Toast.makeText(context, "Joined $title", Toast.LENGTH_SHORT).show()
+                                            }
+                                        )
                                     }
-                                    context.startActivity(intent)
+                                )
+                            }
+                            customItem(
+                                buttonGroupContent = {
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    FilledIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                            showQrOverlay = true
+                                        },
+                                        shapes = IconButtonDefaults.shapes(),
+                                        interactionSource = interactionSource,
+                                        modifier = Modifier.animateWidth(interactionSource)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_qr_code_scanner),
+                                            contentDescription = "Group QR code"
+                                        )
+                                    }
                                 },
-                                icon = Icons.Rounded.Info,
-                                contentDescription = "About group",
-                                containerSize = uniformSmallSize,
-                                shapes = trailingShapes,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
+                                menuContent = { state ->
+                                    DropdownMenuItem(
+                                        text = { Text("Group QR code") },
+                                        leadingIcon = { Icon(painter = painterResource(id = R.drawable.ic_qr_code_scanner), contentDescription = null) },
+                                        onClick = {
+                                            state.dismiss()
+                                            showQrOverlay = true
+                                        }
+                                    )
+                                }
+                            )
+                            customItem(
+                                buttonGroupContent = {
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    FilledIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                            val intent = Intent(context, AboutGroupActivity::class.java).apply {
+                                                putExtra(GroupActivity.EXTRA_GROUP_ID, activeGroupId)
+                                            }
+                                            context.startActivity(intent)
+                                        },
+                                        shapes = IconButtonDefaults.shapes(),
+                                        interactionSource = interactionSource,
+                                        modifier = Modifier.animateWidth(interactionSource)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_info),
+                                            contentDescription = "About group"
+                                        )
+                                    }
+                                },
+                                menuContent = { state ->
+                                    DropdownMenuItem(
+                                        text = { Text("About group") },
+                                        leadingIcon = { Icon(painter = painterResource(id = R.drawable.ic_info), contentDescription = null) },
+                                        onClick = {
+                                            state.dismiss()
+                                            val intent = Intent(context, AboutGroupActivity::class.java).apply {
+                                                putExtra(GroupActivity.EXTRA_GROUP_ID, activeGroupId)
+                                            }
+                                            context.startActivity(intent)
+                                        }
+                                    )
+                                }
                             )
                         }
                     }
@@ -252,7 +347,7 @@ fun GroupScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     PremiumEmptyState(
-                        icon = Icons.Rounded.Group
+                        icon = R.drawable.ic_group
                     )
                 }
             } else {
@@ -352,7 +447,7 @@ fun GroupScreen(
                             }
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                painter = painterResource(id = R.drawable.ic_close),
                                 contentDescription = "Close"
                             )
                         }
@@ -367,7 +462,7 @@ fun GroupScreen(
                             shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Share,
+                                painter = painterResource(id = R.drawable.ic_share),
                                 contentDescription = "Share"
                             )
                         }
@@ -376,7 +471,7 @@ fun GroupScreen(
             }
         }
 
-        // Scrim overlay with 9-sided cookie containing QR code
+        // Scrim overlay showing QR code directly with no container
         AnimatedVisibility(
             visible = showQrOverlay,
             enter = Motion.fadeEnter(),
@@ -386,7 +481,7 @@ fun GroupScreen(
             val qrContent = remember(activeGroupId, title) {
                 "snippets://group/$activeGroupId?name=${Uri.encode(title)}"
             }
-            val qrForeground = MaterialTheme.colorScheme.onSurface.toArgb()
+            val qrForeground = Color.White.toArgb()
             val qrBitmap = remember(qrContent, qrForeground) {
                 generateQrBitmap(
                     content = qrContent,
@@ -414,25 +509,12 @@ fun GroupScreen(
                         onClick = {}
                     )
                 ) {
-                    Surface(
-                        modifier = Modifier.size(260.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            qrBitmap?.let { bitmap ->
-                                Image(
-                                    bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "QR code for $title",
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
+                    qrBitmap?.let { bitmap ->
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "QR code for $title",
+                            modifier = Modifier.size(240.dp)
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
