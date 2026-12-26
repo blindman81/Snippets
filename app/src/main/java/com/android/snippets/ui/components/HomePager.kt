@@ -174,7 +174,6 @@ fun HomePager(
                             expandLocationIcon = settingsViewModel.expandLocationIcon,
                             expandLabelIcon = settingsViewModel.expandLabelIcon,
                             expandCalendarIcon = settingsViewModel.expandCalendarIcon,
-                            alwaysShowCardBadges = settingsViewModel.alwaysShowCardBadges,
                             showAddSnippetButton = showAddSnippetSetting && photo.id in recentPhotoIdsForAddSnippet,
                             isExpanded = uiState.activePhotoId == photo.id &&
                                 (uiState.activePhotoTab == null || uiState.activePhotoTab == tabForPage),
