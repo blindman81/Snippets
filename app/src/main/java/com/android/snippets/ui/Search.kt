@@ -1,4 +1,7 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
+
+import com.ln.android.snippets.R
+import androidx.compose.ui.res.painterResource
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
@@ -16,11 +19,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -146,14 +144,14 @@ fun SearchScreen(
                 }
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Close,
+                    painter = painterResource(id = R.drawable.ic_close),
                     contentDescription = "Clear"
                 )
             }
         } else {
             IconButton(onClick = onVoiceSearchClick) {
                 Icon(
-                    imageVector = Icons.Rounded.Mic,
+                    painter = painterResource(id = R.drawable.ic_mic),
                     contentDescription = "Voice search"
                 )
             }
@@ -197,13 +195,13 @@ fun SearchScreen(
                             }
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                painter = painterResource(id = R.drawable.ic_arrow_back),
                                 contentDescription = "Back"
                             )
                         }
                     } else {
                         Icon(
-                            imageVector = Icons.Rounded.Search,
+                            painter = painterResource(id = R.drawable.ic_search),
                             contentDescription = "Search"
                         )
                     }
