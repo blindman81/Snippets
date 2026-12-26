@@ -31,7 +31,6 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarScrollBehavior
@@ -457,35 +456,7 @@ fun HomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        floatingActionButton = {
-            if (!uiState.isSelectionMode && uiState.activePhotoId == null) {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val capturePhotoLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.StartActivityForResult()
-                ) { result ->
-                    if (result.resultCode == Activity.RESULT_OK) {
-                        val uriStr = result.data?.getStringExtra(PhotoCaptureActivity.EXTRA_CAPTURED_URI)
-                        if (!uriStr.isNullOrBlank()) {
-                            val uri = Uri.parse(uriStr)
-                            if (currentTab != "Box" && currentTab != "Home") {
-                                viewModel.addPhotosToBox(listOf(uri), currentTab)
-                            } else {
-                                viewModel.addPhotos(listOf(uri))
-                            }
-                        }
-                    }
-                }
-
-                com.android.snippets.ui.components.SnippetsFABMenu(
-                    onAddPhotos = { onAddPhotosClick(currentTab) },
-                    onCapturePhoto = {
-                        capturePhotoLauncher.launch(Intent(context, PhotoCaptureActivity::class.java))
-                    },
-                    modifier = Modifier.padding(bottom = fabBottomPadding)
-                )
-            }
-        }
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { _ ->
         Box(
             modifier = Modifier
@@ -698,6 +669,35 @@ fun HomeScreen(
                         }
                     }
                 )
+
+                if (!uiState.isSelectionMode && uiState.activePhotoId == null) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val capturePhotoLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.StartActivityForResult()
+                    ) { result ->
+                        if (result.resultCode == Activity.RESULT_OK) {
+                            val uriStr = result.data?.getStringExtra(PhotoCaptureActivity.EXTRA_CAPTURED_URI)
+                            if (!uriStr.isNullOrBlank()) {
+                                val uri = Uri.parse(uriStr)
+                                if (currentTab != "Box" && currentTab != "Home") {
+                                    viewModel.addPhotosToBox(listOf(uri), currentTab)
+                                } else {
+                                    viewModel.addPhotos(listOf(uri))
+                                }
+                            }
+                        }
+                    }
+
+                    com.android.snippets.ui.components.SnippetsFABMenu(
+                        onAddPhotos = { onAddPhotosClick(currentTab) },
+                        onCapturePhoto = {
+                            capturePhotoLauncher.launch(Intent(context, PhotoCaptureActivity::class.java))
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(bottom = fabBottomPadding)
+                    )
+                }
             }
         }
     }
