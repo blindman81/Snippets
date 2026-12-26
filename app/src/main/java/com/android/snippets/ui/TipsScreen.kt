@@ -1,4 +1,4 @@
-package com.android.snippets.ui
+﻿package com.android.snippets.ui
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,10 +39,10 @@ fun TipsScreen() {
     val tapShortcutTips = remember {
         listOf(
             R.drawable.ic_home_rounded_filled to "Tap Home navigation bar icon to go to top",
-            Icons.Rounded.Search to "Tap Search navigation bar icon to enter search view",
+            R.drawable.ic_search to "Tap Search navigation bar icon to enter search view",
             R.drawable.ic_cards_stack_filled to "Tap Shots navigation bar icon to open a random live shot",
             R.drawable.ic_more_horiz to "Tap More navigation bar icon to add a box in Home",
-            Icons.Rounded.Groups to "Long press a photo to share it in groups"
+            R.drawable.ic_group to "Long press a photo to share it in groups"
         )
     }
 
