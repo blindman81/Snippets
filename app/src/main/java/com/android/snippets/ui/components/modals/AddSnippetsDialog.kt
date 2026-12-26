@@ -18,7 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,7 +63,7 @@ fun AddSnippetsDialog(
                 },
                 enabled = textState.text.isNotBlank()
             ) {
-                Text("Add", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
+                Text("Add", fontFamily = LocalAppFontFamily.current)
             }
         },
         dismissButton = {
@@ -74,14 +73,13 @@ fun AddSnippetsDialog(
                     onClose()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current, fontWeight = FontWeight.Medium)
+                Text("Cancel", fontFamily = LocalAppFontFamily.current)
             }
         },
         title = {
             Text(
                 text = "Add a Snippet",
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Medium,
                     fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
