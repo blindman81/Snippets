@@ -1,6 +1,7 @@
-package com.android.snippets.ui.components
+﻿package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -13,11 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.automirrored.rounded.StarHalf
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,9 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -76,7 +71,7 @@ fun PhotoCardIcons(
         val photoName = photo.name
         if (!photoName.isNullOrBlank()) {
             ExpandableCardPillIcon(
-                icon = Icons.AutoMirrored.Rounded.Label,
+                icon = R.drawable.ic_label,
                 text = photoName,
                 contentDescription = "Photo name",
                 iconColor = iconColor,
@@ -88,7 +83,7 @@ fun PhotoCardIcons(
         }
 
         ExpandableCardPillIcon(
-            icon = Icons.Rounded.CalendarMonth,
+            icon = R.drawable.ic_calendar_month,
             text = formattedDate,
             contentDescription = "Photo date",
             iconColor = iconColor,
@@ -101,7 +96,7 @@ fun PhotoCardIcons(
 
         if (!locationName.isNullOrBlank()) {
             ExpandableCardPillIcon(
-                icon = ImageVector.vectorResource(R.drawable.ic_location_on_filled),
+                icon = R.drawable.ic_location_on_filled,
                 text = locationName,
                 contentDescription = "Photo location",
                 iconColor = iconColor,
@@ -128,11 +123,13 @@ fun PhotoCardIcons(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (photo.rating >= 4) {
-                            Icons.Rounded.Star
-                        } else {
-                            Icons.AutoMirrored.Rounded.StarHalf
-                        },
+                        painter = painterResource(
+                            id = if (photo.rating >= 4) {
+                                R.drawable.ic_star_filled
+                            } else {
+                                R.drawable.ic_star_half
+                            }
+                        ),
                         contentDescription = "Rating ${photo.rating}",
                         tint = iconColor,
                         modifier = Modifier.size(19.dp)
@@ -145,7 +142,7 @@ fun PhotoCardIcons(
 
 @Composable
 fun ExpandableCardPillIcon(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     text: String,
     contentDescription: String,
     iconColor: Color,
@@ -204,7 +201,7 @@ fun ExpandableCardPillIcon(
 
 @Composable
 private fun ExpandablePillIconBox(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     contentDescription: String,
     iconColor: Color
 ) {
@@ -213,7 +210,7 @@ private fun ExpandablePillIconBox(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(id = icon),
             contentDescription = contentDescription,
             tint = iconColor,
             modifier = Modifier.size(16.dp)
