@@ -116,7 +116,10 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
 
-    // QR Code Scanner & Generator
-    implementation(libs.play.services.code.scanner)
+    // CameraX & QR Code Generator/Decoder
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     implementation(libs.zxing.core)
 }
