@@ -18,14 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.android.snippets.logic.BoxManager
+import com.android.snippets.model.Photo
 import com.android.snippets.ui.components.ShotCarouselsContainer
 import com.android.snippets.ui.components.StatusBarBrush
 import com.android.snippets.ui.components.statusBarBlur
 import com.android.snippets.viewmodel.ShotsViewModel
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun ShotsScreen(
@@ -34,29 +32,39 @@ fun ShotsScreen(
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
-    val monthlyGroups = remember(viewModel.photos) {
-        val cal = Calendar.getInstance()
-        val labelFormat = SimpleDateFormat("MMM, yyyy", Locale.getDefault())
-        viewModel.photos
-            .filter { !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
+    val boxGroups = remember(
+        viewModel.otherUsersLiveShots,
+        viewModel.photos,
+        viewModel.userBoxes,
+        viewModel.boxIcons,
+        viewModel.boxNames
+    ) {
+        val qualifying = (viewModel.otherUsersLiveShots + viewModel.liveShots)
+            .filter { it.isPublic && !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
+            .distinctBy { it.id }
             .sortedByDescending { it.date }
-            .groupBy { photo ->
-                cal.timeInMillis = photo.date
-                val year = cal.get(Calendar.YEAR)
-                val month = cal.get(Calendar.MONTH)
-                (year * 12 + month) to labelFormat.format(Date(photo.date))
-            }
-            .entries
-            .sortedByDescending { it.key.first }
-            .map { it.key.second to it.value }
+
+        val grouped = linkedMapOf<String, MutableList<Photo>>()
+        qualifying.forEach { photo ->
+            val primaryBox = photo.collections.map { it.trim() }.firstOrNull { it.isNotBlank() } ?: "Home"
+            val boxId = BoxManager.getBoxId(
+                box = primaryBox,
+                userBoxes = viewModel.userBoxes,
+                boxIcons = viewModel.boxIcons,
+                boxNames = viewModel.boxNames
+            )
+            grouped.getOrPut(boxId) { mutableListOf() }.add(photo)
+        }
+        grouped.entries.map { (boxId, photos) -> boxId to photos.toList() }
     }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            if (monthlyGroups.isEmpty()) {
+            if (boxGroups.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -72,7 +80,7 @@ fun ShotsScreen(
                 }
             } else {
                 ShotCarouselsContainer(
-                    monthlyGroups = monthlyGroups,
+                    monthlyGroups = boxGroups,
                     contentPadding = PaddingValues(
                         top = statusBarTop + 16.dp,
                         bottom = innerPadding.calculateBottomPadding() + bottomPadding + 16.dp
