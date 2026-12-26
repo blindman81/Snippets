@@ -95,29 +95,7 @@ val GoogleSansNoSnippets = FontFamily(
     )
 )
 
-private fun buildTypography(fontFamily: FontFamily): Typography {
-    val base = Typography(fontFamily = fontFamily)
-    return Typography(
-        fontFamily = fontFamily,
-        displayLarge = base.displayLarge.copy(fontWeight = FontWeight.Normal),
-        displayMedium = base.displayMedium.copy(fontWeight = FontWeight.Normal),
-        displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Normal),
-        headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Normal),
-        headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Normal),
-        headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Normal),
-        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Medium),
-        titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Medium),
-        titleSmall = base.titleSmall.copy(fontWeight = FontWeight.Medium),
-        bodyLarge = base.bodyLarge.copy(fontWeight = FontWeight.Normal),
-        bodyMedium = base.bodyMedium.copy(fontWeight = FontWeight.Normal),
-        bodySmall = base.bodySmall.copy(fontWeight = FontWeight.Normal),
-        labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Bold),
-        labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Bold),
-        labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Bold)
-    )
-}
-
-val Typography = buildTypography(GoogleSans)
+val Typography = Typography(fontFamily = GoogleSans)
 
 val RobotoFlex = FontFamily(
     Font(R.font.roboto_flex, weight = FontWeight.Thin, variationSettings = FontVariation.Settings(FontVariation.weight(100))),
@@ -165,5 +143,5 @@ val RobotoFlexAppBar = FontFamily(
     )
 )
 
-val RobotoFlexTypography = buildTypography(RobotoFlex)
-val SystemTypography = buildTypography(FontFamily.Default)
+val RobotoFlexTypography = Typography(fontFamily = RobotoFlex)
+val SystemTypography = Typography(fontFamily = FontFamily.Default)
