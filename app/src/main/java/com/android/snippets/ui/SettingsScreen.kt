@@ -33,7 +33,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.snippets.model.FontPreference
@@ -87,7 +86,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
     val onExpandCalendarToggle = remember(viewModel) { viewModel::updateExpandCalendarIcon }
     val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
-    val onAlwaysShowCardBadgesToggle = remember(viewModel) { viewModel::updateAlwaysShowCardBadges }
     val onShowAddSnippetButtonToggle = remember(viewModel) { viewModel::updateShowAddSnippetButton }
     val onHideNavigationBarOnScrollToggle = remember(viewModel) { viewModel::updateHideNavigationBarOnScroll }
     val onHapticFeedbackToggle = remember(viewModel) { viewModel::updateHapticFeedbackEnabled }
@@ -114,7 +112,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val expandLabelCheckedProvider = remember(viewModel) { { viewModel.expandLabelIcon } }
     val expandCalendarCheckedProvider = remember(viewModel) { { viewModel.expandCalendarIcon } }
     val expandLocationCheckedProvider = remember(viewModel) { { viewModel.expandLocationIcon } }
-    val alwaysShowCardBadgesCheckedProvider = remember(viewModel) { { viewModel.alwaysShowCardBadges } }
     val showAddSnippetButtonCheckedProvider = remember(viewModel) { { viewModel.showAddSnippetButton } }
     val hideNavigationBarOnScrollCheckedProvider = remember(viewModel) { { viewModel.hideNavigationBarOnScroll } }
     val dynamicColorsCheckedProvider = remember(viewModel) { { viewModel.useDynamicColors } }
@@ -140,8 +137,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     backDispatcher?.onBackPressed() ?: (context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() ?: (context as? ComponentActivity)?.finish()
                 },
-                scrollBehavior = scrollBehavior,
-                scrollableState = scrollState
+                scrollBehavior = scrollBehavior
             )
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -204,7 +200,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsCheckboxItem(
                 index = 0,
-                count = 4,
+                count = 3,
                 label = "Always show day, date and month",
                 checkedProvider = expandCalendarCheckedProvider,
                 onCheckedChange = onExpandCalendarToggle,
@@ -212,7 +208,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
             SettingsCheckboxItem(
                 index = 1,
-                count = 4,
+                count = 3,
                 label = "Always show photo name",
                 checkedProvider = expandLabelCheckedProvider,
                 onCheckedChange = onExpandLabelToggle,
@@ -220,18 +216,10 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
             SettingsCheckboxItem(
                 index = 2,
-                count = 4,
+                count = 3,
                 label = "Always show location name",
                 checkedProvider = expandLocationCheckedProvider,
                 onCheckedChange = onExpandLocationToggle,
-                labelMaxLines = 2
-            )
-            SettingsCheckboxItem(
-                index = 3,
-                count = 4,
-                label = "Always show box",
-                checkedProvider = alwaysShowCardBadgesCheckedProvider,
-                onCheckedChange = onAlwaysShowCardBadgesToggle,
                 labelMaxLines = 2
             )
 
@@ -270,7 +258,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                         Text(
                             text = "Snippet button",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Medium,
                                 fontFamily = LocalAppFontFamily.current
                             ),
                             maxLines = 2,
@@ -479,8 +466,7 @@ private fun ThemeConnectedButtonGroup(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Medium
+                                fontFamily = LocalAppFontFamily.current
                             ),
                             maxLines = 1,
                             softWrap = false,
@@ -494,8 +480,7 @@ private fun ThemeConnectedButtonGroup(
                         text = {
                             Text(
                                 text = label,
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Medium
+                                fontFamily = LocalAppFontFamily.current
                             )
                         },
                         onClick = {
@@ -558,8 +543,7 @@ private fun BackupActionsButtonGroup(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Medium
+                                fontFamily = LocalAppFontFamily.current
                             ),
                             maxLines = 1,
                             softWrap = false,
@@ -572,8 +556,7 @@ private fun BackupActionsButtonGroup(
                         text = {
                             Text(
                                 text = label,
-                                fontFamily = LocalAppFontFamily.current,
-                                fontWeight = FontWeight.Medium
+                                fontFamily = LocalAppFontFamily.current
                             )
                         },
                         onClick = {
