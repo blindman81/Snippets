@@ -1,11 +1,7 @@
 package com.android.snippets.ui.components
 
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -24,9 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import com.ln.android.snippets.R
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -35,7 +32,7 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 @Composable
 fun SnippetsFAB(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -56,7 +53,7 @@ fun SnippetsFAB(
         contentColor = contentColor
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(id = icon),
             contentDescription = contentDescription
         )
     }
@@ -93,13 +90,13 @@ fun SnippetsFABMenu(
                     expanded = !expanded
                 }
             ) {
-                val imageVector = if (checkedProgress > 0.5f) {
-                    Icons.Rounded.Close
+                val iconRes = if (checkedProgress > 0.5f) {
+                    R.drawable.ic_close
                 } else {
-                    Icons.Rounded.Add
+                    R.drawable.ic_add_symbol
                 }
                 Icon(
-                    imageVector = imageVector,
+                    painter = painterResource(id = iconRes),
                     contentDescription = if (expanded) "Close menu" else "Add",
                     modifier = Modifier.animateIcon({ checkedProgress })
                 )
@@ -115,7 +112,7 @@ fun SnippetsFABMenu(
             },
             icon = {
                 Icon(
-                    imageVector = Icons.Rounded.AddPhotoAlternate,
+                    painter = painterResource(id = R.drawable.ic_add_a_photo),
                     contentDescription = null
                 )
             },
@@ -129,7 +126,7 @@ fun SnippetsFABMenu(
             },
             icon = {
                 Icon(
-                    imageVector = Icons.Rounded.PhotoCamera,
+                    painter = painterResource(id = R.drawable.ic_camera_rounded_outlined),
                     contentDescription = null
                 )
             },
