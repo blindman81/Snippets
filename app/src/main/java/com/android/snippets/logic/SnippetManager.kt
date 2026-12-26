@@ -111,7 +111,8 @@ object SnippetManager {
                 it.copy(
                     snippets = updatedSnippets,
                     snippetsAddedTime = if (newSnippets.isNotEmpty()) now else it.snippetsAddedTime,
-                    surfacedTime = 0L
+                    surfacedTime = 0L,
+                    isPublic = if (wasEmpty && newSnippets.isNotEmpty()) true else it.isPublic
                 )
             } else it
         }
