@@ -39,9 +39,10 @@ fun FloatingSnippet(
     text: String,
     total: Int,
     dynamicColors: Boolean = true,
-    maxWidthBoundary: Dp = 360.dp
+    maxWidthBoundary: Dp = 360.dp,
+    sizeScale: Float = 1f
 ) {
-    val scalingFactor = DistributionMath.getCloudScalingFactor(total)
+    val scalingFactor = DistributionMath.getCloudScalingFactor(total) * sizeScale
     val (personality, rotation) = remember(text) {
         val rng = Random(text.hashCode().toLong())
         rng.nextInt(0, 5) to (rng.nextFloat() * 16f - 8f)
