@@ -4,7 +4,6 @@ import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
