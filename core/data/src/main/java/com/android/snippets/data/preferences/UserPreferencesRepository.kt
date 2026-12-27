@@ -37,12 +37,11 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 data class UserPreferences(
     val themePreference: String = "SYSTEM",
     val useDynamicColors: Boolean = true,
-    val fontPreference: String = FontPreference.GOOGLE_SANS_FLEX.name,
+    val fontPreference: String = FontPreference.SYSTEM.name,
     val hapticFeedbackEnabled: Boolean = true,
     val expandLabelIcon: Boolean = false,
     val expandCalendarIcon: Boolean = false,
     val expandLocationIcon: Boolean = false,
-    val showAddSnippetButton: Boolean = false,
     val hideNavigationBarOnScroll: Boolean = false,
     val shotScrollDirection: String = "VERTICAL",
     val autoBackupSchedule: String = "Disabled",
@@ -122,11 +121,11 @@ class UserPreferencesRepository(private val context: Context) {
             parseFontPreference(stored)
         } else {
             val legacyUseSystemFont = if (themeSyncPrefs.contains(KEY_USE_SYSTEM_FONT_CACHE)) {
-                themeSyncPrefs.getBoolean(KEY_USE_SYSTEM_FONT_CACHE, false)
+                themeSyncPrefs.getBoolean(KEY_USE_SYSTEM_FONT_CACHE, true)
             } else {
                 context.applicationContext
                     .getSharedPreferences(USER_PREFERENCES_NAME, Context.MODE_PRIVATE)
-                    .getBoolean("use_system_font", false)
+                    .getBoolean("use_system_font", true)
             }
             if (legacyUseSystemFont) FontPreference.SYSTEM else FontPreference.GOOGLE_SANS_FLEX
         }
@@ -167,9 +166,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     private fun parseFontPreference(raw: String?): FontPreference {
         return when (raw?.uppercase()) {
+            "GOOGLE_SANS_FLEX" -> FontPreference.GOOGLE_SANS_FLEX
             "ROBOTO_FLEX" -> FontPreference.ROBOTO_FLEX
-            "SYSTEM" -> FontPreference.SYSTEM
-            else -> FontPreference.GOOGLE_SANS_FLEX
+            else -> FontPreference.SYSTEM
         }
     }
 
@@ -186,7 +185,6 @@ class UserPreferencesRepository(private val context: Context) {
         val EXPAND_CALENDAR_ICON = booleanPreferencesKey("expand_calendar_icon")
         val EXPAND_DAY_AND_DATE_ICON = booleanPreferencesKey("expand_day_and_date_icon")
         val EXPAND_LOCATION_ICON = booleanPreferencesKey("expand_location_icon")
-        val SHOW_ADD_SNIPPET_BUTTON = booleanPreferencesKey("show_add_snippet_button")
         val HIDE_NAVIGATION_BAR_ON_SCROLL = booleanPreferencesKey("hide_navigation_bar_on_scroll")
         val SHOT_SCROLL_DIRECTION = stringPreferencesKey("shot_scroll_direction")
         val AUTO_BACKUP_SCHEDULE = stringPreferencesKey("auto_backup_schedule")
@@ -235,10 +233,10 @@ class UserPreferencesRepository(private val context: Context) {
             val raw = prefs[PreferencesKeys.FONT_PREFERENCE]
             val value = if (raw != null) {
                 parseFontPreference(raw)
-            } else if (prefs[PreferencesKeys.USE_SYSTEM_FONT] == true) {
-                FontPreference.SYSTEM
-            } else {
+            } else if (prefs[PreferencesKeys.USE_SYSTEM_FONT] == false) {
                 FontPreference.GOOGLE_SANS_FLEX
+            } else {
+                FontPreference.SYSTEM
             }
             cachedFontPreference = value
             value
@@ -263,10 +261,10 @@ class UserPreferencesRepository(private val context: Context) {
         val rawFont = preferences[PreferencesKeys.FONT_PREFERENCE]
         val resolvedFont = if (rawFont != null) {
             parseFontPreference(rawFont).name
-        } else if (preferences[PreferencesKeys.USE_SYSTEM_FONT] == true) {
-            FontPreference.SYSTEM.name
-        } else {
+        } else if (preferences[PreferencesKeys.USE_SYSTEM_FONT] == false) {
             FontPreference.GOOGLE_SANS_FLEX.name
+        } else {
+            FontPreference.SYSTEM.name
         }
 
         return UserPreferences(
@@ -277,7 +275,6 @@ class UserPreferencesRepository(private val context: Context) {
             expandLabelIcon = expandLabel,
             expandCalendarIcon = expandCalendar,
             expandLocationIcon = preferences[PreferencesKeys.EXPAND_LOCATION_ICON] ?: false,
-            showAddSnippetButton = preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] ?: false,
             hideNavigationBarOnScroll = preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] ?: false,
             shotScrollDirection = preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] ?: "VERTICAL",
             autoBackupSchedule = preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled",
@@ -347,12 +344,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateExpandLocationIcon(expand: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = expand
-        }
-    }
-
-    suspend fun updateShowAddSnippetButton(show: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = show
         }
     }
 
@@ -428,7 +419,6 @@ class UserPreferencesRepository(private val context: Context) {
                 preferences[PreferencesKeys.EXPAND_DAY_AND_DATE_ICON] = it
             }
             (settings["expand_location_icon"] as? Boolean)?.let { preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = it }
-            (settings["show_add_snippet_button"] as? Boolean)?.let { preferences[PreferencesKeys.SHOW_ADD_SNIPPET_BUTTON] = it }
             (settings["hide_navigation_bar_on_scroll"] as? Boolean)?.let { preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = it }
             (settings["shot_scroll_direction"] as? String)?.let { preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] = it }
             (settings["auto_backup_schedule"] as? String)?.let { preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = it }

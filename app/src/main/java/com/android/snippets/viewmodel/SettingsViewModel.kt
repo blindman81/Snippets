@@ -49,8 +49,6 @@ class SettingsViewModel @Inject constructor(
         private set
     var expandLocationIcon by mutableStateOf(false)
         private set
-    var showAddSnippetButton by mutableStateOf(false)
-        private set
     var hideNavigationBarOnScroll by mutableStateOf(false)
         private set
     var shotScrollDirection by mutableStateOf(ShotScrollDirection.VERTICAL)
@@ -78,9 +76,9 @@ class SettingsViewModel @Inject constructor(
                         useDynamicColors = prefs.useDynamicColors
                     }
                     val resolvedFont = when (prefs.fontPreference.uppercase()) {
+                        "GOOGLE_SANS_FLEX" -> FontPreference.GOOGLE_SANS_FLEX
                         "ROBOTO_FLEX" -> FontPreference.ROBOTO_FLEX
-                        "SYSTEM" -> FontPreference.SYSTEM
-                        else -> FontPreference.GOOGLE_SANS_FLEX
+                        else -> FontPreference.SYSTEM
                     }
                     if (fontPreference != resolvedFont) {
                         fontPreference = resolvedFont
@@ -96,9 +94,6 @@ class SettingsViewModel @Inject constructor(
                     }
                     if (expandLocationIcon != prefs.expandLocationIcon) {
                         expandLocationIcon = prefs.expandLocationIcon
-                    }
-                    if (showAddSnippetButton != prefs.showAddSnippetButton) {
-                        showAddSnippetButton = prefs.showAddSnippetButton
                     }
                     if (hideNavigationBarOnScroll != prefs.hideNavigationBarOnScroll) {
                         hideNavigationBarOnScroll = prefs.hideNavigationBarOnScroll
@@ -175,14 +170,6 @@ class SettingsViewModel @Inject constructor(
         expandLocationIcon = expand
         persistenceScope.launch(Dispatchers.IO) {
             userPreferencesRepository.updateExpandLocationIcon(expand)
-        }
-    }
-
-    fun updateShowAddSnippetButton(show: Boolean) {
-        if (showAddSnippetButton == show) return
-        showAddSnippetButton = show
-        persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateShowAddSnippetButton(show)
         }
     }
 

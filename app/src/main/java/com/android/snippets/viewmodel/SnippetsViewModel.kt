@@ -1851,6 +1851,40 @@ class SnippetsViewModel @Inject constructor(
         }
     }
 
+    fun deleteLocationNameGlobally(locationName: String) {
+        val target = locationName.trim()
+        if (target.isEmpty()) return
+        var changed = false
+        val updatedPhotos = photos.map { photo ->
+            if (photo.locationName?.trim()?.equals(target, ignoreCase = true) == true) {
+                changed = true
+                photo.copy(locationName = null)
+            } else {
+                photo
+            }
+        }
+        if (!changed) return
+        photos = updatedPhotos
+        savePhotos()
+    }
+
+    fun deletePhotoNameGlobally(photoName: String) {
+        val target = photoName.trim()
+        if (target.isEmpty()) return
+        var changed = false
+        val updatedPhotos = photos.map { photo ->
+            if (photo.name?.trim()?.equals(target, ignoreCase = true) == true) {
+                changed = true
+                photo.copy(name = null)
+            } else {
+                photo
+            }
+        }
+        if (!changed) return
+        photos = updatedPhotos
+        savePhotos()
+    }
+
     fun updatePhotoDetails(
         photoId: String,
         name: String?,
