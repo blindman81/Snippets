@@ -166,7 +166,8 @@ fun FilterPhotosPager(
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
                     },
-                    onChipClick = onChipClick
+                    onChipClick = onChipClick,
+                    onChipDelete = viewModel::deleteLocationNameGlobally
                 )
             }
             FilterPhotoTab.NAMES -> {
@@ -182,7 +183,8 @@ fun FilterPhotosPager(
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
                     },
-                    onChipClick = onChipClick
+                    onChipClick = onChipClick,
+                    onChipDelete = viewModel::deletePhotoNameGlobally
                 )
             }
         }

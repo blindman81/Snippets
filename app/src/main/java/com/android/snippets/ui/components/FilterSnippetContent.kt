@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui.components
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui.components
 
 import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
@@ -23,7 +25,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.android.snippets.logic.PhotoSearchHelper
 import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -226,6 +227,9 @@ fun FilterSnippetContent(
                 }
             }
         }
+        val onDeleteSnippet = remember(viewModel) {
+            { snippet: String -> viewModel.deleteSnippetGlobally(snippet) }
+        }
 
         val entries = remember(
             uiState.snippetSortType,
@@ -354,7 +358,8 @@ fun FilterSnippetContent(
                                         snippet = snippet,
                                         isSelected = isSelected,
                                         textStyle = chipTextStyle,
-                                        onToggle = onToggleSnippet
+                                        onToggle = onToggleSnippet,
+                                        onDelete = onDeleteSnippet
                                     )
                                 }
                             }
@@ -375,26 +380,21 @@ private fun SnippetFilterChip(
     snippet: String,
     isSelected: Boolean,
     textStyle: TextStyle,
-    onToggle: (String) -> Unit
+    onToggle: (String) -> Unit,
+    onDelete: (String) -> Unit
 ) {
-    FilterChip(
+    FilterChipWithDeleteMenu(
+        label = snippet,
+        textStyle = textStyle,
         selected = isSelected,
-        onClick = { onToggle(snippet) },
-        label = {
-            Text(
-                text = snippet,
-                style = textStyle,
-                maxLines = 1,
-                softWrap = false
-            )
-        },
-        shapes = FilterChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
         leadingIcon = {
             Icon(
                 painter = painterResource(id = R.drawable.ic_text_snippet),
                 contentDescription = null,
                 modifier = Modifier.size(FilterChipDefaults.IconSize)
             )
-        }
+        },
+        onClick = { onToggle(snippet) },
+        onDelete = { onDelete(snippet) }
     )
 }
