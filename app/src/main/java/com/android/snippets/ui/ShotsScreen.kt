@@ -51,7 +51,7 @@ fun ShotsScreen(
         viewModel.boxIcons,
         viewModel.boxNames
     ) {
-        val qualifying = (viewModel.otherUsersLiveShots + viewModel.liveShots)
+        val qualifying = (viewModel.liveShots + viewModel.otherUsersLiveShots)
             .filter { it.isPublic && !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
             .distinctBy { it.id }
             .map { photo ->
