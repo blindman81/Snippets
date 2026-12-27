@@ -166,7 +166,7 @@ fun BrowseGroupsScreen() {
     }.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val allPublicGroups = remember(otherPublicGroups, myGroups) {
-        (otherPublicGroups + myGroups.filter { it.isPublic })
+        (myGroups.filter { it.isPublic } + otherPublicGroups)
             .distinctBy { it.id }
             .filter { it.isPublic }
     }
@@ -462,9 +462,6 @@ fun BrowseGroupsScreen() {
                                     icon = if (page == 0) R.drawable.ic_group else R.drawable.ic_public,
                                     fillContainer = false
                                 )
-                                if (page == 1) {
-                                    browseSearchBar()
-                                }
                             }
                         } else {
                             Column(
@@ -524,7 +521,7 @@ fun BrowseGroupsScreen() {
                                             count = activeGroups.size,
                                             label = group.name,
                                             subtext = if (group.isPublic) "Public" else "Private",
-                                            icon = if (isSelectionMode) null else R.drawable.ic_group,
+                                            icon = if (isSelectionMode) null else (group.emoji.takeIf { it.isNotBlank() } ?: R.drawable.ic_group),
                                             leadingContent = groupLeading,
                                             selected = isSelected,
                                             onLongClick = {
@@ -549,7 +546,7 @@ fun BrowseGroupsScreen() {
                                             count = activeGroups.size,
                                             label = group.name,
                                             subtext = group.regionId.ifBlank { "Public" },
-                                            icon = R.drawable.ic_group,
+                                            icon = group.emoji.takeIf { it.isNotBlank() } ?: R.drawable.ic_group,
                                             leadingContent = groupLeading,
                                             onClick = {
                                                 val intent = Intent(context, GroupActivity::class.java).apply {
