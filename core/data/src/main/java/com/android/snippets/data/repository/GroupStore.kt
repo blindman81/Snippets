@@ -34,6 +34,7 @@ data class GroupItem(
     val regionId: String = defaultRegionId(),
     val lastActivityTime: Long = 0L,
     val newPhotosCount: Int = 0,
+    val notificationsEnabled: Boolean = true,
     val members: List<GroupMember> = emptyList()
 )
 
@@ -117,6 +118,7 @@ object GroupStore {
             if (it.id == groupId) it.copy(photoUri = photoUri, emoji = "", lastActivityTime = now) else it
         }
         saveGroups(context, updated)
+        updated.find { it.id == groupId }?.let { syncGroupToFirestore(it) }
         return updated
     }
 
@@ -127,6 +129,7 @@ object GroupStore {
             if (it.id == groupId) it.copy(emoji = emoji.trim(), photoUri = "", lastActivityTime = now) else it
         }
         saveGroups(context, updated)
+        updated.find { it.id == groupId }?.let { syncGroupToFirestore(it) }
         return updated
     }
 
@@ -137,6 +140,7 @@ object GroupStore {
             if (it.id == groupId) it.copy(photoUri = "", emoji = "", lastActivityTime = now) else it
         }
         saveGroups(context, updated)
+        updated.find { it.id == groupId }?.let { syncGroupToFirestore(it) }
         return updated
     }
 
@@ -181,6 +185,15 @@ object GroupStore {
         return updated
     }
 
+    fun toggleGroupNotifications(context: Context, groupId: String): List<GroupItem> {
+        val current = loadGroups(context)
+        val updated = current.map {
+            if (it.id == groupId) it.copy(notificationsEnabled = !it.notificationsEnabled) else it
+        }
+        saveGroups(context, updated)
+        return updated
+    }
+
     fun updateSelectedBox(context: Context, groupId: String, box: String?): List<GroupItem> {
         val current = loadGroups(context)
         val now = System.currentTimeMillis()
@@ -205,6 +218,20 @@ object GroupStore {
         return runCatching {
             json.decodeFromString<List<GroupItem>>(raw)
         }.getOrDefault(emptyList())
+    }
+
+    fun saveJoinedHistory(context: Context, groups: List<GroupItem>) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_JOINED_HISTORY_JSON, json.encodeToString(groups))
+            .apply()
+    }
+
+    fun saveViewedHistory(context: Context, groups: List<GroupItem>) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_VIEWED_HISTORY_JSON, json.encodeToString(groups))
+            .apply()
     }
 
     fun recordJoinedGroup(context: Context, group: GroupItem) {
@@ -361,6 +388,7 @@ object GroupStore {
                         name = name,
                         isPublic = true,
                         photoUri = doc.getString("photoUri").orEmpty(),
+                        emoji = doc.getString("emoji").orEmpty(),
                         ownerUid = ownerUid,
                         regionId = doc.getString("regionId")?.trim()?.takeIf { it.isNotBlank() } ?: defaultRegionId(),
                         members = listOf(
@@ -394,6 +422,7 @@ object GroupStore {
         val payload = hashMapOf(
             "name" to group.name,
             "isPublic" to true,
+            "emoji" to group.emoji,
             "ownerUid" to (group.ownerUid ?: uid),
             "ownerName" to ownerName,
             "regionId" to group.regionId.ifBlank { defaultRegionId() }
