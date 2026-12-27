@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui
 
 import android.content.Context
 import android.database.ContentObserver
@@ -82,7 +84,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
     val onExpandCalendarToggle = remember(viewModel) { viewModel::updateExpandCalendarIcon }
     val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
-    val onShowAddSnippetButtonToggle = remember(viewModel) { viewModel::updateShowAddSnippetButton }
     val onHideNavigationBarOnScrollToggle = remember(viewModel) { viewModel::updateHideNavigationBarOnScroll }
     val onHapticFeedbackToggle = remember(viewModel) { viewModel::updateHapticFeedbackEnabled }
     val onShotScrollDirectionSelect = remember(viewModel) { viewModel::updateShotScrollDirection }
@@ -108,7 +109,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val expandLabelCheckedProvider = remember(viewModel) { { viewModel.expandLabelIcon } }
     val expandCalendarCheckedProvider = remember(viewModel) { { viewModel.expandCalendarIcon } }
     val expandLocationCheckedProvider = remember(viewModel) { { viewModel.expandLocationIcon } }
-    val showAddSnippetButtonCheckedProvider = remember(viewModel) { { viewModel.showAddSnippetButton } }
     val hideNavigationBarOnScrollCheckedProvider = remember(viewModel) { { viewModel.hideNavigationBarOnScroll } }
     val dynamicColorsCheckedProvider = remember(viewModel) { { viewModel.useDynamicColors } }
     val hapticFeedbackCheckedProvider = remember(viewModel) { { viewModel.hapticFeedbackEnabled } }
@@ -136,7 +136,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = MaterialTheme.colorScheme.surface
     ) { innerPadding ->
         Box(
             modifier = Modifier.fillMaxSize()
@@ -238,45 +238,15 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 0,
-                count = 3,
-                label = "Add a Snippet button",
-                labelContent = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_add_symbol),
-                            contentDescription = "Add",
-                            tint = LocalContentColor.current,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = "Snippet button",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = LocalAppFontFamily.current
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                },
-                subtext = "Shortcut button in Snippets list",
-                checkedProvider = showAddSnippetButtonCheckedProvider,
-                onCheckedChange = onShowAddSnippetButtonToggle,
-                labelMaxLines = 2
-            )
-            SettingsSwitchItem(
-                index = 1,
-                count = 3,
+                count = 2,
                 label = "Hide navigation bar on scroll",
                 checkedProvider = hideNavigationBarOnScrollCheckedProvider,
                 onCheckedChange = onHideNavigationBarOnScrollToggle,
                 labelMaxLines = 2
             )
             SettingsSwitchItem(
-                index = 2,
-                count = 3,
+                index = 1,
+                count = 2,
                 label = "Haptic feedback",
                 checkedProvider = hapticFeedbackCheckedProvider,
                 onCheckedChange = onHapticFeedbackToggle,
@@ -433,14 +403,14 @@ private fun ThemeConnectedButtonGroup(
                         options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     }
-                    val contentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
-                        buttonSize = FilledTonalToggleButtonDefaults.size,
+                    val contentPadding = ToggleButtonDefaults.contentPaddingFor(
+                        buttonSize = ToggleButtonDefaults.size,
                         hasStartIcon = false
                     )
                     val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
                     val isSelected = selectedTheme == pref
 
-                    FilledTonalToggleButton(
+                    ToggleButton(
                         checked = isSelected,
                         onCheckedChange = {
                             if (!isSelected) {

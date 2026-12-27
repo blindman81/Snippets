@@ -29,30 +29,6 @@ import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SettingsViewModel
 import androidx.hilt.navigation.compose.hiltViewModel
 
-private const val RECENT_ADD_SNIPPET_PHOTO_LIMIT = 5
-
-/**
- * Returns the IDs of up to [limit] photos with the most recent [Photo.date].
- */
-private fun topRecentPhotoIdsByDate(photos: List<Photo>, limit: Int): Set<String> {
-    if (limit <= 0 || photos.isEmpty()) return emptySet()
-    if (photos.size <= limit) return photos.mapTo(HashSet(photos.size)) { it.id }
-
-    val minHeap = java.util.PriorityQueue<Photo>(limit + 1, compareBy<Photo> { it.date })
-    for (photo in photos) {
-        if (minHeap.size < limit) {
-            minHeap.add(photo)
-        } else {
-            val oldestInTop = minHeap.peek()
-            if (oldestInTop != null && photo.date > oldestInTop.date) {
-                minHeap.poll()
-                minHeap.add(photo)
-            }
-        }
-    }
-    return minHeap.mapTo(HashSet(minHeap.size)) { it.id }
-}
-
 @Composable
 fun HomePager(
     pagerState: PagerState,
@@ -73,14 +49,6 @@ fun HomePager(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val showAddSnippetSetting = settingsViewModel.showAddSnippetButton
-    val recentPhotoIdsForAddSnippet = remember(showAddSnippetSetting, uiState.photos) {
-        if (!showAddSnippetSetting || uiState.photos.isEmpty()) {
-            emptySet()
-        } else {
-            topRecentPhotoIdsByDate(uiState.photos, RECENT_ADD_SNIPPET_PHOTO_LIMIT)
-        }
-    }
 
     val pageOverscrollEffect = rememberSpringHorizontalOverscrollEffect(pagerState = pagerState)
 
@@ -174,7 +142,6 @@ fun HomePager(
                             expandLocationIcon = settingsViewModel.expandLocationIcon,
                             expandLabelIcon = settingsViewModel.expandLabelIcon,
                             expandCalendarIcon = settingsViewModel.expandCalendarIcon,
-                            showAddSnippetButton = showAddSnippetSetting && photo.id in recentPhotoIdsForAddSnippet,
                             isExpanded = uiState.activePhotoId == photo.id &&
                                 (uiState.activePhotoTab == null || uiState.activePhotoTab == tabForPage),
                             onClick = { onPhotoClick(photo) },
