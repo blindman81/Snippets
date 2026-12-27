@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.platform.LocalContext
+import com.android.snippets.data.preferences.PhotoPrivacyPrefs
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.components.ShotCarouselsContainer
@@ -38,6 +40,7 @@ fun ShotsScreen(
     viewModel: ShotsViewModel = hiltViewModel(),
     bottomPadding: Dp = 0.dp
 ) {
+    val context = LocalContext.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val pullToRefreshState = rememberPullToRefreshState()
 
@@ -51,6 +54,13 @@ fun ShotsScreen(
         val qualifying = (viewModel.otherUsersLiveShots + viewModel.liveShots)
             .filter { it.isPublic && !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
             .distinctBy { it.id }
+            .map { photo ->
+                if (!PhotoPrivacyPrefs.isLocationShownInPublicLiveShots(context, photo.id)) {
+                    photo.copy(locationName = null)
+                } else {
+                    photo
+                }
+            }
             .sortedByDescending { it.date }
 
         val grouped = linkedMapOf<String, MutableList<Photo>>()
