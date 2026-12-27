@@ -92,9 +92,14 @@ class SnippetsBackupManager @Inject constructor(
                 put("box_names_json", userPrefs.boxNamesJson)
                 put("home_box_icon", userPrefs.homeBoxIcon)
                 put("box_1_icon", userPrefs.box1Icon)
+                put("profile_name", userPrefs.profileName)
+                put("profile_photo_uri", userPrefs.profilePhotoUri)
                 if (context != null) {
                     put("hide_location_in_public_live_shots_ids", json.encodeToJsonElement(PhotoPrivacyPrefs.getHiddenLocationPhotoIds(context).sorted()))
                     put("hidden_from_groups_photo_ids", json.encodeToJsonElement(GroupStore.getHiddenFromGroupsPhotoIds(context).sorted()))
+                    put("groups_json", json.encodeToJsonElement(GroupStore.loadGroups(context)))
+                    put("joined_group_history_json", json.encodeToJsonElement(GroupStore.loadJoinedHistory(context)))
+                    put("viewed_group_history_json", json.encodeToJsonElement(GroupStore.loadViewedHistory(context)))
                 }
             }
         }
@@ -300,6 +305,21 @@ class SnippetsBackupManager @Inject constructor(
                         ?.filterIsInstance<String>()
                         ?.toSet()
                         ?.let { GroupStore.setHiddenFromGroupsPhotoIds(context, it) }
+                    settingsObj["groups_json"]?.let { elem ->
+                        runCatching { json.decodeFromJsonElement<List<com.android.snippets.data.repository.GroupItem>>(elem) }
+                            .getOrNull()
+                            ?.let { GroupStore.saveGroups(context, it) }
+                    }
+                    settingsObj["joined_group_history_json"]?.let { elem ->
+                        runCatching { json.decodeFromJsonElement<List<com.android.snippets.data.repository.GroupItem>>(elem) }
+                            .getOrNull()
+                            ?.let { GroupStore.saveJoinedHistory(context, it) }
+                    }
+                    settingsObj["viewed_group_history_json"]?.let { elem ->
+                        runCatching { json.decodeFromJsonElement<List<com.android.snippets.data.repository.GroupItem>>(elem) }
+                            .getOrNull()
+                            ?.let { GroupStore.saveViewedHistory(context, it) }
+                    }
                 }
             }
         } else if (rootElement is JsonArray) {
