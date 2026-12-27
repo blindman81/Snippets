@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui
 
 import android.content.Intent
 import android.net.Uri
@@ -17,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.logic.AppUpdateManager
 import com.android.snippets.ui.components.*
@@ -170,7 +171,7 @@ fun AboutScreen() {
                     scrollBehavior = scrollBehavior
                 )
             },
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = MaterialTheme.colorScheme.surface
         ) { innerPadding ->
             Box(
                 modifier = Modifier.fillMaxSize()
@@ -265,9 +266,7 @@ private fun LicenseAgreementBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true),
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true)
     ) {
         Column(
             modifier = Modifier
@@ -308,16 +307,13 @@ private fun LicenseAgreementBottomSheet(
                     Text(
                         text = agreementText,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = LocalAppFontFamily.current,
-                            lineHeight = 20.sp
+                            fontFamily = LocalAppFontFamily.current
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(16.dp)
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
 }

@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui
 
 import com.ln.android.snippets.R
 

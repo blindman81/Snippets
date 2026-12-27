@@ -95,7 +95,7 @@ fun UpdateScreen() {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 SmallFlexibleAppBar(
@@ -106,7 +106,7 @@ fun UpdateScreen() {
                     },
                     subtitle = if (isUpdateAvailable) "New update" else null,
                     onNavigationClick = onNavigateBack,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface,
                     actions = {
                         if (isUpdateAvailable) {
                             Icon(

@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui
 
 import androidx.compose.ui.res.painterResource
 
@@ -196,7 +198,7 @@ fun MoreScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         BoxWithConstraints(
@@ -275,7 +277,7 @@ fun MoreScreen(
                                         {
                                             androidx.compose.material3.Surface(
                                                 shape = CircleShape,
-                                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                                color = MaterialTheme.colorScheme.surface,
                                                 modifier = Modifier.size(44.dp)
                                             ) {
                                                 androidx.compose.foundation.layout.Box(

@@ -139,7 +139,7 @@ fun ReorderBoxesScreen(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             SmallFlexibleAppBar(
                 title = "Reorder",
@@ -266,8 +266,6 @@ fun ReorderBoxesScreen(
                             }
                         },
                         selected = isDragging,
-                        selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        selectedContentColor = MaterialTheme.colorScheme.onSurface,
                         onClick = {},
                         modifier = (if (isDragging) {
                             Modifier

@@ -455,7 +455,7 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { _ ->
         Box(
@@ -577,7 +577,7 @@ fun HomeScreen(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .zIndex(10f)
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .background(MaterialTheme.colorScheme.surface)
                         .onSizeChanged { size ->
                             if (size.height > 0) {
                                 topBarHeightPx = size.height

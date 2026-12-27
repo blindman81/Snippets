@@ -105,7 +105,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                 scrollBehavior = scrollBehavior
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = MaterialTheme.colorScheme.surface
     ) { innerPadding ->
         BoxWithConstraints(
             modifier = Modifier
@@ -125,7 +125,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                 Surface(
                     modifier = Modifier.size(120.dp),
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceBright
+                    color = MaterialTheme.colorScheme.surfaceContainer
                 ) {
                     if (hasPhoto) {
                         AsyncImage(
@@ -286,8 +286,8 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                     onKeyboardAction = { focusManager.clearFocus() },
                     shape = TextFieldDefaults.roundedShape,
                     colors = TextFieldDefaults.tonalColors().copy(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
