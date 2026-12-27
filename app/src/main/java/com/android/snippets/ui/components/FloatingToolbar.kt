@@ -45,7 +45,7 @@ fun SelectionFloatingToolbar(
 
     val isAddOrRemovePhotos = uiState.pendingBoxAssignment != null || uiState.pendingBoxRemoval != null
 
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer
 
     val toolbarColors = FloatingToolbarDefaults.standardFloatingToolbarColors(
         toolbarContainerColor = containerColor

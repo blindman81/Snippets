@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui.components
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.text.input.clearText

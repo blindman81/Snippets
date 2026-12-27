@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -37,13 +39,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.android.snippets.ui.theme.LocalAppFontFamily
 
 /**
  * Material 3 Expressive Segmented List Item.
  * Features a circular surface container for leading icons and smoothly morphs all corners to 16dp when tapped or held.
- * Default containerColor is surfaceBright.
+ * Default containerColor is surfaceContainer.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -58,8 +59,8 @@ fun ExpressiveSegmentedListItem(
     subtext: String? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     leadingContent: (@Composable () -> Unit)? = null,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceBright,
-    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surface,
     iconColor: Color = MaterialTheme.colorScheme.onSurface,
     selected: Boolean = false,
     selectedContainerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
@@ -163,9 +164,8 @@ fun ExpressiveSegmentedListItem(
                         )
                         is String -> Text(
                             text = icon,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = LocalAppFontFamily.current,
-                                fontSize = if (icon.length > 3) 12.sp else 15.sp
+                            style = (if (icon.length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium).copy(
+                                fontFamily = LocalAppFontFamily.current
                             ),
                             color = animatedIconColor,
                             textAlign = TextAlign.Center,
@@ -173,9 +173,8 @@ fun ExpressiveSegmentedListItem(
                         )
                         is Number -> Text(
                             text = icon.toString(),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = LocalAppFontFamily.current,
-                                fontSize = if (icon.toString().length > 3) 12.sp else 15.sp
+                            style = (if (icon.toString().length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium).copy(
+                                fontFamily = LocalAppFontFamily.current
                             ),
                             color = animatedIconColor,
                             textAlign = TextAlign.Center,

@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui.components
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui.components
 
 import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
@@ -270,7 +272,7 @@ fun ShotPageContent(
                         modifier = Modifier.size(buttonSize)
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_copy_all),
+                            painter = painterResource(id = R.drawable.ic_content_copy),
                             contentDescription = "Copy all",
                             modifier = Modifier.size(iconSize)
                         )

@@ -49,9 +49,9 @@ fun FloatingSnippet(
     }
 
     val tier = when (personality) {
-        0, 1 -> SnippetTier(24, 24, 12, MaterialTheme.typography.headlineMedium)
-        2, 3 -> SnippetTier(18, 18, 9, MaterialTheme.typography.titleLarge)
-        else -> SnippetTier(14, 12, 6, MaterialTheme.typography.labelLarge)
+        0, 1 -> SnippetTier(14, 16, 8, MaterialTheme.typography.labelLarge)
+        2, 3 -> SnippetTier(12, 12, 6, MaterialTheme.typography.labelMedium)
+        else -> SnippetTier(11, 10, 5, MaterialTheme.typography.labelSmall)
     }
 
     val edgePadding = 24.dp
@@ -78,7 +78,7 @@ fun FloatingSnippet(
     val textStyle = getSnippetTextStyle(
         base = tier.baseTypography.copy(
             fontSize = (tier.fontSizeSp * finalScaling).sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Medium
         )
     )
 

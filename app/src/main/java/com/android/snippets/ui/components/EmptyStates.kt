@@ -33,7 +33,7 @@ fun PremiumEmptyState(
     onClick: (() -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer
     val borderStroke = BorderStroke(2.dp, containerColor.copy(alpha = 0.5f))
     val iconContent: @Composable () -> Unit = {
         Box(

@@ -81,7 +81,6 @@ fun PhotoCard(
     expandLocationIcon: Boolean = false,
     expandLabelIcon: Boolean = false,
     expandCalendarIcon: Boolean = false,
-    showAddSnippetButton: Boolean = false,
     showSplitButton: Boolean = true,
     isExpanded: Boolean = false,
     onAddSnippet: () -> Unit = {},
@@ -153,9 +152,6 @@ fun PhotoCard(
 
         SnippetsList(
             snippets = photo.snippets,
-            isSelected = isSelected,
-            showAddSnippetButton = showAddSnippetButton,
-            onAddSnippet = onAddSnippet,
             onClick = onClick,
             onLongClick = onLongClick,
             horizontalPadding = horizontalPadding
@@ -350,7 +346,7 @@ private fun PhotoMediaContent(
         ) {
             Surface(
                 shape = RoundedCornerShape(100),
-                color = MaterialTheme.colorScheme.surfaceBright,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.height(SplitButtonDefaults.SmallContainerHeight)
             ) {
@@ -394,7 +390,7 @@ private fun PhotoCardPill(
 ) {
     Surface(
         shape = RoundedCornerShape(100),
-        color = MaterialTheme.colorScheme.surfaceBright,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier.height(SplitButtonDefaults.SmallContainerHeight)
     ) {

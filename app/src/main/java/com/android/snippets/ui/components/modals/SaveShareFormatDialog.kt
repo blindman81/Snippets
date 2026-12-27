@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.android.snippets.ui.components.modals
 
 import androidx.compose.foundation.layout.Column

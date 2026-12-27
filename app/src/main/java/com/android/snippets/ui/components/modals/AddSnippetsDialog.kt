@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui.components
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui.components
 
 import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
@@ -213,8 +215,8 @@ internal fun CharacterLimitedTextField(
         onKeyboardAction = { onSubmit() },
         shape = TextFieldDefaults.roundedShape,
         colors = TextFieldDefaults.tonalColors().copy(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         modifier = fieldModifier
     )

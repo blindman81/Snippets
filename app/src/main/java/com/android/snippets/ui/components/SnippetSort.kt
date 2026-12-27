@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.android.snippets.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -8,8 +10,8 @@ import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,8 +40,8 @@ fun SnippetsSortButtonGroup(
 ) {
     val haptic = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
-    val contentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
-        buttonSize = FilledTonalToggleButtonDefaults.size,
+    val contentPadding = ToggleButtonDefaults.contentPaddingFor(
+        buttonSize = ToggleButtonDefaults.size,
         hasStartIcon = false
     )
     val compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
@@ -71,7 +73,7 @@ fun SnippetsSortButtonGroup(
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     }
 
-                    FilledTonalToggleButton(
+                    ToggleButton(
                         checked = isSelected,
                         onCheckedChange = {
                             if (!isSelected) {

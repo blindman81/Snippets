@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 fun StatusBarBrush(
     statusBarTop: Dp,
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.surfaceContainer
+    color: Color = MaterialTheme.colorScheme.surface
 ) {
     if (statusBarTop <= 0.dp || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
     Box(

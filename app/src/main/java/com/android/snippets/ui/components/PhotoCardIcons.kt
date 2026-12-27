@@ -1,4 +1,6 @@
-﻿package com.android.snippets.ui.components
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.annotation.DrawableRes
@@ -31,7 +33,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.util.Motion
 import com.ln.android.snippets.R
@@ -58,7 +59,7 @@ fun PhotoCardIcons(
     modifier: Modifier = Modifier
 ) {
     val iconColor = MaterialTheme.colorScheme.onSurface
-    val containerColor = MaterialTheme.colorScheme.surfaceBright
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer
     val formattedDate = remember(photo.date) {
         CardDateFormat.get()?.format(Date(photo.date)).orEmpty()
     }
@@ -236,9 +237,7 @@ private fun ExpandablePillText(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp
-            ),
+            style = MaterialTheme.typography.labelSmall,
             color = textColor,
             maxLines = 1,
             softWrap = false,

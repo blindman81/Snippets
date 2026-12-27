@@ -78,7 +78,7 @@ fun SnippetsNavigationBar(
             pendingHomeTapJob = null
         }
     }
-    val navigationBarColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val navigationBarColor = MaterialTheme.colorScheme.surfaceContainer
     val isCompact = windowSizeClass == null || windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact
     val arrangement = if (isCompact) {
         ShortNavigationBarArrangement.EqualWeight
@@ -166,7 +166,7 @@ fun SnippetsNavigationRail(
         modifier = modifier,
         state = railState,
         colors = WideNavigationRailDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         header = {
             IconButton(

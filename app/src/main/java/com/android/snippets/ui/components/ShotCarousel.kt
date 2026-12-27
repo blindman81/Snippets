@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui.components
+package com.android.snippets.ui.components
 
 import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
@@ -56,7 +56,7 @@ import coil3.request.crossfade
 import coil3.size.Precision
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.ShotActivity
-import com.android.snippets.ui.theme.LocalAppBarFontFamily
+import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
@@ -188,8 +188,10 @@ private fun ShotCarouselSection(
                 Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
                 Text(
                     text = "Play",
-                    fontFamily = LocalAppBarFontFamily.current,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = LocalAppFontFamily.current,
+                        fontWeight = FontWeight.Medium
+                    )
                 )
             }
         }

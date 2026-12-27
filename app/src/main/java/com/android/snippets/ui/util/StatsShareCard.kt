@@ -165,8 +165,8 @@ object StatsShareCard {
         val outerRadius = 36f
         val innerRadius = 10f
 
-        val bgColor = colorScheme.surfaceContainer.toArgb()
-        val cardColor = colorScheme.surfaceBright.toArgb()
+        val bgColor = colorScheme.surface.toArgb()
+        val cardColor = colorScheme.surfaceContainer.toArgb()
         val primaryColor = colorScheme.primary.toArgb()
         val onSurfaceColor = colorScheme.onSurface.toArgb()
         val onSurfaceVariantColor = colorScheme.onSurfaceVariant.toArgb()

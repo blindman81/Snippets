@@ -36,8 +36,8 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -208,11 +208,11 @@ fun EditPhotoDialog(
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surfaceContainer
+            color = MaterialTheme.colorScheme.surface
         ) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = MaterialTheme.colorScheme.surface,
                 topBar = {
                     SmallFlexibleAppBar(
                         title = "Edit photo",
@@ -300,8 +300,8 @@ fun EditPhotoDialog(
                             },
                             shape = TextFieldDefaults.roundedShape,
                             colors = TextFieldDefaults.tonalColors().copy(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -408,8 +408,8 @@ fun EditPhotoDialog(
                             },
                             shape = TextFieldDefaults.roundedShape,
                             colors = TextFieldDefaults.tonalColors().copy(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -530,8 +530,8 @@ fun EditPhotoDialog(
                         Triple("Half star", R.drawable.ic_star_half, 3),
                         Triple("Full star", R.drawable.ic_star_filled, MAX_RATING)
                     )
-                    val ratingContentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
-                        buttonSize = FilledTonalToggleButtonDefaults.size,
+                    val ratingContentPadding = ToggleButtonDefaults.contentPaddingFor(
+                        buttonSize = ToggleButtonDefaults.size,
                         hasStartIcon = true
                     )
 
@@ -550,7 +550,7 @@ fun EditPhotoDialog(
                             customItem(
                                 buttonGroupContent = {
                                     val interactionSource = remember { MutableInteractionSource() }
-                                    FilledTonalToggleButton(
+                                    ToggleButton(
                                         checked = isSelected,
                                         onCheckedChange = { checked ->
                                             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)

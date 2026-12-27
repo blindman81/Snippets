@@ -70,7 +70,7 @@ fun SearchTopBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(MaterialTheme.colorScheme.surface)
     ) {
         SearchBar(
             state = searchBarState,
@@ -83,7 +83,7 @@ fun SearchTopBar(
         )
         SecondaryTabRow(
             selectedTabIndex = selectedSearchTab,
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.primary,
             divider = {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
