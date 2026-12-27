@@ -432,6 +432,8 @@ class UserPreferencesRepository(private val context: Context) {
             (settings["hide_navigation_bar_on_scroll"] as? Boolean)?.let { preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = it }
             (settings["shot_scroll_direction"] as? String)?.let { preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] = it }
             (settings["auto_backup_schedule"] as? String)?.let { preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = it }
+            (settings["profile_name"] as? String)?.let { preferences[PreferencesKeys.PROFILE_NAME] = it }
+            (settings["profile_photo_uri"] as? String)?.let { preferences[PreferencesKeys.PROFILE_PHOTO_URI] = it }
             (settings["notification_reminder_enabled"] as? Boolean)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] = it }
             (settings["notification_reminder_hour"] as? Number)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_HOUR] = it.toInt() }
             (settings["notification_reminder_minute"] as? Number)?.let { preferences[PreferencesKeys.NOTIFICATION_REMINDER_MINUTE] = it.toInt() }
