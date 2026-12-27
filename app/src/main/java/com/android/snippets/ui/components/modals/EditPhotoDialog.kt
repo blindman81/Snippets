@@ -1,4 +1,4 @@
-﻿// Full-screen dialog (Material 3) for editing photo details.
+// Full-screen dialog (Material 3) for editing photo details.
 package com.android.snippets.ui.components
 
 import com.ln.android.snippets.R
