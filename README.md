@@ -6,6 +6,8 @@
 
 Log your food!
 
+Write upto 15 letters of Snippets describing your feelings and thoughts of the food you eat.
+
 Create groups to see what food others and your friends ate and thought about them.
 
 Rate food, check your Stats and more.
