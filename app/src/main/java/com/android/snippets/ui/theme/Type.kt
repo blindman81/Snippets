@@ -33,68 +33,6 @@ val GoogleSans = FontFamily(
 
 val GoogleSansFlexRound = GoogleSans
 
-val GoogleSansAppBar = FontFamily(
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.Medium,
-        variationSettings = FontVariation.Settings(
-            roundness(100f),
-            FontVariation.weight(500),
-            FontVariation.width(150f)
-        )
-    ),
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.SemiBold,
-        variationSettings = FontVariation.Settings(
-            roundness(100f),
-            FontVariation.weight(600),
-            FontVariation.width(150f)
-        )
-    ),
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.Bold,
-        variationSettings = FontVariation.Settings(
-            roundness(100f),
-            FontVariation.weight(700),
-            FontVariation.width(150f)
-        )
-    ),
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.Black,
-        variationSettings = FontVariation.Settings(
-            roundness(100f),
-            FontVariation.weight(900),
-            FontVariation.width(150f)
-        )
-    )
-)
-
-val GoogleSansNoSnippets = FontFamily(
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.Medium,
-        variationSettings = FontVariation.Settings(
-            roundness(100f),
-            FontVariation.weight(500),
-            FontVariation.width(100f),
-            FontVariation.slant(0f)
-        )
-    ),
-    Font(
-        R.font.google_sans_flex,
-        weight = FontWeight.SemiBold,
-        variationSettings = FontVariation.Settings(
-            roundness(100f),
-            FontVariation.weight(600),
-            FontVariation.width(100f),
-            FontVariation.slant(0f)
-        )
-    )
-)
-
 val Typography = Typography(fontFamily = GoogleSans)
 
 val RobotoFlex = FontFamily(
@@ -106,41 +44,6 @@ val RobotoFlex = FontFamily(
     Font(R.font.roboto_flex, weight = FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
     Font(R.font.roboto_flex, weight = FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800))),
     Font(R.font.roboto_flex, weight = FontWeight.Black, variationSettings = FontVariation.Settings(FontVariation.weight(900)))
-)
-
-val RobotoFlexAppBar = FontFamily(
-    Font(
-        R.font.roboto_flex,
-        weight = FontWeight.Medium,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(500),
-            FontVariation.width(150f)
-        )
-    ),
-    Font(
-        R.font.roboto_flex,
-        weight = FontWeight.SemiBold,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(600),
-            FontVariation.width(150f)
-        )
-    ),
-    Font(
-        R.font.roboto_flex,
-        weight = FontWeight.Bold,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(700),
-            FontVariation.width(150f)
-        )
-    ),
-    Font(
-        R.font.roboto_flex,
-        weight = FontWeight.Black,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(900),
-            FontVariation.width(150f)
-        )
-    )
 )
 
 val RobotoFlexTypography = Typography(fontFamily = RobotoFlex)

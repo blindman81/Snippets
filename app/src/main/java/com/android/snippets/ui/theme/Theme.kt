@@ -29,7 +29,6 @@ import com.android.snippets.model.ThemePreference
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 val LocalAppFontFamily = staticCompositionLocalOf<FontFamily> { GoogleSans }
-val LocalAppBarFontFamily = staticCompositionLocalOf<FontFamily> { GoogleSansAppBar }
 val LocalHapticFeedbackEnabled = staticCompositionLocalOf { true }
 
 private val LightColorScheme = lightColorScheme(
@@ -131,7 +130,7 @@ fun SnippetsTheme(
         ).value.useDynamicColors
     }
     val resolvedFontPreference = fontPreference ?: if (view.isInEditMode) {
-        FontPreference.GOOGLE_SANS_FLEX
+        FontPreference.SYSTEM
     } else {
         val repo = remember(context) { UserPreferencesRepository.getInstance(context) }
         repo.fontPreferenceFlow.collectAsState(initial = repo.getCachedFontPreferenceSync()).value
@@ -157,11 +156,6 @@ fun SnippetsTheme(
         FontPreference.ROBOTO_FLEX -> RobotoFlex
         FontPreference.SYSTEM -> FontFamily.Default
     }
-    val appBarFontFamily = when (resolvedFontPreference) {
-        FontPreference.GOOGLE_SANS_FLEX -> GoogleSansAppBar
-        FontPreference.ROBOTO_FLEX -> RobotoFlexAppBar
-        FontPreference.SYSTEM -> FontFamily.Default
-    }
     val typography = when (resolvedFontPreference) {
         FontPreference.GOOGLE_SANS_FLEX -> Typography
         FontPreference.ROBOTO_FLEX -> RobotoFlexTypography
@@ -181,7 +175,7 @@ fun SnippetsTheme(
     if (!view.isInEditMode) {
         val activity = (view.context as? ComponentActivity) ?: (context as? ComponentActivity)
         if (activity != null && activity !is com.android.snippets.ui.ShotActivity) {
-            val argbColor = colorScheme.surfaceContainer.toArgb()
+            val argbColor = colorScheme.surface.toArgb()
             LaunchedEffect(activity, darkTheme, argbColor) {
                 val window = activity.window
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -200,7 +194,6 @@ fun SnippetsTheme(
     CompositionLocalProvider(
         LocalIsDarkTheme provides darkTheme,
         LocalAppFontFamily provides appFontFamily,
-        LocalAppBarFontFamily provides appBarFontFamily,
         LocalHapticFeedback provides appHapticFeedback,
         LocalHapticFeedbackEnabled provides resolvedHapticEnabled
     ) {
@@ -217,7 +210,7 @@ fun SnippetsTheme(
 fun ComponentActivity.configurePredictiveBackTransition(surfaceContainerColor: Int? = null) {
     val color = surfaceContainerColor ?: run {
         val typedValue = android.util.TypedValue()
-        if (theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainer, typedValue, true)) {
+        if (theme.resolveAttribute(com.google.android.material.R.attr.colorSurface, typedValue, true)) {
             typedValue.data
         } else null
     } ?: return
