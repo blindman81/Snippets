@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.os.Build
 import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.logic.AutoBackupWorker
+import com.android.snippets.logic.GroupNotificationHelper
 import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.theme.applyApplicationNightMode
 import dagger.hilt.android.HiltAndroidApp
@@ -34,6 +35,7 @@ class SnippetsApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         removeLegacyNotificationChannels()
+        GroupNotificationHelper.ensureChannels(this)
         initThemePreference()
         reconcileAutoBackupSchedule()
     }
