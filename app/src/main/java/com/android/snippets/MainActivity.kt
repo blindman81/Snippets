@@ -230,7 +230,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             val uiState by viewModel.uiState.collectAsStateWithLifecycle()

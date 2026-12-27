@@ -35,7 +35,7 @@ class ReorderBoxesActivity : ComponentActivity() {
             SnippetsTheme(darkTheme = isDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     ReorderBoxesScreen(
                         orderedBoxes = viewModel.orderedBoxes,

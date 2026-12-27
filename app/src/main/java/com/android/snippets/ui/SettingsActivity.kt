@@ -43,7 +43,7 @@ class SettingsActivity : ComponentActivity() {
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     SettingsScreen(viewModel = viewModel)
                 }

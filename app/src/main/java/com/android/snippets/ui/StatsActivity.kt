@@ -37,7 +37,7 @@ class StatsActivity : ComponentActivity() {
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     StatsScreen(viewModel = viewModel)
                 }

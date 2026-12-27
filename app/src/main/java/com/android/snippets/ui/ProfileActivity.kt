@@ -42,7 +42,7 @@ class ProfileActivity : ComponentActivity() {
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     ProfileScreen(viewModel = viewModel)
                 }
