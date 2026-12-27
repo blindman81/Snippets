@@ -119,6 +119,7 @@ fun AboutGroupScreen(
     val groupEmoji = group?.emoji.orEmpty()
     val hasMediaOrEmoji = groupPhotoUri.isNotBlank() || groupEmoji.isNotBlank()
     val isPublic = group?.isPublic == true
+    val notificationsEnabled = group?.notificationsEnabled != false
     val selectedBox = group?.selectedBox
     val members = group?.members.orEmpty()
     val owner = members.firstOrNull { it.isOwner } ?: members.firstOrNull()
@@ -543,6 +544,47 @@ fun AboutGroupScreen(
                         fontFamily = LocalAppFontFamily.current,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    if (group != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        val notifCheckPainter = painterResource(id = R.drawable.ic_check)
+                        val notifClosePainter = painterResource(id = R.drawable.ic_close)
+                        ExpressiveSegmentedListItem(
+                            index = 0,
+                            count = 1,
+                            label = "Notifications",
+                            trailingContent = {
+                                androidx.compose.material3.Switch(
+                                    checked = notificationsEnabled,
+                                    onCheckedChange = { checked ->
+                                        haptic.performHapticFeedback(
+                                            if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                        )
+                                        val updated = GroupStore.toggleGroupNotifications(context, groupId)
+                                        group = updated.find { it.id == groupId }
+                                    },
+                                    colors = androidx.compose.material3.SwitchDefaults.colors(
+                                        checkedIconColor = MaterialTheme.colorScheme.primary
+                                    ),
+                                    thumbContent = {
+                                        Icon(
+                                            painter = if (notificationsEnabled) notifCheckPainter else notifClosePainter,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
+                                        )
+                                    }
+                                )
+                            },
+                            onClick = {
+                                val next = !notificationsEnabled
+                                haptic.performHapticFeedback(
+                                    if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                )
+                                val updated = GroupStore.toggleGroupNotifications(context, groupId)
+                                group = updated.find { it.id == groupId }
+                            }
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
@@ -566,7 +608,8 @@ fun AboutGroupScreen(
 
                         val isOwnerCurrentUser = (owner.id == "owner_self") ||
                             (currentUid != null && owner.id == currentUid) ||
-                            (owner.isOwner && isOwner)
+                            (owner.isOwner && isOwner) ||
+                            owner.name.equals("You", ignoreCase = true)
                         val ownerDisplayName = if (isOwnerCurrentUser && currentUserName.isNotBlank()) currentUserName else owner.name
                         val ownerPhotoUri = if (isOwnerCurrentUser) currentUserPhotoUri else ""
 
@@ -614,7 +657,9 @@ fun AboutGroupScreen(
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     otherMembers.forEachIndexed { idx, member ->
-                                        val isCurrentUser = currentUid != null && member.id == currentUid
+                                        val isCurrentUser = (currentUid != null && member.id == currentUid) ||
+                                            member.id.startsWith("member_") ||
+                                            member.name.equals("You", ignoreCase = true)
                                         val memberDisplayName = if (isCurrentUser && currentUserName.isNotBlank()) currentUserName else member.name
                                         val memberPhotoUri = if (isCurrentUser) currentUserPhotoUri else ""
                                         ExpressiveSegmentedListItem(
