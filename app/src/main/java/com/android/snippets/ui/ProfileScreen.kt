@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.snippets.ui.shapes.cookieShape
 import coil3.compose.AsyncImage
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.theme.LocalAppFontFamily
@@ -124,7 +124,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
             ) {
                 Surface(
                     modifier = Modifier.size(120.dp),
-                    shape = CircleShape,
+                    shape = cookieShape(),
                     color = MaterialTheme.colorScheme.surfaceContainer
                 ) {
                     if (hasPhoto) {
@@ -133,7 +133,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                             contentDescription = "Profile picture",
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(CircleShape),
+                                .clip(cookieShape()),
                             contentScale = ContentScale.Crop
                         )
                     } else {
