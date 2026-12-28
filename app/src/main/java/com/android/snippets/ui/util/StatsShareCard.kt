@@ -25,6 +25,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.android.snippets.ui.shapes.cookiePath
 import com.ln.android.snippets.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -263,24 +264,22 @@ object StatsShareCard {
         canvas.drawText("Snippets", brandTextX, brandBaseline, brandTitlePaint)
         currentY += brandHeaderHeight + gapAfterBrandHeader
 
-        // Top center: circular profile picture
+        // Top center: 9-sided cookie profile picture
         val avatarRect = RectF(
             centerX - avatarRadius,
             currentY,
             centerX + avatarRadius,
             currentY + avatarSize
         )
+        val avatarCookiePath = cookiePath(centerX, avatarRect.centerY(), avatarRadius)
         val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = cardColor
         }
-        canvas.drawOval(avatarRect, circlePaint)
+        canvas.drawPath(avatarCookiePath, circlePaint)
 
         if (profileBitmap != null) {
             canvas.save()
-            val clipPath = Path().apply {
-                addOval(avatarRect, Path.Direction.CW)
-            }
-            canvas.clipPath(clipPath)
+            canvas.clipPath(avatarCookiePath)
 
             val scale = maxOf(
                 avatarSize / profileBitmap.width.toFloat(),
