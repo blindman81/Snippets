@@ -125,7 +125,8 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                 Surface(
                     modifier = Modifier.size(120.dp),
                     shape = cookieShape(),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
                     if (hasPhoto) {
                         AsyncImage(
@@ -143,7 +144,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                             modifier = Modifier
                                 .padding(34.dp)
                                 .fillMaxSize(),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
