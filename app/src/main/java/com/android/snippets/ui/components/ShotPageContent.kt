@@ -334,8 +334,9 @@ private fun ShotMetadataStack(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val avatarShape = cookieShape()
                 Surface(
-                    shape = CircleShape,
+                    shape = avatarShape,
                     color = shotColorScheme.surface,
                     modifier = Modifier.size(32.dp)
                 ) {
@@ -346,7 +347,7 @@ private fun ShotMetadataStack(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(CircleShape)
+                                .clip(avatarShape)
                         )
                     } else {
                         Box(
