@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -60,6 +59,7 @@ import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.components.StatusBarBrush
 import com.android.snippets.ui.components.statusBarBlur
+import com.android.snippets.ui.shapes.CookieIconSurface
 import com.android.snippets.ui.shapes.cookieShape
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.adaptiveContentWidth
@@ -71,7 +71,6 @@ private data class MoreItemData(
     val icon: Any,
     val subtext: String? = null,
     val leadingContent: (@Composable () -> Unit)? = null,
-    val useCookieShape: Boolean = false,
     val onClick: () -> Unit
 )
 
@@ -122,7 +121,7 @@ fun MoreScreen(
     ) {
         val profileLabel = trimmedProfileName.ifBlank { "Profile" }
         val profileSubtext = if (trimmedProfileName.isNotBlank()) "Profile" else "Set profile picture and name"
-        val profileLeadingContent: (@Composable () -> Unit)? = if (profilePhotoUri.isNotBlank()) {
+        val profileLeadingContent: @Composable () -> Unit = if (profilePhotoUri.isNotBlank()) {
             {
                 AsyncImage(
                     model = profilePhotoUri,
@@ -134,7 +133,15 @@ fun MoreScreen(
                 )
             }
         } else {
-            null
+            {
+                CookieIconSurface(size = 44.dp) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_person_filled),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
         }
 
         listOf(
@@ -144,7 +151,6 @@ fun MoreScreen(
                     icon = R.drawable.ic_person_filled,
                     subtext = profileSubtext,
                     leadingContent = profileLeadingContent,
-                    useCookieShape = true,
                     onClick = { context.startActivity(Intent(context, ProfileActivity::class.java)) }
                 ),
                 MoreItemData(
@@ -263,7 +269,7 @@ fun MoreScreen(
                             }
 
                             recentGroups.forEachIndexed { index, group ->
-                                val groupLeading: (@Composable () -> Unit)? = when {
+                                val groupLeading: @Composable () -> Unit = when {
                                     group.photoUri.isNotBlank() -> {
                                         {
                                             AsyncImage(
@@ -278,28 +284,28 @@ fun MoreScreen(
                                     }
                                     group.emoji.isNotBlank() -> {
                                         {
-                                            androidx.compose.material3.Surface(
-                                                shape = cookieShape(),
-                                                color = MaterialTheme.colorScheme.surface,
-                                                modifier = Modifier.size(44.dp)
-                                            ) {
-                                                androidx.compose.foundation.layout.Box(
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(text = group.emoji)
-                                                }
+                                            CookieIconSurface(size = 44.dp) {
+                                                Text(text = group.emoji)
                                             }
                                         }
                                     }
-                                    else -> null
+                                    else -> {
+                                        {
+                                            CookieIconSurface(size = 44.dp) {
+                                                Icon(
+                                                    painter = painterResource(id = R.drawable.ic_group),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(24.dp)
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                                 ExpressiveSegmentedListItem(
                                     index = index,
                                     count = recentGroups.size,
                                     label = group.name,
                                     icon = R.drawable.ic_group,
-                                    iconShape = cookieShape(),
                                     leadingContent = groupLeading,
                                     trailingContent = if (group.newPhotosCount > 0) {
                                         {
@@ -336,7 +342,6 @@ fun MoreScreen(
                                 label = item.label,
                                 subtext = item.subtext,
                                 icon = item.icon,
-                                iconShape = if (item.useCookieShape) cookieShape() else CircleShape,
                                 leadingContent = item.leadingContent,
                                 onClick = item.onClick
                             )
