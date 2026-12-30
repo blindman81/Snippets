@@ -1890,7 +1890,8 @@ class SnippetsViewModel @Inject constructor(
         name: String?,
         locationName: String?,
         rating: Int,
-        snippets: List<String>? = null
+        snippets: List<String>? = null,
+        isPublic: Boolean? = null
     ) {
         val trimmedName = name?.trim()?.takeIf { it.isNotBlank() }?.take(25)
         val trimmedLocationName = locationName?.trim()?.takeIf { it.isNotBlank() }
@@ -1898,13 +1899,12 @@ class SnippetsViewModel @Inject constructor(
 
         updateSinglePhoto(photoId) {
             val nextSnippets = snippets ?: it.snippets
-            val becameWithSnippet = it.snippets.isEmpty() && nextSnippets.isNotEmpty()
             it.copy(
                 name = trimmedName,
                 locationName = trimmedLocationName,
                 rating = coercedRating,
                 snippets = nextSnippets,
-                isPublic = if (becameWithSnippet) true else it.isPublic
+                isPublic = isPublic ?: it.isPublic
             )
         }
         setPhotosInternal(photos, recomputeDerived = true)

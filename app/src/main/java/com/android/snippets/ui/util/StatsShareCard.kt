@@ -37,7 +37,7 @@ object StatsShareCard {
     suspend fun shareSectionStats(
         context: Context,
         sectionTitle: String,
-        items: List<Pair<String, String>>,
+        items: List<Triple<String, String, Int?>>,
         profileName: String,
         profilePhotoUri: String,
         colorScheme: ColorScheme
@@ -80,7 +80,7 @@ object StatsShareCard {
     private suspend fun createShareableStatsUri(
         context: Context,
         sectionTitle: String,
-        items: List<Pair<String, String>>,
+        items: List<Triple<String, String, Int?>>,
         profileName: String,
         profilePhotoUri: String,
         colorScheme: ColorScheme
@@ -142,7 +142,7 @@ object StatsShareCard {
     private fun renderStatsBitmap(
         context: Context,
         sectionTitle: String,
-        items: List<Pair<String, String>>,
+        items: List<Triple<String, String, Int?>>,
         profileName: String,
         profileBitmap: Bitmap?,
         appIconBitmap: Bitmap?,
@@ -207,7 +207,7 @@ object StatsShareCard {
         }
 
         val displayItems = if (items.isEmpty()) {
-            listOf("0" to "No $sectionTitle yet")
+            listOf(Triple("0", "No $sectionTitle yet", null))
         } else {
             items
         }
@@ -336,7 +336,8 @@ object StatsShareCard {
             color = cardColor
         }
         val cardWidth = width - horizontalPadding * 2f
-        val maxTextWidth = cardWidth - itemHorizontalPadding * 2f
+        val leadingIconSize = 56f
+        val leadingIconGap = 32f
         val valueFm = valuePaint.fontMetrics
         val labelFm = labelPaint.fontMetrics
         val valueHeight = valueFm.descent - valueFm.ascent
@@ -344,7 +345,7 @@ object StatsShareCard {
         val textGap = 8f
         val combinedTextHeight = valueHeight + textGap + labelHeight
 
-        displayItems.forEachIndexed { index, (value, label) ->
+        displayItems.forEachIndexed { index, (value, label, iconRes) ->
             val topRadius = if (index == 0 || displayItems.size == 1) outerRadius else innerRadius
             val bottomRadius = if (index == displayItems.lastIndex || displayItems.size == 1) outerRadius else innerRadius
             val radii = floatArrayOf(
@@ -364,6 +365,29 @@ object StatsShareCard {
             }
             canvas.drawPath(cardPath, cardPaint)
 
+            val contentStartX = horizontalPadding + itemHorizontalPadding
+            var textX = contentStartX
+            var maxTextWidth = cardWidth - itemHorizontalPadding * 2f
+
+            if (iconRes != null) {
+                val iconDrawable = ResourcesCompat.getDrawable(context.resources, iconRes, context.theme)
+                if (iconDrawable != null) {
+                    val wrapped = DrawableCompat.wrap(iconDrawable).mutate()
+                    DrawableCompat.setTint(wrapped, onSurfaceVariantColor)
+                    val iconLeft = contentStartX.toInt()
+                    val iconTop = (currentY + (itemHeight - leadingIconSize) / 2f).toInt()
+                    wrapped.setBounds(
+                        iconLeft,
+                        iconTop,
+                        iconLeft + leadingIconSize.toInt(),
+                        iconTop + leadingIconSize.toInt()
+                    )
+                    wrapped.draw(canvas)
+                    textX = contentStartX + leadingIconSize + leadingIconGap
+                    maxTextWidth -= leadingIconSize + leadingIconGap
+                }
+            }
+
             val textStartY = currentY + (itemHeight - combinedTextHeight) / 2f
             val ellipsizedValue = TextUtils.ellipsize(
                 value,
@@ -378,7 +402,6 @@ object StatsShareCard {
                 TextUtils.TruncateAt.END
             ).toString()
 
-            val textX = horizontalPadding + itemHorizontalPadding
             canvas.drawText(ellipsizedValue, textX, textStartY - valueFm.ascent, valuePaint)
             canvas.drawText(
                 ellipsizedLabel,

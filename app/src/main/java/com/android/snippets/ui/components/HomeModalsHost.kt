@@ -200,19 +200,17 @@ fun HomeModalsHost(
                     locationSuggestions = viewModel.allUniqueLocations,
                     photoId = currentModalPhoto.id,
                     initialIsPublic = currentModalPhoto.isPublic,
-                    onTogglePublic = { isPublic ->
-                        viewModel.setPhotoPublic(currentModalPhoto.id, isPublic)
-                    },
                     initialRating = currentModalPhoto.rating,
                     initialSnippets = currentModalPhoto.snippets,
                     onDismiss = onCloseEditPhotoDialog,
-                    onSave = { name, locationName, rating, snippets ->
+                    onSave = { name, locationName, rating, snippets, isPublic ->
                         viewModel.updatePhotoDetails(
                             photoId = currentModalPhoto.id,
                             name = name,
                             locationName = locationName,
                             rating = rating,
-                            snippets = snippets
+                            snippets = snippets,
+                            isPublic = isPublic
                         )
                         onCloseEditPhotoDialog()
                     }

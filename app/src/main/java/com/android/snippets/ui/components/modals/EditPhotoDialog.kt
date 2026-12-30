@@ -95,11 +95,10 @@ fun EditPhotoDialog(
     locationSuggestions: List<String> = emptyList(),
     photoId: String = "",
     initialIsPublic: Boolean = true,
-    onTogglePublic: (Boolean) -> Unit = {},
     initialRating: Int,
     initialSnippets: List<String> = emptyList(),
     onDismiss: () -> Unit,
-    onSave: (name: String?, locationName: String?, rating: Int, snippets: List<String>) -> Unit
+    onSave: (name: String?, locationName: String?, rating: Int, snippets: List<String>, isPublic: Boolean) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -131,7 +130,7 @@ fun EditPhotoDialog(
     var showLocationInPublicLiveShots by remember(photoId) {
         mutableStateOf(PhotoPrivacyPrefs.isLocationShownInPublicLiveShots(context, photoId))
     }
-    var isLiveShotPublic by remember(photoId, initialIsPublic) {
+    var isLiveShotPublic by remember(photoId) {
         mutableStateOf(initialIsPublic)
     }
     val initialHideFromGroups = remember(photoId) {
@@ -170,7 +169,8 @@ fun EditPhotoDialog(
         currentName != initialTrimmedName ||
             currentLocationName != initialCleanLocation ||
             selectedRating != coercedInitialRating ||
-            currentSnippets != initialSnippets
+            currentSnippets != initialSnippets ||
+            isLiveShotPublic != initialIsPublic
     }
 
     val requestDismiss = {
@@ -193,10 +193,7 @@ fun EditPhotoDialog(
         if (photoId.isNotBlank() && hideFromGroups != initialHideFromGroups) {
             GroupStore.togglePhotoShownInGroups(context, photoId)
         }
-        onSave(trimmedName, trimmedLocationName, selectedRating, currentSnippets)
-        if (isLiveShotPublic != initialIsPublic) {
-            onTogglePublic(isLiveShotPublic)
-        }
+        onSave(trimmedName, trimmedLocationName, selectedRating, currentSnippets, isLiveShotPublic)
     }
 
     Dialog(

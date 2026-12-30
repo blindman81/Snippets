@@ -52,7 +52,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val colorScheme = MaterialTheme.colorScheme
-    val onShareSection: (String, List<Pair<String, String>>) -> Unit = { title, items ->
+    val onShareSection: (String, List<Triple<String, String, Int?>>) -> Unit = { title, items ->
         coroutineScope.launch {
             StatsShareCard.shareSectionStats(
                 context = context,
@@ -75,18 +75,24 @@ fun StatsScreen(viewModel: StatsViewModel) {
 
     val insightItems = remember(uiState) {
         listOf(
-            "Photos" to uiState.totalPhotos.toString(),
-            "Snippets" to uiState.uniqueSnippetsCount.toString(),
-            "Most used Snippet" to (uiState.mostUsedSnippet?.let { "$it - ${uiState.mostUsedSnippetCount}" } ?: "None"),
-            "Photos this month" to uiState.photosThisMonthCount.toString(),
-            "Snippets this month" to uiState.newSnippetsThisMonthCount.toString(),
-            "Most used Snippet this month" to (uiState.mostUsedSnippetThisMonth?.let { "$it - ${uiState.mostUsedSnippetThisMonthCount}" } ?: "None"),
-            "Photo upload streak" to "${uiState.currentStreakDays} Days",
-            "Photo upload max streak" to "${uiState.longestStreakDays} Days"
+            Triple("Photos", uiState.totalPhotos.toString(), R.drawable.ic_photo),
+            Triple("Snippets", uiState.uniqueSnippetsCount.toString(), R.drawable.ic_text_snippet),
+            Triple("Live shot likes", uiState.liveShotLikesCount.toString(), R.drawable.ic_favorite_filled),
+            Triple("Most used Snippet", uiState.mostUsedSnippet?.let { "$it - ${uiState.mostUsedSnippetCount}" } ?: "None", R.drawable.ic_event_repeat),
+            Triple("Photos this month", uiState.photosThisMonthCount.toString(), R.drawable.ic_calendar_month),
+            Triple("Snippets this month", uiState.newSnippetsThisMonthCount.toString(), R.drawable.ic_calendar_month),
+            Triple("Most used Snippet this month", uiState.mostUsedSnippetThisMonth?.let { "$it - ${uiState.mostUsedSnippetThisMonthCount}" } ?: "None", R.drawable.ic_event_repeat),
+            Triple("Photo upload streak", "${uiState.currentStreakDays} Days", R.drawable.ic_event_available),
+            Triple("Photo upload max streak", "${uiState.longestStreakDays} Days", R.drawable.ic_event_available)
         )
     }
 
-    val ratingList = remember { listOf(5, 4, 3, 2, 1, 0) }
+    val ratingItems = remember(uiState) {
+        listOf(
+            Triple("Half star", uiState.halfStarCount, R.drawable.ic_star_half),
+            Triple("Full star", uiState.fullStarCount, R.drawable.ic_star_filled)
+        )
+    }
     val topLocations = uiState.topLocations
 
     var showShareSectionDialog by remember { mutableStateOf(false) }
@@ -149,11 +155,12 @@ fun StatsScreen(viewModel: StatsViewModel) {
                         modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
                     )
 
-                    insightItems.forEachIndexed { index, (previousLabel, value) ->
+                    insightItems.forEachIndexed { index, (previousLabel, value, iconRes) ->
                         ExpressiveSegmentedListItem(
                             index = index,
                             count = insightItems.size,
                             label = value,
+                            icon = iconRes,
                             subtext = previousLabel,
                             onClick = {}
                         )
@@ -165,13 +172,12 @@ fun StatsScreen(viewModel: StatsViewModel) {
                         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
                     )
 
-                    ratingList.forEachIndexed { index, r ->
-                        val count = uiState.ratingCounts.getOrElse(r) { 0 }
-                        val ratingLabel = if (r == 1) "1 star" else "$r stars"
+                    ratingItems.forEachIndexed { index, (ratingLabel, count, iconRes) ->
                         ExpressiveSegmentedListItem(
                             index = index,
-                            count = ratingList.size,
+                            count = ratingItems.size,
                             label = count.toString(),
+                            icon = iconRes,
                             subtext = ratingLabel,
                             trailingContent = {
                                 Icon(
@@ -198,6 +204,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 index = index,
                                 count = topLocations.size,
                                 label = count.toString(),
+                                icon = R.drawable.ic_location_on_filled,
                                 subtext = name,
                                 trailingContent = {
                                     Icon(
@@ -263,13 +270,9 @@ fun StatsScreen(viewModel: StatsViewModel) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         showShareSectionDialog = false
                         val shareItems = when (selectedShareSection) {
-                            "Insights" -> insightItems.map { (label, value) -> value to label }
-                            "Ratings" -> ratingList.map { r ->
-                                val count = uiState.ratingCounts.getOrElse(r) { 0 }
-                                val ratingLabel = if (r == 1) "1 star" else "$r stars"
-                                count.toString() to ratingLabel
-                            }
-                            else -> topLocations.map { (name, count) -> count.toString() to name }
+                            "Insights" -> insightItems.map { (label, value, iconRes) -> Triple(value, label, iconRes) }
+                            "Ratings" -> ratingItems.map { (ratingLabel, count, iconRes) -> Triple(count.toString(), ratingLabel, iconRes) }
+                            else -> topLocations.map { (name, count) -> Triple(count.toString(), name, R.drawable.ic_location_on_filled) }
                         }
                         onShareSection(selectedShareSection, shareItems)
                     }

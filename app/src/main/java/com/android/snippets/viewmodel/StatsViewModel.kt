@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.data.repository.PhotoRepository
+import com.android.snippets.data.repository.RemoteShotsRepository
 import com.android.snippets.logic.SnippetManager
 import com.android.snippets.model.Photo
 import com.android.snippets.model.ThemePreference
@@ -39,8 +40,10 @@ data class StatsUiState(
     val mostUsedSnippetThisMonth: String? = null,
     val mostUsedSnippetThisMonthCount: Int = 0,
     val longestStreakDays: Int = 0,
-    val ratingCounts: List<Int> = List(6) { 0 },
+    val halfStarCount: Int = 0,
+    val fullStarCount: Int = 0,
     val topLocations: List<Pair<String, Int>> = emptyList(),
+    val liveShotLikesCount: Int = 0,
     val profileName: String = "",
     val profilePhotoUri: String = ""
 )
@@ -49,7 +52,8 @@ data class StatsUiState(
 class StatsViewModel @Inject constructor(
     application: Application,
     private val photoRepository: PhotoRepository,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val remoteShotsRepository: RemoteShotsRepository
 ) : AndroidViewModel(application) {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -84,6 +88,15 @@ class StatsViewModel @Inject constructor(
         }
 
         viewModelScope.launch(Dispatchers.IO) {
+            remoteShotsRepository.observeMyShotLikes().collectLatest { likesMap ->
+                val totalLikes = likesMap.values.sum()
+                val updated = _uiState.value.copy(liveShotLikesCount = totalLikes)
+                cachedUiState = (cachedUiState ?: updated).copy(liveShotLikesCount = totalLikes)
+                _uiState.value = updated
+            }
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
             combine(
                 photoRepository.allPhotosFlow,
                 userPreferencesRepository.userPreferencesFlow
@@ -112,7 +125,7 @@ class StatsViewModel @Inject constructor(
                 val computed = computeStats(
                     photos = roomPhotos,
                     firstSeenMap = combinedFirstSeen
-                )
+                ).copy(liveShotLikesCount = cachedUiState?.liveShotLikesCount ?: _uiState.value.liveShotLikesCount)
                 cachedUiState = computed
                 cachedPhotoKeys = photoKeys
                 cachedFirstSeenMap = combinedFirstSeen
@@ -198,7 +211,8 @@ class StatsViewModel @Inject constructor(
         val snippetCounts = LinkedHashMap<String, Int>()
         val snippetCountsThisMonth = LinkedHashMap<String, Int>()
         val photoDaysSet = HashSet<Day>()
-        val ratingCounts = IntArray(6)
+        var halfStarCount = 0
+        var fullStarCount = 0
         val locationCounts = LinkedHashMap<String, Int>()
         var photosThisMonthCount = 0
 
@@ -228,7 +242,10 @@ class StatsViewModel @Inject constructor(
                 photosThisMonthCount++
             }
 
-            ratingCounts[photo.rating.coerceIn(0, 5)]++
+            when {
+                photo.rating >= 4 -> fullStarCount++
+                photo.rating in 1..3 -> halfStarCount++
+            }
 
             val loc = photo.locationName?.trim()?.takeIf { it.isNotEmpty() }
             if (!loc.isNullOrEmpty()) {
@@ -271,7 +288,8 @@ class StatsViewModel @Inject constructor(
             mostUsedSnippetThisMonth = mostUsedSnippetThisMonth?.first,
             mostUsedSnippetThisMonthCount = mostUsedSnippetThisMonth?.second ?: 0,
             longestStreakDays = longestStreakDays,
-            ratingCounts = ratingCounts.toList(),
+            halfStarCount = halfStarCount,
+            fullStarCount = fullStarCount,
             topLocations = topLocations
         )
     }
