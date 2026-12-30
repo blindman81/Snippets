@@ -3,4 +3,5 @@
     <color name="splash_background">@color/splash_bg_dark</color>
     <color name="splash_icon_container">#4F378B</color>
     <color name="splash_icon_glyph">#EADDFF</color>
+    <color name="shortcut_icon_container">#111318</color>
 </resources>
