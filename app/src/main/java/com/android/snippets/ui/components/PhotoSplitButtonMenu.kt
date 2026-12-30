@@ -75,7 +75,7 @@ fun PhotoSplitButtonMenu(
                 shape = MenuDefaults.itemShape(0, 2).shape,
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_edit),
+                        painter = painterResource(id = R.drawable.ic_edit_outlined),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
@@ -91,7 +91,7 @@ fun PhotoSplitButtonMenu(
                 shape = MenuDefaults.itemShape(1, 2).shape,
                 leadingIcon = {
                     Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_replace_image),
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_replace_image_outlined),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
@@ -115,7 +115,7 @@ fun PhotoSplitButtonMenu(
                 enabled = hasSnippets,
                 leadingIcon = {
                     Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_save_symbol),
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_save_symbol_outlined),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
@@ -132,7 +132,7 @@ fun PhotoSplitButtonMenu(
                 enabled = hasSnippets,
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_share),
+                        painter = painterResource(id = R.drawable.ic_share_outlined),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
@@ -155,7 +155,7 @@ fun PhotoSplitButtonMenu(
                 shape = MenuDefaults.itemShape(0, 1).shape,
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_delete),
+                        painter = painterResource(id = R.drawable.ic_delete_outlined),
                         contentDescription = null,
                         modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                     )
