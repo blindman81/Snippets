@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui.components
+package com.android.snippets.ui.components
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -161,7 +161,7 @@ fun FilterPhotosPager(
                     bottomPadding = bottomPadding,
                     leadingIcon = { _ ->
                         Icon(
-                            painter = painterResource(R.drawable.ic_location_on_filled),
+                            painter = painterResource(R.drawable.ic_location_on_outlined),
                             contentDescription = null,
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )

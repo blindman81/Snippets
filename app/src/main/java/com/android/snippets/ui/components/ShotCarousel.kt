@@ -318,12 +318,12 @@ private fun ShotCarouselCard(
                     .background(Color.Black.copy(alpha = 0.25f)),
                 contentAlignment = Alignment.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_favorite_filled),
+                        painter = painterResource(id = R.drawable.ic_favorite),
                         contentDescription = "Favorites",
                         tint = Color.White,
                         modifier = Modifier.size(18.dp)

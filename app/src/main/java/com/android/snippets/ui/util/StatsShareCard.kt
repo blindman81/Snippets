@@ -131,9 +131,17 @@ object StatsShareCard {
 
     private fun loadAppIconBitmap(context: Context): Bitmap? {
         return try {
-            context.assets.open("SnippetsAppIconRound.png").use { input ->
-                BitmapFactory.decodeStream(input)
-            }
+            val size = 256
+            val drawable = ResourcesCompat.getDrawable(
+                context.resources,
+                R.mipmap.ic_launcher_round,
+                context.theme
+            ) ?: return null
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(canvas)
+            bitmap
         } catch (_: Exception) {
             null
         }
@@ -296,7 +304,7 @@ object StatsShareCard {
             canvas.drawBitmap(profileBitmap, null, destRect, Paint(Paint.FILTER_BITMAP_FLAG))
             canvas.restore()
         } else {
-            val iconDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_person_filled, context.theme)
+            val iconDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_person_outlined, context.theme)
             if (iconDrawable != null) {
                 val wrapped = DrawableCompat.wrap(iconDrawable).mutate()
                 DrawableCompat.setTint(wrapped, onSurfaceVariantColor)

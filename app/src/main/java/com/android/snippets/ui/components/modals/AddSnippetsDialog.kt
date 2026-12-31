@@ -99,7 +99,7 @@ fun AddSnippetsDialog(
                     maxLength = 15,
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_text_snippet),
+                            painter = painterResource(id = R.drawable.ic_text_snippet_outlined),
                             contentDescription = null
                         )
                     },
@@ -143,7 +143,7 @@ fun AddSnippetsDialog(
                                 shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                 leadingIcon = {
                                     Icon(
-                                        painter = painterResource(id = R.drawable.ic_text_snippet),
+                                        painter = painterResource(id = R.drawable.ic_text_snippet_outlined),
                                         contentDescription = null,
                                         modifier = Modifier.size(InputChipDefaults.IconSize)
                                     )

@@ -97,7 +97,7 @@ fun PhotoCardIcons(
 
         if (!locationName.isNullOrBlank()) {
             ExpandableCardPillIcon(
-                icon = R.drawable.ic_location_on_filled,
+                icon = R.drawable.ic_location_on_outlined,
                 text = locationName,
                 contentDescription = "Photo location",
                 iconColor = iconColor,

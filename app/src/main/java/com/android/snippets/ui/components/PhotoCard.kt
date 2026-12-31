@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui
+package com.android.snippets.ui
 
 import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
@@ -356,7 +356,7 @@ private fun PhotoMediaContent(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_favorite_filled),
+                        painter = painterResource(id = R.drawable.ic_favorite),
                         contentDescription = "Favorites",
                         modifier = Modifier.size(14.dp)
                     )

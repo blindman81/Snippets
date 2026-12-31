@@ -389,7 +389,7 @@ private fun SnippetFilterChip(
         selected = isSelected,
         leadingIcon = {
             Icon(
-                painter = painterResource(id = R.drawable.ic_text_snippet),
+                painter = painterResource(id = R.drawable.ic_text_snippet_outlined),
                 contentDescription = null,
                 modifier = Modifier.size(FilterChipDefaults.IconSize)
             )

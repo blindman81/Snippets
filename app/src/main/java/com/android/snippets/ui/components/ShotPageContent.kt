@@ -252,7 +252,7 @@ fun ShotPageContent(
                         modifier = Modifier.size(buttonSize)
                     ) {
                         Icon(
-                            painter = painterResource(id = if (isFavorited) R.drawable.ic_favorite_filled else R.drawable.ic_favorite),
+                            painter = painterResource(id = if (isFavorited) R.drawable.ic_favorite else R.drawable.ic_favorite),
                             contentDescription = "Favorite",
                             modifier = Modifier.size(iconSize)
                         )
@@ -292,7 +292,7 @@ fun ShotPageContent(
                         modifier = Modifier.size(buttonSize)
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_share),
+                            painter = painterResource(id = R.drawable.ic_share_outlined),
                             contentDescription = "Share",
                             modifier = Modifier.size(iconSize)
                         )
@@ -355,7 +355,7 @@ private fun ShotMetadataStack(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                painter = painterResource(id = R.drawable.ic_person_filled),
+                                painter = painterResource(id = R.drawable.ic_person_outlined),
                                 contentDescription = "Profile",
                                 tint = shotColorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
@@ -432,7 +432,7 @@ private fun ShotMetadataStack(
         if (!locationText.isNullOrBlank()) {
             MetadataPill(
                 text = locationText,
-                icon = R.drawable.ic_location_on_filled,
+                icon = R.drawable.ic_location_on_outlined,
                 contentDescription = "Location",
                 containerColor = shotColorScheme.surface,
                 contentColor = shotColorScheme.onSurface

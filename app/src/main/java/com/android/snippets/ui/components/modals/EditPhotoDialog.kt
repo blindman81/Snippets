@@ -370,7 +370,7 @@ fun EditPhotoDialog(
                         label = { Text("Location name", fontFamily = LocalAppFontFamily.current) },
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(id = R.drawable.ic_location_on_filled),
+                                painter = painterResource(id = R.drawable.ic_location_on_outlined),
                                 contentDescription = null
                             )
                         },
@@ -447,7 +447,7 @@ fun EditPhotoDialog(
                                             shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                             leadingIcon = {
                                                 Icon(
-                                                    painter = painterResource(id = R.drawable.ic_location_on_filled),
+                                                    painter = painterResource(id = R.drawable.ic_location_on_outlined),
                                                     contentDescription = null,
                                                     modifier = Modifier.size(InputChipDefaults.IconSize)
                                                 )
@@ -725,7 +725,7 @@ fun EditPhotoDialog(
                                     shapes = InputChipDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                                     leadingIcon = {
                                         Icon(
-                                            painter = painterResource(id = R.drawable.ic_text_snippet),
+                                            painter = painterResource(id = R.drawable.ic_text_snippet_outlined),
                                             contentDescription = null,
                                             modifier = Modifier.size(InputChipDefaults.IconSize)
                                         )

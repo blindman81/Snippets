@@ -305,7 +305,7 @@ internal fun FilterChipWithDeleteMenu(
                     shape = MenuDefaults.itemShape(0, 1).shape,
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_delete),
+                            painter = painterResource(id = R.drawable.ic_delete_outlined),
                             contentDescription = null,
                             modifier = Modifier.size(MenuDefaults.LeadingIconSize)
                         )

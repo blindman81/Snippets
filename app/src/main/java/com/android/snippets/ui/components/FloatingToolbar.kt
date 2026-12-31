@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui.components
+package com.android.snippets.ui.components
 
 import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
@@ -104,7 +104,7 @@ fun SelectionFloatingToolbar(
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_share),
+                            painter = painterResource(id = R.drawable.ic_share_outlined),
                             contentDescription = "Share"
                         )
                     }
@@ -118,7 +118,7 @@ fun SelectionFloatingToolbar(
                         }
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_delete),
+                            painter = painterResource(id = R.drawable.ic_delete_outlined),
                             contentDescription = "Delete"
                         )
                     }

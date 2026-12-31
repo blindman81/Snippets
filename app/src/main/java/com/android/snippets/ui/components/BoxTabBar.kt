@@ -73,7 +73,6 @@ fun BoxTabBar(
     val selectedTabIndex = allTabs.indexOf(activeTabTarget).coerceIn(0, allTabs.lastIndex)
     val resolvedBoxIcons = boxIcons.ifEmpty { viewModel.boxIcons }
     val boxIcon = ImageVector.vectorResource(R.drawable.ic_box)
-    val boxFilledIcon = ImageVector.vectorResource(R.drawable.ic_box_filled)
 
     val tabOverscrollEffect = rememberSpringHorizontalOverscrollEffect(tabRowScrollState)
     val tabOverscrollFactory = remember(tabOverscrollEffect) {
@@ -109,9 +108,7 @@ fun BoxTabBar(
                         val isSelected = tabName == activeTabTarget
                         val iconOrEmoji = resolveBoxTabIconOrEmoji(
                             tabName = tabName,
-                            isSelected = isSelected,
                             boxIcon = boxIcon,
-                            boxFilledIcon = boxFilledIcon,
                             editingBoxEmoji = viewModel.editingBoxEmoji,
                             editingEmojiPreview = viewModel.editingEmojiPreview,
                             boxIcons = resolvedBoxIcons
@@ -152,11 +149,9 @@ fun BoxTabBar(
                                 val tabIcon: @Composable () -> Unit = {
                                     BoxTabButtonIcon(
                                         iconOrEmoji = iconOrEmoji,
-                                        isSelected = isSelected,
                                         contentDescription = displayName,
                                         tint = LocalContentColor.current,
                                         boxIcon = boxIcon,
-                                        boxFilledIcon = boxFilledIcon,
                                         iconSize = 24.dp,
                                         emojiFontSize = 19.sp
                                     )
@@ -200,9 +195,7 @@ fun BoxTabBar(
  */
 fun resolveBoxTabIconOrEmoji(
     tabName: String,
-    isSelected: Boolean,
     boxIcon: ImageVector,
-    boxFilledIcon: ImageVector,
     editingBoxEmoji: String? = null,
     editingEmojiPreview: String? = null,
     boxIcons: Map<String, String> = emptyMap()
@@ -215,7 +208,7 @@ fun resolveBoxTabIconOrEmoji(
                 editingEmojiPreview = editingEmojiPreview,
                 boxIcons = boxIcons
             )
-            if (resolved is String) resolved else if (isSelected) boxFilledIcon else boxIcon
+            if (resolved is String) resolved else boxIcon
         }
         else -> BoxManager.getBoxIcon(
             box = tabName,
@@ -232,11 +225,9 @@ fun resolveBoxTabIconOrEmoji(
 @Composable
 fun BoxTabButtonIcon(
     iconOrEmoji: Any,
-    isSelected: Boolean,
     contentDescription: String,
     tint: Color,
     boxIcon: ImageVector,
-    boxFilledIcon: ImageVector,
     iconSize: Dp = 24.dp,
     emojiFontSize: TextUnit = 19.sp
 ) {
@@ -248,15 +239,8 @@ fun BoxTabButtonIcon(
             tint = tint
         )
         is Int -> {
-            val resId = if (isSelected && (iconOrEmoji == R.drawable.ic_box || iconOrEmoji == R.drawable.ic_box_filled)) {
-                R.drawable.ic_box_filled
-            } else if (!isSelected && iconOrEmoji == R.drawable.ic_box_filled) {
-                R.drawable.ic_box
-            } else {
-                iconOrEmoji
-            }
             Icon(
-                painter = painterResource(id = resId),
+                painter = painterResource(id = iconOrEmoji),
                 contentDescription = contentDescription,
                 modifier = Modifier.size(iconSize),
                 tint = tint
@@ -274,14 +258,14 @@ fun BoxTabButtonIcon(
             }
         } else {
             Icon(
-                imageVector = if (isSelected) boxFilledIcon else boxIcon,
+                imageVector = boxIcon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(iconSize),
                 tint = tint
             )
         }
         else -> Icon(
-            imageVector = if (isSelected) boxFilledIcon else boxIcon,
+            imageVector = boxIcon,
             contentDescription = contentDescription,
             modifier = Modifier.size(iconSize),
             tint = tint

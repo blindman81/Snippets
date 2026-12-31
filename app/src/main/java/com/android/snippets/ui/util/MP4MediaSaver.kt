@@ -534,7 +534,7 @@ object MP4MediaSaver {
                 canvas.restore()
                 profileBmp.recycle()
             } else {
-                val iconDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_person_filled, null)
+                val iconDrawable = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_person_outlined, null)
                 if (iconDrawable != null) {
                     val ix = cxCircle - iconSize / 2f
                     val iy = rowCenterY - iconSize / 2f
@@ -592,7 +592,7 @@ object MP4MediaSaver {
         }
 
         if (!locationText.isNullOrBlank()) {
-            drawCircleIconRow(nextPillTop, locationText, R.drawable.ic_location_on_filled)
+            drawCircleIconRow(nextPillTop, locationText, R.drawable.ic_location_on_outlined)
         }
 
         if (snippets.isEmpty()) return
