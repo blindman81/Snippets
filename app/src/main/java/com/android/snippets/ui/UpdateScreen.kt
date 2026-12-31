@@ -110,7 +110,7 @@ fun UpdateScreen() {
                     actions = {
                         if (isUpdateAvailable) {
                             Icon(
-                                painter = painterResource(id = R.drawable.ic_release_alert_filled),
+                                painter = painterResource(id = R.drawable.ic_release_alert_outlined),
                                 contentDescription = "Update available",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier

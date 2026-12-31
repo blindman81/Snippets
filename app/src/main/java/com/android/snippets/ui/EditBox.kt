@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui
+package com.android.snippets.ui
 
 import com.ln.android.snippets.R
 
@@ -81,7 +81,7 @@ fun EditBoxScreen(
                 id = EditBoxAction.EDIT_EMOJI,
                 label = if (hasEmoji) "Edit emoji" else "Add emoji",
                 subtext = if (hasEmoji) "Of $boxDisplayName" else "To $boxDisplayName",
-                icon = if (hasEmoji) R.drawable.ic_edit else R.drawable.ic_add_reaction,
+                icon = if (hasEmoji) R.drawable.ic_edit_outlined else R.drawable.ic_add_reaction,
                 onClick = { onAction(EditBoxAction.EDIT_EMOJI) }
             )
         )
@@ -104,7 +104,7 @@ fun EditBoxScreen(
                     id = EditBoxAction.DELETE_BOX,
                     label = "Delete $boxDisplayName",
                     subtext = deleteSubtext,
-                    icon = R.drawable.ic_delete,
+                    icon = R.drawable.ic_delete_outlined,
                     onClick = { onAction(EditBoxAction.DELETE_BOX) }
                 )
             )

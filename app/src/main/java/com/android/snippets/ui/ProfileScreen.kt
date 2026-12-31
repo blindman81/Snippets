@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui
+package com.android.snippets.ui
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -139,7 +139,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                         )
                     } else {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_person_filled),
+                            painter = painterResource(id = R.drawable.ic_person_outlined),
                             contentDescription = "Profile picture placeholder",
                             modifier = Modifier
                                 .padding(34.dp)
@@ -275,7 +275,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                     },
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_person_filled),
+                            painter = painterResource(id = R.drawable.ic_person_outlined),
                             contentDescription = null
                         )
                     },

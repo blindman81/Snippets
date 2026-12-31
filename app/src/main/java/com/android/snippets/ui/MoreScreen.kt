@@ -136,7 +136,7 @@ fun MoreScreen(
             {
                 CookieIconSurface(size = 44.dp) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_person_filled),
+                        painter = painterResource(id = R.drawable.ic_person_outlined),
                         contentDescription = null,
                         modifier = Modifier.size(24.dp)
                     )
@@ -148,14 +148,14 @@ fun MoreScreen(
             "You" to listOf(
                 MoreItemData(
                     label = profileLabel,
-                    icon = R.drawable.ic_person_filled,
+                    icon = R.drawable.ic_person_outlined,
                     subtext = profileSubtext,
                     leadingContent = profileLeadingContent,
                     onClick = { context.startActivity(Intent(context, ProfileActivity::class.java)) }
                 ),
                 MoreItemData(
                     label = "Your Shots",
-                    icon = R.drawable.ic_cards_stack_filled,
+                    icon = R.drawable.ic_cards_stack_outlined,
                     subtext = "Live shots",
                     onClick = { context.startActivity(Intent(context, YourShotsActivity::class.java)) }
                 ),
@@ -169,7 +169,7 @@ fun MoreScreen(
             "Box" to listOf(
                 MoreItemData(
                     label = "Add box",
-                    icon = R.drawable.ic_box_add_filled,
+                    icon = R.drawable.ic_box_add,
                     subtext = nextBoxName,
                     onClick = onCreateBox
                 ),

@@ -289,7 +289,7 @@ object BoxManager {
         return when (iconName) {
             "Landscape" -> R.drawable.ic_landscape
             "Nature" -> R.drawable.ic_nature
-            "Person" -> R.drawable.ic_person_filled
+            "Person" -> R.drawable.ic_person_outlined
             "Group" -> R.drawable.ic_groups
             "LocalDrink" -> R.drawable.ic_local_drink
             "Cookie" -> R.drawable.ic_cookie

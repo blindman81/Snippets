@@ -76,8 +76,8 @@ fun StatsScreen(viewModel: StatsViewModel) {
     val insightItems = remember(uiState) {
         listOf(
             Triple("Photos", uiState.totalPhotos.toString(), R.drawable.ic_photo),
-            Triple("Snippets", uiState.uniqueSnippetsCount.toString(), R.drawable.ic_text_snippet),
-            Triple("Live shot likes", uiState.liveShotLikesCount.toString(), R.drawable.ic_favorite_filled),
+            Triple("Snippets", uiState.uniqueSnippetsCount.toString(), R.drawable.ic_text_snippet_outlined),
+            Triple("Live shot likes", uiState.liveShotLikesCount.toString(), R.drawable.ic_favorite),
             Triple("Most used Snippet", uiState.mostUsedSnippet?.let { "$it - ${uiState.mostUsedSnippetCount}" } ?: "None", R.drawable.ic_event_repeat),
             Triple("Photos this month", uiState.photosThisMonthCount.toString(), R.drawable.ic_calendar_month),
             Triple("Snippets this month", uiState.newSnippetsThisMonthCount.toString(), R.drawable.ic_calendar_month),
@@ -120,7 +120,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 selectedShareSection = "Insights"
                                 showShareSectionDialog = true
                             },
-                            icon = R.drawable.ic_share,
+                            icon = R.drawable.ic_share_outlined,
                             contentDescription = "Share stats",
                             containerSize = IconButtonDefaults.smallContainerSize(
                                 IconButtonDefaults.IconButtonWidthOption.Uniform
@@ -204,7 +204,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                                 index = index,
                                 count = topLocations.size,
                                 label = count.toString(),
-                                icon = R.drawable.ic_location_on_filled,
+                                icon = R.drawable.ic_location_on_outlined,
                                 subtext = name,
                                 trailingContent = {
                                     Icon(
@@ -272,7 +272,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                         val shareItems = when (selectedShareSection) {
                             "Insights" -> insightItems.map { (label, value, iconRes) -> Triple(value, label, iconRes) }
                             "Ratings" -> ratingItems.map { (ratingLabel, count, iconRes) -> Triple(count.toString(), ratingLabel, iconRes) }
-                            else -> topLocations.map { (name, count) -> Triple(count.toString(), name, R.drawable.ic_location_on_filled) }
+                            else -> topLocations.map { (name, count) -> Triple(count.toString(), name, R.drawable.ic_location_on_outlined) }
                         }
                         onShareSection(selectedShareSection, shareItems)
                     }
