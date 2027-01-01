@@ -12,7 +12,6 @@ Rate food, check your Stats and more.
 
 <p align="center">
   <img src="assets/HomeScreen.png" width="48%" />
-  <img src="assets/GroupScreen.png" width="48%" />
   <img src="assets/ShotsScreen.png" width="48%" />
   <img src="assets/ShotScreen.png" width="48%" />
   <img src="assets/StatsScreen.png" width="48%" />
