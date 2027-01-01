@@ -89,7 +89,6 @@ fun PhotoCard(
     onShare: () -> Unit = {},
     onEditPhoto: () -> Unit = {},
     onChangePhoto: () -> Unit = {},
-    likeCount: Int = 0,
     onDeletePhoto: () -> Unit = {},
     horizontalPadding: Dp = 16.dp
 ) {
@@ -145,7 +144,6 @@ fun PhotoCard(
                 onShare = onShare,
                 onEditPhoto = onEditPhoto,
                 onChangePhoto = onChangePhoto,
-                likeCount = likeCount,
                 onDeletePhoto = onDeletePhoto
             )
         }
@@ -179,7 +177,6 @@ private fun PhotoMediaContent(
     onShare: () -> Unit,
     onEditPhoto: () -> Unit,
     onChangePhoto: () -> Unit,
-    likeCount: Int,
     onDeletePhoto: () -> Unit
 ) {
     val selectionBlurRadius by animateDpAsState(
@@ -334,39 +331,6 @@ private fun PhotoMediaContent(
                         onEditPhoto = onEditPhoto,
                         onChangePhoto = onChangePhoto,
                         onDelete = onDeletePhoto
-                    )
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = isExpanded && !isSelected,
-            enter = Motion.scaleFadeEnter(initialScale = 0.85f),
-            exit = Motion.fastScaleFadeExit(targetScale = 0.82f),
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(12.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(100),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.height(SplitButtonDefaults.SmallContainerHeight)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_favorite),
-                        contentDescription = "Favorites",
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = likeCount.toString(),
-                        style = ButtonDefaults.textStyleFor(SplitButtonDefaults.SmallContainerHeight),
-                        maxLines = 1
                     )
                 }
             }
