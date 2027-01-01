@@ -73,8 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.android.snippets.data.preferences.PhotoPrivacyPrefs
-import com.android.snippets.data.repository.GroupStore
+import com.android.snippets.data.preferences.ShotLocationPrefs
 import com.android.snippets.ui.theme.LocalAppFontFamily
 import kotlinx.coroutines.launch
 
@@ -83,8 +82,7 @@ private const val MAX_LOCATION_NAME_LENGTH = 25
 private const val MAX_RATING = 5
 
 /**
- * Full-screen Material 3 dialog for editing a photo's name, location (with per-photo public
- * location visibility), rating, public/group visibility settings, and snippets.
+ * Full-screen Material 3 dialog for editing a photo's name, location, rating, and snippets.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -94,11 +92,10 @@ fun EditPhotoDialog(
     initialLocationName: String? = null,
     locationSuggestions: List<String> = emptyList(),
     photoId: String = "",
-    initialIsPublic: Boolean = true,
     initialRating: Int,
     initialSnippets: List<String> = emptyList(),
     onDismiss: () -> Unit,
-    onSave: (name: String?, locationName: String?, rating: Int, snippets: List<String>, isPublic: Boolean) -> Unit
+    onSave: (name: String?, locationName: String?, rating: Int, snippets: List<String>) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -127,17 +124,11 @@ fun EditPhotoDialog(
 
     val locationTextState = rememberTextFieldState(startingLocationName)
     val currentLocationText = locationTextState.text.toString()
-    var showLocationInPublicLiveShots by remember(photoId) {
-        mutableStateOf(PhotoPrivacyPrefs.isLocationShownInPublicLiveShots(context, photoId))
+    val initialShowLocationInShots = remember(photoId) {
+        ShotLocationPrefs.isLocationShownInShots(context, photoId)
     }
-    var isLiveShotPublic by remember(photoId) {
-        mutableStateOf(initialIsPublic)
-    }
-    val initialHideFromGroups = remember(photoId) {
-        if (photoId.isBlank()) false else !GroupStore.isPhotoShownInGroups(context, photoId)
-    }
-    var hideFromGroups by remember(photoId, initialHideFromGroups) {
-        mutableStateOf(initialHideFromGroups)
+    var showLocationInShots by remember(photoId, initialShowLocationInShots) {
+        mutableStateOf(initialShowLocationInShots)
     }
     val filteredLocationSuggestions = remember(
         currentLocationText,
@@ -170,7 +161,7 @@ fun EditPhotoDialog(
             currentLocationName != initialCleanLocation ||
             selectedRating != coercedInitialRating ||
             currentSnippets != initialSnippets ||
-            isLiveShotPublic != initialIsPublic
+            showLocationInShots != initialShowLocationInShots
     }
 
     val requestDismiss = {
@@ -189,11 +180,8 @@ fun EditPhotoDialog(
         val trimmedName = nameState.text.toString().trim().takeIf { it.isNotBlank() }
         val trimmedLocationName = locationTextState.text.toString().trim()
             .takeIf { it.isNotBlank() }
-        PhotoPrivacyPrefs.setLocationShownInPublicLiveShots(context, photoId, showLocationInPublicLiveShots)
-        if (photoId.isNotBlank() && hideFromGroups != initialHideFromGroups) {
-            GroupStore.togglePhotoShownInGroups(context, photoId)
-        }
-        onSave(trimmedName, trimmedLocationName, selectedRating, currentSnippets, isLiveShotPublic)
+        ShotLocationPrefs.setLocationShownInShots(context, photoId, showLocationInShots)
+        onSave(trimmedName, trimmedLocationName, selectedRating, currentSnippets)
     }
 
     Dialog(
@@ -468,49 +456,6 @@ fun EditPhotoDialog(
                                 }
                             }
                         }
-
-                    val locCheckPainter = painterResource(id = R.drawable.ic_check)
-                    val locClosePainter = painterResource(id = R.drawable.ic_close)
-                    ExpressiveSegmentedListItem(
-                        index = 0,
-                        count = 1,
-                        label = "Show location name in public live shots",
-                        labelMaxLines = 2,
-                        enabled = isLiveShotPublic,
-                        trailingContent = {
-                            androidx.compose.material3.Switch(
-                                checked = showLocationInPublicLiveShots,
-                                enabled = isLiveShotPublic,
-                                onCheckedChange = {
-                                    haptic.performHapticFeedback(
-                                        if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-                                    )
-                                    showLocationInPublicLiveShots = it
-                                },
-                                colors = androidx.compose.material3.SwitchDefaults.colors(
-                                    checkedIconColor = MaterialTheme.colorScheme.primary
-                                ),
-                                thumbContent = {
-                                    Icon(
-                                        painter = if (showLocationInPublicLiveShots) locCheckPainter else locClosePainter,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
-                                    )
-                                }
-                            )
-                        },
-                        onClick = if (isLiveShotPublic) {
-                            {
-                                val next = !showLocationInPublicLiveShots
-                                haptic.performHapticFeedback(
-                                    if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-                                )
-                                showLocationInPublicLiveShots = next
-                            }
-                        } else {
-                            null
-                        }
-                    )
                 }
 
                 // Rate photo
@@ -602,13 +547,13 @@ fun EditPhotoDialog(
                     }
                 }
 
-                // Public
+                // Privacy
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     SectionHeader(
-                        title = "Public",
+                        title = "Privacy",
                         startPadding = 8.dp,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
@@ -616,24 +561,24 @@ fun EditPhotoDialog(
                     val closePainter = painterResource(id = R.drawable.ic_close)
                     ExpressiveSegmentedListItem(
                         index = 0,
-                        count = 2,
-                        label = "Make live shot public",
+                        count = 1,
+                        label = "Location name in static and live shots",
                         labelMaxLines = 2,
                         trailingContent = {
                             androidx.compose.material3.Switch(
-                                checked = isLiveShotPublic,
+                                checked = showLocationInShots,
                                 onCheckedChange = {
                                     haptic.performHapticFeedback(
                                         if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
                                     )
-                                    isLiveShotPublic = it
+                                    showLocationInShots = it
                                 },
                                 colors = androidx.compose.material3.SwitchDefaults.colors(
                                     checkedIconColor = MaterialTheme.colorScheme.primary
                                 ),
                                 thumbContent = {
                                     Icon(
-                                        painter = if (isLiveShotPublic) checkPainter else closePainter,
+                                        painter = if (showLocationInShots) checkPainter else closePainter,
                                         contentDescription = null,
                                         modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
                                     )
@@ -641,45 +586,11 @@ fun EditPhotoDialog(
                             )
                         },
                         onClick = {
-                            val next = !isLiveShotPublic
+                            val next = !showLocationInShots
                             haptic.performHapticFeedback(
                                 if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
                             )
-                            isLiveShotPublic = next
-                        }
-                    )
-                    ExpressiveSegmentedListItem(
-                        index = 1,
-                        count = 2,
-                        label = "Hide from groups",
-                        labelMaxLines = 2,
-                        trailingContent = {
-                            androidx.compose.material3.Switch(
-                                checked = hideFromGroups,
-                                onCheckedChange = {
-                                    haptic.performHapticFeedback(
-                                        if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-                                    )
-                                    hideFromGroups = it
-                                },
-                                colors = androidx.compose.material3.SwitchDefaults.colors(
-                                    checkedIconColor = MaterialTheme.colorScheme.primary
-                                ),
-                                thumbContent = {
-                                    Icon(
-                                        painter = if (hideFromGroups) checkPainter else closePainter,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
-                                    )
-                                }
-                            )
-                        },
-                        onClick = {
-                            val next = !hideFromGroups
-                            haptic.performHapticFeedback(
-                                if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-                            )
-                            hideFromGroups = next
+                            showLocationInShots = next
                         }
                     )
                 }

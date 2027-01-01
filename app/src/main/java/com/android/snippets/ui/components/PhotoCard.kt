@@ -81,6 +81,7 @@ fun PhotoCard(
     expandLocationIcon: Boolean = false,
     expandLabelIcon: Boolean = false,
     expandCalendarIcon: Boolean = false,
+    showLocationIcon: Boolean = true,
     showSplitButton: Boolean = true,
     isExpanded: Boolean = false,
     onAddSnippet: () -> Unit = {},
@@ -137,6 +138,7 @@ fun PhotoCard(
                 expandLocationIcon = expandLocationIcon,
                 expandLabelIcon = expandLabelIcon,
                 expandCalendarIcon = expandCalendarIcon,
+                showLocationIcon = showLocationIcon,
                 showSplitButton = showSplitButton,
                 onAddSnippet = onAddSnippet,
                 onDownload = onDownload,
@@ -170,6 +172,7 @@ private fun PhotoMediaContent(
     expandLocationIcon: Boolean,
     expandLabelIcon: Boolean,
     expandCalendarIcon: Boolean,
+    showLocationIcon: Boolean,
     showSplitButton: Boolean,
     onAddSnippet: () -> Unit,
     onDownload: () -> Unit,
@@ -280,8 +283,8 @@ private fun PhotoMediaContent(
         val validCollections = remember(photo.collections, userBoxes) {
             photo.collections.filter { userBoxes.isEmpty() || it in userBoxes }
         }
-        val locationName = remember(photo.locationName) {
-            photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+        val locationName = remember(photo.locationName, showLocationIcon) {
+            if (!showLocationIcon) null else photo.locationName?.trim()?.takeIf { it.isNotBlank() }
         }
 
         if (showCircleBadges) {
