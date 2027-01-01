@@ -41,8 +41,7 @@ fun TipsScreen() {
             R.drawable.ic_home_rounded_outlined to "Tap Home navigation bar icon to go to top",
             R.drawable.ic_search to "Tap Search navigation bar icon to enter search view",
             R.drawable.ic_cards_stack_outlined to "Tap Shots navigation bar icon to open a random live shot",
-            R.drawable.ic_more_vert to "Tap More navigation bar icon to add a box in Home",
-            R.drawable.ic_group to "Long press a photo to share it in groups"
+            R.drawable.ic_more_vert to "Tap More navigation bar icon to add a box in Home"
         )
     }
 

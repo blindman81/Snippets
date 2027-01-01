@@ -2,12 +2,8 @@ package com.android.snippets
 
 import com.android.snippets.model.ThemePreference
 
-import android.Manifest
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.animation.AnticipateInterpolator
@@ -15,9 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,9 +48,6 @@ class MainActivity : ComponentActivity() {
     private var pendingSharedLocationName by mutableStateOf<String?>(null)
     private var pendingShareToken by mutableStateOf(0L)
     private var pendingHistoryIntentToken by mutableStateOf(0L)
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {}
 
     private fun handleTileIntent(intent: android.content.Intent?) {
         if (intent?.getBooleanExtra(com.android.snippets.service.AddPhotoTileService.EXTRA_OPEN_ADD_PHOTO, false) == true ||
@@ -215,7 +206,6 @@ class MainActivity : ComponentActivity() {
             handleDeepLinkIntent(intent)
             handleSearchIntent(intent)
             checkForAppUpdateOnColdStart()
-            requestNotificationPermissionOnFirstLaunch()
         }
 
         setContent {
@@ -271,16 +261,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-
-    private fun requestNotificationPermissionOnFirstLaunch() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val prefs = getSharedPreferences("snippets_permissions_prefs", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("asked_notification_permission", false)) return
-        prefs.edit().putBoolean("asked_notification_permission", true).apply()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
 
     private fun checkForAppUpdateOnColdStart() {
         lifecycleScope.launch {

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.widget.Toast
+import com.android.snippets.data.preferences.ShotLocationPrefs
 import com.android.snippets.model.Photo
 import java.util.ArrayList
 
@@ -25,7 +26,11 @@ object PhotoCardExporter {
         bgColor: Int,
         format: ExportFormat = ExportFormat.PNG
     ): Boolean {
-        val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+        val locationText = if (ShotLocationPrefs.isLocationShownInShots(context, photo.id)) {
+            photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
         val success = when (format) {
             ExportFormat.PNG -> PNGMediaSaver.saveStaticShotToGallery(
                 context = context,
@@ -62,7 +67,11 @@ object PhotoCardExporter {
         bgColor: Int,
         format: ExportFormat = ExportFormat.PNG
     ) {
-        val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+        val locationText = if (ShotLocationPrefs.isLocationShownInShots(context, photo.id)) {
+            photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
         val uri = when (format) {
             ExportFormat.PNG -> PNGMediaSaver.getShareableStaticShotUri(
                 context = context,
@@ -108,7 +117,11 @@ object PhotoCardExporter {
         val uris = mutableListOf<Uri>()
 
         for ((photo, pureSnippets) in photosToShare) {
-            val locationText = photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+            val locationText = if (ShotLocationPrefs.isLocationShownInShots(context, photo.id)) {
+                photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
             val uri = when (format) {
                 ExportFormat.PNG -> PNGMediaSaver.getShareableStaticShotUri(
                     context = context,

@@ -169,10 +169,9 @@ fun HomeModalsHost(
             if (showDeleteModal) {
                 DeleteConfirmationDialog(
                     count = 1,
-                    hasPublicPhotos = currentModalPhoto.isPublic,
                     onDismiss = onCloseDeleteModal,
-                    onConfirm = { unpublish ->
-                        viewModel.deletePhoto(currentModalPhoto.id, unpublish = unpublish)
+                    onConfirm = {
+                        viewModel.deletePhoto(currentModalPhoto.id)
                         if (viewModel.activePhotoId == currentModalPhoto.id) {
                             viewModel.activePhotoId = null
                         }
@@ -194,23 +193,21 @@ fun HomeModalsHost(
                         .toList()
                 }
                 EditPhotoDialog(
+                    photoId = currentModalPhoto.id,
                     initialName = currentModalPhoto.name,
                     nameSuggestions = nameSuggestions,
                     initialLocationName = currentModalPhoto.locationName,
                     locationSuggestions = viewModel.allUniqueLocations,
-                    photoId = currentModalPhoto.id,
-                    initialIsPublic = currentModalPhoto.isPublic,
                     initialRating = currentModalPhoto.rating,
                     initialSnippets = currentModalPhoto.snippets,
                     onDismiss = onCloseEditPhotoDialog,
-                    onSave = { name, locationName, rating, snippets, isPublic ->
+                    onSave = { name, locationName, rating, snippets ->
                         viewModel.updatePhotoDetails(
                             photoId = currentModalPhoto.id,
                             name = name,
                             locationName = locationName,
                             rating = rating,
-                            snippets = snippets,
-                            isPublic = isPublic
+                            snippets = snippets
                         )
                         onCloseEditPhotoDialog()
                     }

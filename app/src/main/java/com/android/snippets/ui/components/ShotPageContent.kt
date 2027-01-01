@@ -59,7 +59,7 @@ import coil3.size.Precision
 import coil3.size.Size as CoilSize
 import coil3.size.pxOrElse
 import coil3.transform.Transformation
-import com.android.snippets.data.preferences.PhotoPrivacyPrefs
+import com.android.snippets.data.preferences.ShotLocationPrefs
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.shapes.cookieShape
 import com.android.snippets.ui.theme.GoogleSansFlexRound
@@ -81,8 +81,6 @@ fun ShotPageContent(
     useDynamicColors: Boolean,
     profileName: String = "",
     profilePhotoUri: String = "",
-    isFavorited: Boolean = false,
-    onFavoriteClick: () -> Unit = {},
     onCopyAllClick: () -> Unit = {},
     onShareClick: () -> Unit = {},
     onCookieClick: () -> Unit
@@ -228,7 +226,6 @@ fun ShotPageContent(
                 }
             }
 
-            if (photo.isPublic) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -237,26 +234,6 @@ fun ShotPageContent(
                     val iconSize = IconButtonDefaults.smallIconSize
                     val shapes = IconButtonDefaults.shapes()
                     val outlineBorder = BorderStroke(1.dp, shotColorScheme.surface)
-
-                    OutlinedIconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            onFavoriteClick()
-                        },
-                        shapes = shapes,
-                        border = outlineBorder,
-                        colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = if (isFavorited) shotColorScheme.surface else Color.Transparent,
-                            contentColor = if (isFavorited) shotColorScheme.primary else shotColorScheme.surface
-                        ),
-                        modifier = Modifier.size(buttonSize)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = if (isFavorited) R.drawable.ic_favorite else R.drawable.ic_favorite),
-                            contentDescription = "Favorite",
-                            modifier = Modifier.size(iconSize)
-                        )
-                    }
 
                     OutlinedIconButton(
                         onClick = {
@@ -298,7 +275,6 @@ fun ShotPageContent(
                         )
                     }
                 }
-            }
         }
     }
 }
@@ -316,7 +292,7 @@ private fun ShotMetadataStack(
         val timeFormat = if (is24Hour) "HH:mm" else "h:mm a"
         SimpleDateFormat("EEE, d MMM, $timeFormat", Locale.getDefault()).format(Date(photo.date))
     }
-    val showLocation = !photo.isPublic || PhotoPrivacyPrefs.isLocationShownInPublicLiveShots(context, photo.id)
+    val showLocation = ShotLocationPrefs.isLocationShownInShots(context, photo.id)
     val locationText = if (showLocation) photo.locationName?.trim()?.takeIf { it.isNotBlank() } else null
     val photoName = photo.name?.takeIf { it.isNotBlank() }
     val trimmedProfileName = profileName.trim()

@@ -15,19 +15,17 @@ import com.android.snippets.ui.theme.LocalAppFontFamily
 @Composable
 fun DeleteConfirmationDialog(
     count: Int = 1,
-    hasPublicPhotos: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirm: (Boolean) -> Unit
+    onConfirm: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    var unpublish by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onConfirm(unpublish)
+                    onConfirm()
                 }
             ) {
                 Text("Delete", fontFamily = LocalAppFontFamily.current)
@@ -54,30 +52,12 @@ fun DeleteConfirmationDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = if (count > 1) "Snippets written for these photos will also be deleted." else "Snippets written for this photo will also be deleted.",
-                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = LocalAppFontFamily.current),
-                    fontFamily = LocalAppFontFamily.current,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (hasPublicPhotos) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                        Checkbox(
-                            checked = unpublish,
-                            onCheckedChange = { unpublish = it },
-                            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Also remove from public community feed",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalAppFontFamily.current),
-                            fontFamily = LocalAppFontFamily.current,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+            Text(
+                text = if (count > 1) "Snippets written for these photos will also be deleted." else "Snippets written for this photo will also be deleted.",
+                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = LocalAppFontFamily.current),
+                fontFamily = LocalAppFontFamily.current,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     )
 }

@@ -97,7 +97,6 @@ private fun showPlayingShotsToast(context: Context, remainingCount: Int) {
 fun ShotCarouselsContainer(
     monthlyGroups: List<Pair<String, List<Photo>>>,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    likeCounts: Map<String, Int>? = null,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -117,7 +116,6 @@ fun ShotCarouselsContainer(
             ShotCarouselSection(
                 title = monthLabel,
                 shots = monthShots,
-                likeCounts = likeCounts,
                 modifier = Modifier.adaptiveContentWidth(maxWidth = 1120.dp)
             )
         }
@@ -129,7 +127,6 @@ fun ShotCarouselsContainer(
 private fun ShotCarouselSection(
     title: String,
     shots: List<Photo>,
-    likeCounts: Map<String, Int>? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -199,7 +196,6 @@ private fun ShotCarouselSection(
         ShotCarousel(
             shots = shots,
             playlistKey = title,
-            likeCounts = likeCounts,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(205.dp)
@@ -212,8 +208,7 @@ private fun ShotCarouselSection(
 fun ShotCarousel(
     shots: List<Photo>,
     modifier: Modifier = Modifier,
-    playlistKey: String? = null,
-    likeCounts: Map<String, Int>? = null
+    playlistKey: String? = null
 ) {
     val carouselState = rememberCarouselState { shots.size }
     val carouselOverscrollEffect = rememberSpringHorizontalOverscrollEffect(carouselState)
@@ -243,7 +238,6 @@ fun ShotCarousel(
                 index = index,
                 allShotIds = allShotIds,
                 playlistKey = playlistKey,
-                likeCount = likeCounts?.get(photo.id) ?: if (likeCounts != null) 0 else null,
                 modifier = Modifier
                     .fillMaxSize()
                     .maskClip(cardShape)
@@ -264,7 +258,6 @@ private fun ShotCarouselCard(
     index: Int,
     allShotIds: List<String>,
     playlistKey: String? = null,
-    likeCount: Int? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -310,32 +303,5 @@ private fun ShotCarouselCard(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
-
-        if (likeCount != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.25f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_favorite),
-                        contentDescription = "Favorites",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = likeCount.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontFamily = LocalAppFontFamily.current,
-                        color = Color.White
-                    )
-                }
-            }
-        }
     }
 }

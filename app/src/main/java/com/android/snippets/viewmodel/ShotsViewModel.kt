@@ -12,7 +12,6 @@ import androidx.lifecycle.viewModelScope
 import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.data.repository.CollectionRepository
 import com.android.snippets.data.repository.PhotoRepository
-import com.android.snippets.data.repository.RemoteShotsRepository
 import com.android.snippets.model.Photo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -26,7 +25,6 @@ class ShotsViewModel @Inject constructor(
     application: Application,
     private val photoRepository: PhotoRepository,
     private val collectionRepository: CollectionRepository,
-    private val remoteShotsRepository: RemoteShotsRepository,
     private val userPreferencesRepository: UserPreferencesRepository
 ) : AndroidViewModel(application) {
 
@@ -45,20 +43,6 @@ class ShotsViewModel @Inject constructor(
         private set
 
     var boxOrder by mutableStateOf<List<String>>(emptyList())
-        private set
-
-    var otherUsersLiveShots by mutableStateOf<List<Photo>>(emptyList())
-        private set
-
-    var isRefreshing by mutableStateOf(false)
-        private set
-
-    private var remoteShotsJob: kotlinx.coroutines.Job? = null
-
-    var shotLikeCounts by mutableStateOf<Map<String, Int>>(emptyMap())
-        private set
-
-    var favoritedShotIds by mutableStateOf<Set<String>>(emptySet())
         private set
 
     val liveShots: List<Photo>
@@ -89,7 +73,6 @@ class ShotsViewModel @Inject constructor(
         val id = activePhotoId
         if (id != null) {
             photos.find { it.id == id }
-                ?: otherUsersLiveShots.find { it.id == id }
                 ?: activeShotsSnapshot.firstOrNull { it.id == id }
         } else {
             activeShotsSnapshot.getOrNull(currentShotIndex)
@@ -111,12 +94,6 @@ class ShotsViewModel @Inject constructor(
                     .mapNotNull { col -> col.icon?.takeIf { it.isNotBlank() }?.let { col.name to it } }
                     .toMap()
                 boxIcons = boxIcons + dbIcons
-            }
-        }
-        startObservingRemoteShots()
-        viewModelScope.launch {
-            remoteShotsRepository.observeMyShotLikes().collectLatest {
-                shotLikeCounts = it
             }
         }
         viewModelScope.launch {
@@ -165,7 +142,6 @@ class ShotsViewModel @Inject constructor(
     fun openShotForPhoto(photoId: String) {
         activePhotoId = photoId
         val targetPhoto = photos.find { it.id == photoId }
-            ?: otherUsersLiveShots.find { it.id == photoId }
         if (targetPhoto != null) {
             activeShotsSnapshot = listOf(targetPhoto)
             currentShotIndex = 0
@@ -174,55 +150,11 @@ class ShotsViewModel @Inject constructor(
 
     fun openPlaylistByIds(photoIds: List<String>, startIndex: Int = 0) {
         val resolved = photoIds.mapNotNull { id ->
-            photos.find { it.id == id } ?: otherUsersLiveShots.find { it.id == id }
+            photos.find { it.id == id }
         }
         activePhotoId = null
         activeShotsSnapshot = resolved
         currentShotIndex = startIndex.coerceIn(0, (resolved.size - 1).coerceAtLeast(0))
-    }
-
-    private fun startObservingRemoteShots() {
-        remoteShotsJob?.cancel()
-        remoteShotsJob = viewModelScope.launch {
-            remoteShotsRepository.observeOtherUsersLiveShots().collectLatest {
-                otherUsersLiveShots = it
-            }
-        }
-    }
-
-    fun refreshShots() {
-        if (isRefreshing) return
-        viewModelScope.launch {
-            isRefreshing = true
-            startObservingRemoteShots()
-            kotlinx.coroutines.delay(650L)
-            isRefreshing = false
-        }
-    }
-
-    fun checkShotLiked(shotId: String) {
-        viewModelScope.launch {
-            val liked = remoteShotsRepository.isShotLikedByMe(shotId)
-            favoritedShotIds = if (liked) {
-                favoritedShotIds + shotId
-            } else {
-                favoritedShotIds - shotId
-            }
-        }
-    }
-
-    fun toggleShotLike(shotId: String) {
-        val wasLiked = shotId in favoritedShotIds
-        favoritedShotIds = if (wasLiked) favoritedShotIds - shotId else favoritedShotIds + shotId
-        viewModelScope.launch {
-            val result = remoteShotsRepository.toggleLike(shotId)
-            result.onSuccess { nowLiked ->
-                favoritedShotIds = if (nowLiked) favoritedShotIds + shotId else favoritedShotIds - shotId
-            }.onFailure {
-                // Roll back optimistic state on failure
-                favoritedShotIds = if (wasLiked) favoritedShotIds + shotId else favoritedShotIds - shotId
-            }
-        }
     }
 
     fun onShotViewed(photoId: String) {

@@ -43,6 +43,7 @@ import coil3.request.allowHardware
 import coil3.size.Precision
 import coil3.size.Size
 import coil3.toBitmap
+import com.android.snippets.data.preferences.ShotLocationPrefs
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.shapes.CookiePolygon
 import com.android.snippets.ui.theme.getAppColorScheme
@@ -441,7 +442,12 @@ object MP4MediaSaver {
         val timeFormat = if (is24Hour) "HH:mm" else "h:mm a"
         val datePattern = if (showTime) "EEE, d MMM, $timeFormat" else "EEE, d MMM"
         val dateString = SimpleDateFormat(datePattern, Locale.getDefault()).format(Date(photo.date)).uppercase()
-        val locationText = overrideLocationText ?: photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+        val showLocation = ShotLocationPrefs.isLocationShownInShots(context, photo.id)
+        val locationText = if (showLocation) {
+            overrideLocationText ?: photo.locationName?.trim()?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
         val photoName = photo.name?.takeIf { it.isNotBlank() }
 
         val hasRating = photo.rating > 0

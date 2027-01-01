@@ -5,9 +5,8 @@ import android.net.Uri
 import androidx.room.withTransaction
 import com.android.snippets.data.SnippetsDatabase
 import com.android.snippets.data.CollectionEntity
-import com.android.snippets.data.preferences.PhotoPrivacyPrefs
+import com.android.snippets.data.preferences.ShotLocationPrefs
 import com.android.snippets.data.preferences.UserPreferencesRepository
-import com.android.snippets.data.repository.GroupStore
 import com.android.snippets.data.toEntity
 import com.android.snippets.model.Photo
 import kotlinx.coroutines.flow.first
@@ -94,11 +93,7 @@ class SnippetsBackupManager @Inject constructor(
                 put("profile_name", userPrefs.profileName)
                 put("profile_photo_uri", userPrefs.profilePhotoUri)
                 if (context != null) {
-                    put("hide_location_in_public_live_shots_ids", json.encodeToJsonElement(PhotoPrivacyPrefs.getHiddenLocationPhotoIds(context).sorted()))
-                    put("hidden_from_groups_photo_ids", json.encodeToJsonElement(GroupStore.getHiddenFromGroupsPhotoIds(context).sorted()))
-                    put("groups_json", json.encodeToJsonElement(GroupStore.loadGroups(context)))
-                    put("joined_group_history_json", json.encodeToJsonElement(GroupStore.loadJoinedHistory(context)))
-                    put("viewed_group_history_json", json.encodeToJsonElement(GroupStore.loadViewedHistory(context)))
+                    put("hidden_location_in_shots_ids", json.encodeToJsonElement(ShotLocationPrefs.getHiddenIds(context).sorted()))
                 }
             }
         }
@@ -296,29 +291,10 @@ class SnippetsBackupManager @Inject constructor(
                 }.toMap()
                 userPreferencesRepository.restorePreferences(settingsValues)
                 if (context != null) {
-                    (settingsValues["hide_location_in_public_live_shots_ids"] as? Set<*>)
+                    (settingsValues["hidden_location_in_shots_ids"] as? Set<*>)
                         ?.filterIsInstance<String>()
                         ?.toSet()
-                        ?.let { PhotoPrivacyPrefs.setHiddenLocationPhotoIds(context, it) }
-                    (settingsValues["hidden_from_groups_photo_ids"] as? Set<*>)
-                        ?.filterIsInstance<String>()
-                        ?.toSet()
-                        ?.let { GroupStore.setHiddenFromGroupsPhotoIds(context, it) }
-                    settingsObj["groups_json"]?.let { elem ->
-                        runCatching { json.decodeFromJsonElement<List<com.android.snippets.data.repository.GroupItem>>(elem) }
-                            .getOrNull()
-                            ?.let { GroupStore.saveGroups(context, it) }
-                    }
-                    settingsObj["joined_group_history_json"]?.let { elem ->
-                        runCatching { json.decodeFromJsonElement<List<com.android.snippets.data.repository.GroupItem>>(elem) }
-                            .getOrNull()
-                            ?.let { GroupStore.saveJoinedHistory(context, it) }
-                    }
-                    settingsObj["viewed_group_history_json"]?.let { elem ->
-                        runCatching { json.decodeFromJsonElement<List<com.android.snippets.data.repository.GroupItem>>(elem) }
-                            .getOrNull()
-                            ?.let { GroupStore.saveViewedHistory(context, it) }
-                    }
+                        ?.let { ShotLocationPrefs.setHiddenIds(context, it) }
                 }
             }
         } else if (rootElement is JsonArray) {

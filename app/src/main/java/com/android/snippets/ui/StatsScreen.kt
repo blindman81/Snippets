@@ -77,7 +77,6 @@ fun StatsScreen(viewModel: StatsViewModel) {
         listOf(
             Triple("Photos", uiState.totalPhotos.toString(), R.drawable.ic_photo),
             Triple("Snippets", uiState.uniqueSnippetsCount.toString(), R.drawable.ic_text_snippet_outlined),
-            Triple("Live shot likes", uiState.liveShotLikesCount.toString(), R.drawable.ic_favorite),
             Triple("Most used Snippet", uiState.mostUsedSnippet?.let { "$it - ${uiState.mostUsedSnippetCount}" } ?: "None", R.drawable.ic_event_repeat),
             Triple("Photos this month", uiState.photosThisMonthCount.toString(), R.drawable.ic_calendar_month),
             Triple("Snippets this month", uiState.newSnippetsThisMonthCount.toString(), R.drawable.ic_calendar_month),

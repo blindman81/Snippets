@@ -203,12 +203,6 @@ fun ShotScreen(
     val coroutineScope = rememberCoroutineScope()
     var pendingSharePhoto by remember { mutableStateOf<com.android.snippets.model.Photo?>(null) }
 
-    LaunchedEffect(photo.id, photo.isPublic) {
-        if (photo.isPublic) {
-            viewModel.checkShotLiked(photo.id)
-        }
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -237,10 +231,6 @@ fun ShotScreen(
                 useDynamicColors = viewModel.useDynamicColors,
                 profileName = viewModel.profileName,
                 profilePhotoUri = viewModel.profilePhotoUri,
-                isFavorited = pagePhoto.id in viewModel.favoritedShotIds,
-                onFavoriteClick = {
-                    viewModel.toggleShotLike(pagePhoto.id)
-                },
                 onCopyAllClick = {
                     val copiedText = listOfNotNull(
                         pagePhoto.name?.trim()?.takeIf { it.isNotBlank() },

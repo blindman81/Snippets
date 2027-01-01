@@ -7,7 +7,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
@@ -135,53 +134,6 @@
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.YourShotsActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.GroupActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.AboutGroupActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.BrowseGroupsActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.GroupHistoryActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode"
-            android:theme="@style/Theme.Snippets" />
-
-        <activity
-            android:name="com.android.snippets.ui.QrScannerActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="false"
             android:configChanges="uiMode"
             android:theme="@style/Theme.Snippets" />
 

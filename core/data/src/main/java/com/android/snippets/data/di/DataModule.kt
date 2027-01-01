@@ -6,8 +6,6 @@ import com.android.snippets.data.repository.CollectionRepository
 import com.android.snippets.data.repository.CollectionRepositoryImpl
 import com.android.snippets.data.repository.PhotoRepository
 import com.android.snippets.data.repository.PhotoRepositoryImpl
-import com.android.snippets.data.repository.RemoteShotsRepository
-import com.android.snippets.data.repository.FirebaseRemoteShotsRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -40,8 +38,4 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindCollectionRepository(impl: CollectionRepositoryImpl): CollectionRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindRemoteShotsRepository(impl: FirebaseRemoteShotsRepository): RemoteShotsRepository
 }

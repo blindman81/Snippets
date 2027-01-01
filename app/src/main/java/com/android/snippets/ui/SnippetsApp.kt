@@ -283,9 +283,7 @@ fun SnippetsApp(
                 }
                 AppTab.EDIT_BOX -> Unit
                 AppTab.SHOTS -> {
-                    val qualifyingShots = (shotsViewModel.otherUsersLiveShots + shotsViewModel.liveShots)
-                        .filter { it.isPublic && !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
-                        .distinctBy { it.id }
+                    val qualifyingShots = shotsViewModel.liveShots
                     val unviewedShots = qualifyingShots.filter { !it.isViewed }
                     val pool = unviewedShots.ifEmpty { qualifyingShots }
                     if (pool.isNotEmpty()) {
@@ -541,7 +539,7 @@ fun SnippetsApp(
                         onDismiss = { viewModel.showBulkDeleteModal = false },
                         onConfirm = {
                             viewModel.showBulkDeleteModal = false
-                            viewModel.deleteSelectedPhotos(unpublish = false)
+                            viewModel.deleteSelectedPhotos()
                         }
                     )
                 }
