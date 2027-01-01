@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,9 +40,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.android.snippets.logic.BoxManager
+import com.android.snippets.ui.shapes.CookieIconSurface
+import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.theme.LocalHapticFeedbackEnabled
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.SmallFlexibleAppBar
@@ -196,7 +200,29 @@ fun ReorderBoxesScreen(
                         index = index,
                         count = localBoxes.size,
                         label = displayName,
-                        icon = boxIcon,
+                        leadingContent = {
+                            CookieIconSurface(
+                                size = 44.dp,
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ) {
+                                when (boxIcon) {
+                                    is Int -> Icon(
+                                        painter = painterResource(id = boxIcon),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    is String -> Text(
+                                        text = boxIcon,
+                                        style = (if (boxIcon.length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium).copy(
+                                            fontFamily = LocalAppFontFamily.current
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        },
                         trailingContent = {
                             Box(
                                 modifier = Modifier
