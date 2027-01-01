@@ -48,8 +48,6 @@ class ShotsViewModel @Inject constructor(
     val liveShots: List<Photo>
         get() = photos.filter { !it.name.isNullOrBlank() && it.snippets.isNotEmpty() }
 
-    fun getTotalLiveShotsCount(): Int = liveShots.size
-
     var themePreference by mutableStateOf(userPreferencesRepository.cachedThemePreference ?: ThemePreference.SYSTEM)
         private set
 
