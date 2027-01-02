@@ -22,8 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.logic.AppUpdateManager
 import com.android.snippets.ui.components.*
-import com.android.snippets.ui.theme.GoogleSansFlexRound
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
@@ -275,16 +273,12 @@ private fun LicenseAgreementBottomSheet(
         ) {
             Text(
                 text = license.name,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFlexRound
-                ),
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = "${license.license} • ${license.year}",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = LocalAppFontFamily.current
-                ),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -304,9 +298,7 @@ private fun LicenseAgreementBottomSheet(
                 SelectionContainer {
                     Text(
                         text = agreementText,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = LocalAppFontFamily.current
-                        ),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(16.dp)
                     )

@@ -49,7 +49,6 @@ import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.M3IconButton
 import com.android.snippets.ui.components.SectionHeader
 import com.android.snippets.ui.components.SmallFlexibleAppBar
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.ln.android.snippets.R
 import kotlinx.coroutines.launch
@@ -193,9 +192,7 @@ fun UpdateScreen() {
                     ) {
                         Text(
                             text = "Later",
-                            style = ButtonDefaults.textStyleFor(buttonHeight).copy(
-                                fontFamily = LocalAppFontFamily.current
-                            ),
+                            style = ButtonDefaults.textStyleFor(buttonHeight),
                             maxLines = 1
                         )
                     }
@@ -225,9 +222,7 @@ fun UpdateScreen() {
                     ) {
                         Text(
                             text = actionLabel,
-                            style = ButtonDefaults.textStyleFor(buttonHeight).copy(
-                                fontFamily = LocalAppFontFamily.current
-                            ),
+                            style = ButtonDefaults.textStyleFor(buttonHeight),
                             maxLines = 1
                         )
                     }

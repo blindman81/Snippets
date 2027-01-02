@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import com.android.snippets.ui.shapes.cookieShape
 import coil3.compose.AsyncImage
 import com.android.snippets.ui.components.SmallFlexibleAppBar
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.ProfileViewModel
@@ -165,8 +164,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                     ) {
                         Text(
                             text = "Add",
-                            style = mediumButtonTextStyle,
-                            fontFamily = LocalAppFontFamily.current
+                            style = mediumButtonTextStyle
                         )
                     }
                 } else {
@@ -192,7 +190,6 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                                     Text(
                                         text = "Change",
                                         style = mediumButtonTextStyle,
-                                        fontFamily = LocalAppFontFamily.current,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -203,8 +200,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = "Change",
-                                            fontFamily = LocalAppFontFamily.current
+                                            text = "Change"
                                         )
                                     },
                                     onClick = {
@@ -234,7 +230,6 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                                     Text(
                                         text = "Remove",
                                         style = mediumButtonTextStyle,
-                                        fontFamily = LocalAppFontFamily.current,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -245,8 +240,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = "Remove",
-                                            fontFamily = LocalAppFontFamily.current
+                                            text = "Remove"
                                         )
                                     },
                                     onClick = {
@@ -264,13 +258,10 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
 
                 TextField(
                     state = viewModel.profileNameState,
-                    textStyle = LocalTextStyle.current.copy(
-                        fontFamily = LocalAppFontFamily.current
-                    ),
+                    textStyle = LocalTextStyle.current,
                     label = {
                         Text(
-                            text = "Name",
-                            fontFamily = LocalAppFontFamily.current
+                            text = "Name"
                         )
                     },
                     leadingIcon = {

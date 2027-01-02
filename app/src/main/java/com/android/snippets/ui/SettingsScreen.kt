@@ -38,7 +38,6 @@ import com.android.snippets.model.ThemePreference
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.components.SectionHeader
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.SettingsViewModel
@@ -490,9 +489,7 @@ private fun ThemeConnectedButtonGroup(
                     ) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = LocalAppFontFamily.current
-                            ),
+                            style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
@@ -504,8 +501,7 @@ private fun ThemeConnectedButtonGroup(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = label,
-                                fontFamily = LocalAppFontFamily.current
+                                text = label
                             )
                         },
                         onClick = {
@@ -567,9 +563,7 @@ private fun BackupActionsButtonGroup(
                     ) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = LocalAppFontFamily.current
-                            ),
+                            style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
@@ -580,8 +574,7 @@ private fun BackupActionsButtonGroup(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = label,
-                                fontFamily = LocalAppFontFamily.current
+                                text = label
                             )
                         },
                         onClick = {

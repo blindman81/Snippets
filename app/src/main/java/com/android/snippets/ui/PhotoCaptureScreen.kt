@@ -59,7 +59,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.android.snippets.ui.components.M3IconButton
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import java.io.File
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -155,7 +154,6 @@ fun PhotoCaptureScreen(
                 Text(
                     text = "Camera permission is needed to capture photos",
                     style = MaterialTheme.typography.bodyLarge,
-                    fontFamily = LocalAppFontFamily.current,
                     color = Color.White,
                     textAlign = TextAlign.Center
                 )
@@ -165,9 +163,7 @@ fun PhotoCaptureScreen(
                     shapes = ButtonDefaults.shapes()
                 ) {
                     Text(
-                        text = "Allow camera",
-                        fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.Medium
+                        text = "Allow camera"
                     )
                 }
             }

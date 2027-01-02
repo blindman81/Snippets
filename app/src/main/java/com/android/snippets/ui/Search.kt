@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui
+package com.android.snippets.ui
 
 import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
@@ -58,7 +58,6 @@ import com.android.snippets.ui.components.SearchTopBar
 import com.android.snippets.ui.components.SelectionFloatingToolbar
 import com.android.snippets.ui.components.rememberFilterPhotosData
 import com.android.snippets.ui.components.rememberVoiceSearchLauncher
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.Motion
 import com.android.snippets.viewmodel.SettingsViewModel
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -167,7 +166,6 @@ fun SearchScreen(
     val searchPlaceholder: @Composable () -> Unit = {
         Text(
             text = "Search $activeBoxName",
-            fontFamily = LocalAppFontFamily.current,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

@@ -30,7 +30,6 @@ import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.M3IconButton
 import com.android.snippets.ui.components.SmallFlexibleAppBar
 import com.android.snippets.ui.components.SectionHeader
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.StatsShareCard
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
@@ -226,8 +225,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
             onDismissRequest = { showShareSectionDialog = false },
             title = {
                 Text(
-                    text = "Select section",
-                    fontFamily = LocalAppFontFamily.current
+                    text = "Select section"
                 )
             },
             text = {
@@ -256,8 +254,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = section,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontFamily = LocalAppFontFamily.current
+                                style = MaterialTheme.typography.bodyLarge
                             )
                         }
                     }
@@ -277,8 +274,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                     }
                 ) {
                     Text(
-                        text = "Share",
-                        fontFamily = LocalAppFontFamily.current
+                        text = "Share"
                     )
                 }
             },
@@ -290,8 +286,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                     }
                 ) {
                     Text(
-                        text = "Cancel",
-                        fontFamily = LocalAppFontFamily.current
+                        text = "Cancel"
                     )
                 }
             }

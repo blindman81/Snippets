@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.android.snippets.logic.BoxManager
 import com.android.snippets.ui.shapes.CookieIconSurface
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.theme.LocalHapticFeedbackEnabled
 import com.android.snippets.ui.components.ExpressiveSegmentedListItem
 import com.android.snippets.ui.components.SmallFlexibleAppBar
@@ -214,9 +213,7 @@ fun ReorderBoxesScreen(
                                     )
                                     is String -> Text(
                                         text = boxIcon,
-                                        style = (if (boxIcon.length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium).copy(
-                                            fontFamily = LocalAppFontFamily.current
-                                        ),
+                                        style = (if (boxIcon.length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium),
                                         textAlign = TextAlign.Center,
                                         maxLines = 1
                                     )
