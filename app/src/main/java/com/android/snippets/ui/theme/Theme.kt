@@ -21,14 +21,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 import com.android.snippets.data.preferences.UserPreferencesRepository
 import com.android.snippets.model.FontPreference
 import com.android.snippets.model.ThemePreference
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
-val LocalAppFontFamily = staticCompositionLocalOf<FontFamily> { GoogleSans }
 val LocalHapticFeedbackEnabled = staticCompositionLocalOf { true }
 
 private val LightColorScheme = lightColorScheme(
@@ -163,12 +161,6 @@ fun SnippetsTheme(
     val customTypography = remember(customFontFamily) {
         if (customFontFamily != null) Typography(fontFamily = customFontFamily) else SystemTypography
     }
-    val appFontFamily = when (resolvedFontPreference) {
-        FontPreference.GOOGLE_SANS_FLEX -> GoogleSans
-        FontPreference.ROBOTO_FLEX -> RobotoFlex
-        FontPreference.SYSTEM -> FontFamily.Default
-        FontPreference.CUSTOM -> customFontFamily ?: FontFamily.Default
-    }
     val typography = when (resolvedFontPreference) {
         FontPreference.GOOGLE_SANS_FLEX -> Typography
         FontPreference.ROBOTO_FLEX -> RobotoFlexTypography
@@ -207,7 +199,6 @@ fun SnippetsTheme(
 
     CompositionLocalProvider(
         LocalIsDarkTheme provides darkTheme,
-        LocalAppFontFamily provides appFontFamily,
         LocalHapticFeedback provides appHapticFeedback,
         LocalHapticFeedbackEnabled provides resolvedHapticEnabled
     ) {

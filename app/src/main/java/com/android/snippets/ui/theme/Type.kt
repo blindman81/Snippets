@@ -33,8 +33,6 @@ val GoogleSans = FontFamily(
     Font(R.font.google_sans_flex, weight = FontWeight.Black, variationSettings = baseVariation.merge(FontVariation.weight(900)))
 )
 
-val GoogleSansFlexRound = GoogleSans
-
 val Typography = Typography(fontFamily = GoogleSans)
 
 val RobotoFlex = FontFamily(
