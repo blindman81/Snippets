@@ -30,10 +30,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,8 +79,6 @@ fun ShotPageContent(
     useDynamicColors: Boolean,
     profileName: String = "",
     profilePhotoUri: String = "",
-    onCopyAllClick: () -> Unit = {},
-    onShareClick: () -> Unit = {},
     onCookieClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -198,83 +194,24 @@ fun ShotPageContent(
             }
         }
 
-        // Bottom snippets cloud + optional public action buttons
-        Column(
+        // Bottom snippets cloud
+        FlowRow(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .systemBarsPadding()
-                .padding(bottom = 28.dp, top = 16.dp)
+                .padding(start = 24.dp, end = 24.dp, bottom = 28.dp, top = 16.dp)
                 .graphicsLayer { alpha = uiAlpha },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
         ) {
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
-            ) {
-                photo.snippets.forEach { snippet ->
-                    FloatingSnippet(
-                        text = snippet,
-                        total = photo.snippets.size,
-                        dynamicColors = useDynamicColors,
-                        sizeScale = 0.78f
-                    )
-                }
+            photo.snippets.forEach { snippet ->
+                FloatingSnippet(
+                    text = snippet,
+                    total = photo.snippets.size,
+                    dynamicColors = useDynamicColors
+                )
             }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val buttonSize = IconButtonDefaults.smallContainerSize()
-                    val iconSize = IconButtonDefaults.smallIconSize
-                    val shapes = IconButtonDefaults.shapes()
-                    val outlineBorder = BorderStroke(1.dp, shotColorScheme.surface)
-
-                    OutlinedIconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            onCopyAllClick()
-                        },
-                        shapes = shapes,
-                        border = outlineBorder,
-                        colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = shotColorScheme.surface
-                        ),
-                        modifier = Modifier.size(buttonSize)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_content_copy),
-                            contentDescription = "Copy all",
-                            modifier = Modifier.size(iconSize)
-                        )
-                    }
-
-                    OutlinedIconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            onShareClick()
-                        },
-                        shapes = shapes,
-                        border = outlineBorder,
-                        colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = shotColorScheme.surface
-                        ),
-                        modifier = Modifier.size(buttonSize)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_share_outlined),
-                            contentDescription = "Share",
-                            modifier = Modifier.size(iconSize)
-                        )
-                    }
-                }
         }
     }
 }
@@ -310,9 +247,8 @@ private fun ShotMetadataStack(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val avatarShape = cookieShape()
                 Surface(
-                    shape = avatarShape,
+                    shape = CircleShape,
                     color = shotColorScheme.surface,
                     modifier = Modifier.size(32.dp)
                 ) {
@@ -323,7 +259,7 @@ private fun ShotMetadataStack(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(avatarShape)
+                                .clip(CircleShape)
                         )
                     } else {
                         Box(
