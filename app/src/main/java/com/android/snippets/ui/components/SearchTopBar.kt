@@ -46,7 +46,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.flow.first
 
@@ -107,7 +106,6 @@ fun SearchTopBar(
                     text = {
                         Text(
                             text = tab.label,
-                            fontFamily = LocalAppFontFamily.current,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

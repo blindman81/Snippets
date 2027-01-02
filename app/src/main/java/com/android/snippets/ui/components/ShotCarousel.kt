@@ -56,8 +56,6 @@ import coil3.request.crossfade
 import coil3.size.Precision
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.ShotActivity
-import com.android.snippets.ui.theme.LocalAppFontFamily
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.adaptiveContentWidth
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
@@ -145,7 +143,6 @@ private fun ShotCarouselSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontFamily = LocalAppFontFamily.current,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -185,10 +182,7 @@ private fun ShotCarouselSection(
                 Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
                 Text(
                     text = "Play",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.Medium
-                    )
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
         }

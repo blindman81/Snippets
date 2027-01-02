@@ -19,13 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.snippets.ui.theme.LocalAppFontFamily
-import com.android.snippets.ui.theme.getSnippetTextStyle
 import com.android.snippets.ui.util.hapticCombinedClickable
 
 private val SnippetsContainerShape = RoundedCornerShape(
@@ -60,9 +56,7 @@ fun SnippetsList(
             ) {
                 Text(
                     text = "Tap the photo to Add a Snippet, Rate photo and more",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = LocalAppFontFamily.current
-                    ),
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
             }
@@ -93,9 +87,7 @@ fun NoSnippetsYetText(
 ) {
     Text(
         text = "No Snippets yet",
-        style = style.copy(
-            fontFamily = LocalAppFontFamily.current
-        ),
+        style = style,
         color = color,
         modifier = modifier
     )
@@ -112,7 +104,7 @@ fun SnippetPill(
     textStyle: TextStyle = MaterialTheme.typography.labelLarge,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
 ) {
-    val resolvedTextStyle = getSnippetTextStyle(textStyle.copy(fontWeight = FontWeight.Medium))
+    val resolvedTextStyle = textStyle
 
     Surface(
         shape = CircleShape,

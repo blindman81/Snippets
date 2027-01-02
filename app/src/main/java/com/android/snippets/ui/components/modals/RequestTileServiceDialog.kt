@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.ln.android.snippets.R
 
 @Composable
@@ -33,7 +32,7 @@ fun RequestTileServiceDialog(
                     onConfirm()
                 }
             ) {
-                Text("Add", fontFamily = LocalAppFontFamily.current)
+                Text("Add")
             }
         },
         dismissButton = {
@@ -43,7 +42,7 @@ fun RequestTileServiceDialog(
                     onDismiss()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current)
+                Text("Cancel")
             }
         },
         icon = {
@@ -58,17 +57,14 @@ fun RequestTileServiceDialog(
             Text(
                 text = stringResource(id = R.string.request_tile_title),
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
-                ),
-                fontFamily = LocalAppFontFamily.current
+                )
             )
         },
         text = {
             Text(
                 text = stringResource(id = R.string.request_tile_description),
-                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = LocalAppFontFamily.current),
-                fontFamily = LocalAppFontFamily.current,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

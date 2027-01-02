@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalHapticFeedback
-import com.android.snippets.ui.theme.LocalAppFontFamily
 
 @Composable
 fun DeleteConfirmationDialog(
@@ -25,7 +24,7 @@ fun DeleteConfirmationDialog(
                     onConfirm()
                 }
             ) {
-                Text("Delete", fontFamily = LocalAppFontFamily.current)
+                Text("Delete")
             }
         },
         dismissButton = {
@@ -35,24 +34,21 @@ fun DeleteConfirmationDialog(
                     onDismiss()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current)
+                Text("Cancel")
             }
         },
         title = {
             Text(
                 text = if (count > 1) "Delete $count photos?" else "Delete photo?",
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
-                ),
-                fontFamily = LocalAppFontFamily.current
+                )
             )
         },
         text = {
             Text(
                 text = if (count > 1) "Snippets written for these photos will also be deleted." else "Snippets written for this photo will also be deleted.",
-                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = LocalAppFontFamily.current),
-                fontFamily = LocalAppFontFamily.current,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

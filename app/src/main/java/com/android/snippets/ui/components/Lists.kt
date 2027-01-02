@@ -23,12 +23,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.snippets.ui.theme.LocalAppFontFamily
 
 /**
  * Material 3 Expressive Segmented List Item using standard M3 colors, shapes, padding, and slots.
@@ -51,8 +49,6 @@ fun ExpressiveSegmentedListItem(
     onIconClick: (() -> Unit)? = null,
     labelMaxLines: Int = 1,
     subtextMaxLines: Int = 2,
-    labelFontWeight: FontWeight? = null,
-    subtextFontWeight: FontWeight? = null,
     labelContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true
 ) {
@@ -90,17 +86,13 @@ fun ExpressiveSegmentedListItem(
                     )
                     is String -> Text(
                         text = icon,
-                        style = (if (icon.length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium).copy(
-                            fontFamily = LocalAppFontFamily.current
-                        ),
+                        style = if (icon.length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
                         maxLines = 1
                     )
                     is Number -> Text(
                         text = icon.toString(),
-                        style = (if (icon.toString().length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium).copy(
-                            fontFamily = LocalAppFontFamily.current
-                        ),
+                        style = if (icon.toString().length > 3) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
                         maxLines = 1
                     )
@@ -113,13 +105,9 @@ fun ExpressiveSegmentedListItem(
         if (labelContent != null) {
             labelContent()
         } else {
-            val baseLabelStyle = MaterialTheme.typography.titleMedium
             Text(
                 text = label,
-                style = baseLabelStyle.copy(
-                    fontWeight = labelFontWeight ?: baseLabelStyle.fontWeight,
-                    fontFamily = LocalAppFontFamily.current
-                ),
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = labelMaxLines,
                 overflow = TextOverflow.Ellipsis
             )
@@ -128,13 +116,9 @@ fun ExpressiveSegmentedListItem(
 
     val supportingContentComposable: (@Composable () -> Unit)? = if (hasSubtext) {
         {
-            val baseSubtextStyle = MaterialTheme.typography.bodyMedium
             Text(
                 text = subtext.orEmpty(),
-                style = baseSubtextStyle.copy(
-                    fontFamily = LocalAppFontFamily.current,
-                    fontWeight = subtextFontWeight ?: baseSubtextStyle.fontWeight
-                ),
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = subtextMaxLines,
                 overflow = TextOverflow.Ellipsis
             )
@@ -182,9 +166,7 @@ fun SectionHeader(
 ) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmall.copy(
-            fontFamily = LocalAppFontFamily.current
-        ),
+        style = MaterialTheme.typography.titleSmall,
         color = color,
         modifier = modifier
             .fillMaxWidth()

@@ -24,7 +24,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.android.snippets.model.Photo
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.viewmodel.SnippetsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,7 +64,7 @@ fun AddSnippetsDialog(
                 },
                 enabled = textState.text.isNotBlank()
             ) {
-                Text("Add", fontFamily = LocalAppFontFamily.current)
+                Text("Add")
             }
         },
         dismissButton = {
@@ -75,17 +74,15 @@ fun AddSnippetsDialog(
                     onClose()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current)
+                Text("Cancel")
             }
         },
         title = {
             Text(
                 text = "Add a Snippet",
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
-                ),
-                fontFamily = LocalAppFontFamily.current
+                )
             )
         },
         text = {
@@ -133,9 +130,7 @@ fun AddSnippetsDialog(
                                 label = {
                                     Text(
                                         text = suggestion,
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = LocalAppFontFamily.current
-                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
@@ -183,9 +178,9 @@ internal fun CharacterLimitedTextField(
     modifier: Modifier = Modifier
 ) {
     val inputTransformation = InputTransformation.maxLength(maxLength)
-    val textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current)
+    val textStyle = LocalTextStyle.current
     val labelContent: @Composable TextFieldLabelScope.() -> Unit = {
-        Text(label, fontFamily = LocalAppFontFamily.current)
+        Text(label)
     }
     val supportingContent: @Composable () -> Unit = {
         Text(

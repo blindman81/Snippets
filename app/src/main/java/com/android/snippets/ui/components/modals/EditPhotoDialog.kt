@@ -74,7 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.android.snippets.data.preferences.ShotLocationPrefs
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import kotlinx.coroutines.launch
 
 private const val MAX_PHOTO_NAME_LENGTH = 25
@@ -212,8 +211,7 @@ fun EditPhotoDialog(
                                 modifier = Modifier.padding(end = 8.dp)
                             ) {
                                 Text(
-                                    text = "Save",
-                                    fontFamily = LocalAppFontFamily.current
+                                    text = "Save"
                                 )
                             }
                         }
@@ -238,9 +236,8 @@ fun EditPhotoDialog(
                         state = nameState,
                         inputTransformation = InputTransformation.maxLength(MAX_PHOTO_NAME_LENGTH),
                         lineLimits = TextFieldLineLimits.SingleLine,
-                        textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current),
-                        label = { Text("Photo name", fontFamily = LocalAppFontFamily.current) },
-                        placeholder = { Text("Photo name", fontFamily = LocalAppFontFamily.current) },
+                        label = { Text("Photo name") },
+                        placeholder = { Text("Photo name") },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_label),
@@ -270,7 +267,6 @@ fun EditPhotoDialog(
                                 ) {
                                     Text(
                                         text = "*required",
-                                        fontFamily = LocalAppFontFamily.current,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
@@ -314,9 +310,7 @@ fun EditPhotoDialog(
                                         label = {
                                             Text(
                                                 text = suggestion,
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontFamily = LocalAppFontFamily.current
-                                                ),
+                                                style = MaterialTheme.typography.labelMedium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -354,8 +348,7 @@ fun EditPhotoDialog(
                     TextField(
                         state = locationTextState,
                         inputTransformation = InputTransformation.maxLength(MAX_LOCATION_NAME_LENGTH),
-                        textStyle = LocalTextStyle.current.copy(fontFamily = LocalAppFontFamily.current),
-                        label = { Text("Location name", fontFamily = LocalAppFontFamily.current) },
+                        label = { Text("Location name") },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_location_on_outlined),
@@ -425,9 +418,7 @@ fun EditPhotoDialog(
                                             label = {
                                                 Text(
                                                     text = displayName,
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontFamily = LocalAppFontFamily.current
-                                                    ),
+                                                    style = MaterialTheme.typography.labelMedium,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -512,9 +503,7 @@ fun EditPhotoDialog(
                                         Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
                                         Text(
                                             text = label,
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = LocalAppFontFamily.current
-                                            ),
+                                            style = MaterialTheme.typography.labelLarge,
                                             maxLines = 1,
                                             softWrap = false,
                                             overflow = TextOverflow.Ellipsis
@@ -525,8 +514,7 @@ fun EditPhotoDialog(
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = label,
-                                                fontFamily = LocalAppFontFamily.current
+                                                text = label
                                             )
                                         },
                                         leadingIcon = {
@@ -626,9 +614,7 @@ fun EditPhotoDialog(
                                     label = {
                                         Text(
                                             text = snippet,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = LocalAppFontFamily.current
-                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -663,17 +649,14 @@ fun EditPhotoDialog(
                     Text(
                         text = "Discard unsaved changes?",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = LocalAppFontFamily.current,
                             color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        fontFamily = LocalAppFontFamily.current
+                        )
                     )
                 },
                 text = {
                     Text(
                         text = "Your changes to this photo won't be saved.",
-                        style = MaterialTheme.typography.bodyLarge.copy(fontFamily = LocalAppFontFamily.current),
-                        fontFamily = LocalAppFontFamily.current,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
@@ -685,7 +668,7 @@ fun EditPhotoDialog(
                             onDismiss()
                         }
                     ) {
-                        Text("Discard", fontFamily = LocalAppFontFamily.current)
+                        Text("Discard")
                     }
                 },
                 dismissButton = {
@@ -695,7 +678,7 @@ fun EditPhotoDialog(
                             showDiscardDialog = false
                         }
                     ) {
-                        Text("Keep editing", fontFamily = LocalAppFontFamily.current)
+                        Text("Keep editing")
                     }
                 }
             )

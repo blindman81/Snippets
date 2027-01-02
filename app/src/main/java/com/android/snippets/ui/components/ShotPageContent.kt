@@ -60,7 +60,6 @@ import coil3.transform.Transformation
 import com.android.snippets.data.preferences.ShotLocationPrefs
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.shapes.cookieShape
-import com.android.snippets.ui.theme.GoogleSansFlexRound
 import com.android.snippets.ui.util.BitmapBlurHelper
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -289,9 +288,7 @@ private fun ShotMetadataStack(
                         ) {
                             Text(
                                 text = trimmedProfileName,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFlexRound
-                                ),
+                                style = MaterialTheme.typography.labelMedium,
                                 color = shotColorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -397,9 +394,7 @@ private fun MetadataPill(
             ) {
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFlexRound
-                    ),
+                    style = MaterialTheme.typography.labelMedium,
                     color = contentColor,
                     maxLines = 1,
                     softWrap = false,

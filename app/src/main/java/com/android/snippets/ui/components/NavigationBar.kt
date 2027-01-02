@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui.components
+package com.android.snippets.ui.components
 
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.padding
@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.ln.android.snippets.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -132,7 +131,6 @@ fun SnippetsNavigationBar(
                 label = {
                     Text(
                         text = tab.label,
-                        fontFamily = LocalAppFontFamily.current,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -223,7 +221,6 @@ fun SnippetsNavigationRail(
                 label = {
                     Text(
                         text = tab.label,
-                        fontFamily = LocalAppFontFamily.current,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis

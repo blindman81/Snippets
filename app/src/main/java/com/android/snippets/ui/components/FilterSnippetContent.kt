@@ -29,7 +29,6 @@ import com.android.snippets.logic.PhotoSearchHelper
 import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.android.snippets.viewmodel.SnippetSortType
-import com.android.snippets.ui.theme.getSnippetTextStyle
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 
 private sealed interface SnippetListEntry {
@@ -209,11 +208,7 @@ fun FilterSnippetContent(
             360.dp
         }
         val textMeasurer = rememberTextMeasurer(cacheSize = 256)
-        val chipTextStyle = getSnippetTextStyle(
-            MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = com.android.snippets.ui.theme.LocalAppFontFamily.current
-            )
-        )
+        val chipTextStyle = MaterialTheme.typography.bodyMedium
         val selectedFilterSet = remember(uiState.selectedFilterSnippets) {
             uiState.selectedFilterSnippets.mapTo(HashSet(uiState.selectedFilterSnippets.size)) { it.lowercase() }
         }

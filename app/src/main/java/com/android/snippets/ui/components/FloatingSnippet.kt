@@ -16,13 +16,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.snippets.ui.theme.getAppColorScheme
-import com.android.snippets.ui.theme.getSnippetTextStyle
 import com.android.snippets.ui.util.DistributionMath
 import com.android.snippets.ui.util.rotateWithBounds
 import kotlin.random.Random
@@ -75,11 +73,8 @@ fun FloatingSnippet(
         scalingFactor
     }
 
-    val textStyle = getSnippetTextStyle(
-        base = tier.baseTypography.copy(
-            fontSize = (tier.fontSizeSp * finalScaling).sp,
-            fontWeight = FontWeight.Medium
-        )
+    val textStyle = tier.baseTypography.copy(
+        fontSize = (tier.fontSizeSp * finalScaling).sp
     )
 
     val context = LocalContext.current

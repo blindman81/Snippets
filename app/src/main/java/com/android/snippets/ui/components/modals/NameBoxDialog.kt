@@ -19,7 +19,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.ln.android.snippets.R
 
 /**
@@ -50,7 +49,7 @@ fun NameBoxDialog(
                 onClick = submitName,
                 enabled = textState.text.isNotBlank() || !initialName.isNullOrBlank()
             ) {
-                Text("Save", fontFamily = LocalAppFontFamily.current)
+                Text("Save")
             }
         },
         dismissButton = {
@@ -60,17 +59,15 @@ fun NameBoxDialog(
                     onDismiss()
                 }
             ) {
-                Text("Cancel", fontFamily = LocalAppFontFamily.current)
+                Text("Cancel")
             }
         },
         title = {
             Text(
                 text = "Rename box",
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = LocalAppFontFamily.current,
                     color = MaterialTheme.colorScheme.onSurface
-                ),
-                fontFamily = LocalAppFontFamily.current
+                )
             )
         },
         text = {

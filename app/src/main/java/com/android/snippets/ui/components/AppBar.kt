@@ -21,10 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.ln.android.snippets.R
 
 /**
@@ -44,7 +42,6 @@ fun SmallFlexibleAppBar(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     scrolledContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     titleHorizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    subtitleFontWeight: FontWeight? = null,
     useStandardNavigationIconButton: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -61,7 +58,6 @@ fun SmallFlexibleAppBar(
     val titleContent: @Composable () -> Unit = {
         Text(
             text = title,
-            fontFamily = LocalAppFontFamily.current,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -111,8 +107,6 @@ fun SmallFlexibleAppBar(
             subtitle = {
                 Text(
                     text = trimmedSubtitle,
-                    fontFamily = LocalAppFontFamily.current,
-                    fontWeight = subtitleFontWeight,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

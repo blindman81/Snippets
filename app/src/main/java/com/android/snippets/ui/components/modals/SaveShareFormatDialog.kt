@@ -29,7 +29,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.ExportFormat
 
 @Composable
@@ -51,8 +50,7 @@ fun SaveShareFormatDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (isShare) "Share as" else "Save as",
-                fontFamily = LocalAppFontFamily.current
+                text = if (isShare) "Share as" else "Save as"
             )
         },
         text = {
@@ -84,8 +82,7 @@ fun SaveShareFormatDialog(
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontFamily = LocalAppFontFamily.current
+                            style = MaterialTheme.typography.bodyLarge
                         )
                     }
                 }
@@ -99,16 +96,14 @@ fun SaveShareFormatDialog(
                 }
             ) {
                 Text(
-                    text = if (isShare) "Share" else "Save",
-                    fontFamily = LocalAppFontFamily.current
+                    text = if (isShare) "Share" else "Save"
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "Cancel",
-                    fontFamily = LocalAppFontFamily.current
+                    text = "Cancel"
                 )
             }
         }

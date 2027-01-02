@@ -55,8 +55,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.android.snippets.ui.EmptyFilterState
-import com.android.snippets.ui.theme.LocalAppFontFamily
-import com.android.snippets.ui.theme.getSnippetTextStyle
 import com.android.snippets.ui.util.rememberSpringVerticalOverscrollEffect
 import com.android.snippets.viewmodel.SnippetsUiState
 import com.android.snippets.viewmodel.SnippetsViewModel
@@ -118,11 +116,7 @@ fun PhotoFilterChips(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val chipTextStyle = getSnippetTextStyle(
-        MaterialTheme.typography.bodyMedium.copy(
-            fontFamily = LocalAppFontFamily.current
-        )
-    )
+    val chipTextStyle = MaterialTheme.typography.bodyMedium
     val overscrollEffect = rememberSpringVerticalOverscrollEffect(listState)
     val chipShape = RoundedCornerShape(12.dp)
 
@@ -298,8 +292,7 @@ internal fun FilterChipWithDeleteMenu(
                     },
                     text = {
                         Text(
-                            text = "Delete",
-                            fontFamily = LocalAppFontFamily.current
+                            text = "Delete"
                         )
                     },
                     shape = MenuDefaults.itemShape(0, 1).shape,

@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.snippets.logic.BoxManager
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.rememberSpringHorizontalOverscrollEffect
 import com.android.snippets.viewmodel.SnippetsViewModel
 import com.ln.android.snippets.R
@@ -161,8 +160,7 @@ fun BoxTabBar(
                                         badge = {
                                             Badge {
                                                 Text(
-                                                    text = selectedPhotoCount.toString(),
-                                                    fontFamily = LocalAppFontFamily.current
+                                                    text = selectedPhotoCount.toString()
                                                 )
                                             }
                                         }
@@ -176,7 +174,6 @@ fun BoxTabBar(
                             text = {
                                 Text(
                                     text = displayName,
-                                    fontFamily = LocalAppFontFamily.current,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis

@@ -21,7 +21,6 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.snippets.model.Photo
 import com.android.snippets.ui.components.modals.SaveShareFormatDialog
-import com.android.snippets.ui.theme.LocalAppFontFamily
 import com.android.snippets.ui.util.Motion
 import com.android.snippets.viewmodel.SnippetsViewModel
 
@@ -82,7 +81,7 @@ fun HomeModalsHost(
                         onConfirmDeleteBox(box)
                     }
                 ) {
-                    Text("Delete", fontFamily = LocalAppFontFamily.current)
+                    Text("Delete")
                 }
             },
             dismissButton = {
@@ -92,25 +91,20 @@ fun HomeModalsHost(
                         onDismissDeleteBox()
                     }
                 ) {
-                    Text("Cancel", fontFamily = LocalAppFontFamily.current)
+                    Text("Cancel")
                 }
             },
             title = {
                 Text(
                     text = "Delete $boxDisplayName?",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = LocalAppFontFamily.current,
-                        letterSpacing = (-0.5).sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    fontFamily = LocalAppFontFamily.current
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
                 Text(
                     text = "Your photos will still be in $homeDisplayName.",
-                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = LocalAppFontFamily.current),
-                    fontFamily = LocalAppFontFamily.current,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
