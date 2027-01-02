@@ -1,4 +1,4 @@
-﻿package com.android.snippets.ui.components
+package com.android.snippets.ui.components
 
 import com.ln.android.snippets.R
 import androidx.compose.ui.res.painterResource
