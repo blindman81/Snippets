@@ -634,7 +634,7 @@ object MP4MediaSaver {
             val stableRandom = Random(trimmed.hashCode().toLong())
             val personality = stableRandom.nextInt(0, 5)
             val rotation = stableRandom.nextFloat() * 16f - 8f
-            val scalingFactor = DistributionMath.getCloudScalingFactor(snippets.size) * 0.78f
+            val scalingFactor = DistributionMath.getCloudScalingFactor(snippets.size)
             val typeface = getCustomTypeface(context, "'wght' 600, 'ROND' 100") ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
             val baseFontSize = when (personality) {
