@@ -16,8 +16,8 @@
         }
       ],
       "attributes": [],
-      "versionCode": 49,
-      "versionName": "8.1.2",
+      "versionCode": 45,
+      "versionName": "8.0.8",
       "outputFile": "app-arm64-v8a-release.apk"
     }
   ],
