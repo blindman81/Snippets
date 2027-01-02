@@ -42,15 +42,11 @@ fun ShotsScreen(
         viewModel.boxNames,
         viewModel.boxOrder
     ) {
-        val orderedKeys = listOf("Home") + BoxManager.computeOrderedBoxes(viewModel.boxOrder, viewModel.userBoxes)
+        val orderedKeys = BoxManager.computeOrderedBoxes(viewModel.boxOrder, viewModel.userBoxes)
         val sortedShots = viewModel.liveShots.sortedByDescending { it.date }
         orderedKeys.mapNotNull { boxKey ->
-            val matchingShots = if (boxKey == "Home" || boxKey == "Box") {
-                sortedShots
-            } else {
-                sortedShots.filter { photo ->
-                    PhotoSearchHelper.matchesTab(photo, boxKey, viewModel.boxIcons)
-                }
+            val matchingShots = sortedShots.filter { photo ->
+                PhotoSearchHelper.matchesTab(photo, boxKey, viewModel.boxIcons)
             }
             if (matchingShots.isEmpty()) {
                 null
