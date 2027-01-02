@@ -41,7 +41,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -57,9 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -107,7 +103,7 @@ fun HomeScreen(
     onScrollToPhotoHandled: () -> Unit = {},
     selectionToolbarScrollBehavior: FloatingToolbarScrollBehavior? = null,
     onAddPhotosClick: (String) -> Unit = {},
-    onChromeStateChange: (isPhotoCardExpanded: Boolean, isHiddenByScroll: Boolean, isAnyPopupActive: Boolean) -> Unit = { _, _, _ -> }
+    onChromeStateChange: (isPhotoCardExpanded: Boolean) -> Unit = { _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -136,11 +132,6 @@ fun HomeScreen(
             viewModel.replacePhotoImage(targetPhotoId, uri)
         }
     }
-
-    val isAnyPopupActive = showAddModal || showDeleteModal ||
-            showEditPhotoDialog ||
-            uiState.showBulkAddToBoxDialog || uiState.showBulkDeleteModal ||
-            uiState.showCreateDialog
 
     PredictiveBackHandler(enabled = isActiveTab && uiState.isSelectionMode) { progress ->
         try {
@@ -373,12 +364,6 @@ fun HomeScreen(
 
     val currentGridState = listStates[currentTab] ?: listStates.getOrPut(currentTab) { LazyStaggeredGridState() }
 
-    val isCurrentTabScrolled by remember(currentTab, currentGridState) {
-        derivedStateOf {
-            currentGridState.firstVisibleItemIndex > 0 || currentGridState.firstVisibleItemScrollOffset > 4
-        }
-    }
-
     val activePhotoId = uiState.activePhotoId
     val activePhotoTab = uiState.activePhotoTab
     val isPhotoCardExpanded = remember(
@@ -396,62 +381,9 @@ fun HomeScreen(
             (activePhotoTab == null || activePhotoTab == currentTab) &&
             uiState.getFilteredPhotosForTab(currentTab, includeSearchQuery = false).any { it.id == activePhotoId }
     }
-    val isPhotoCardExpandedState by rememberUpdatedState(isPhotoCardExpanded)
-    val hideNavigationBarOnScroll = settingsViewModel.hideNavigationBarOnScroll
-    var isNavBarHiddenByScroll by remember { mutableStateOf(false) }
-    val navBarScrollThresholdPx = with(density) { 16.dp.toPx() }
-    var accumulatedNavBarScrollPx by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(hideNavigationBarOnScroll, currentTab, isCurrentTabScrolled) {
-        if (!hideNavigationBarOnScroll || !isCurrentTabScrolled) {
-            isNavBarHiddenByScroll = false
-            accumulatedNavBarScrollPx = 0f
-        }
-    }
-
-    LaunchedEffect(currentTab, isPhotoCardExpanded) {
-        accumulatedNavBarScrollPx = 0f
-        if (!isPhotoCardExpanded && !isCurrentTabScrolled) {
-            isNavBarHiddenByScroll = false
-        }
-    }
-
-    LaunchedEffect(currentTab) {
-        isNavBarHiddenByScroll = false
-    }
-
-    LaunchedEffect(isPhotoCardExpanded, isNavBarHiddenByScroll, isAnyPopupActive) {
-        onChromeStateChange(isPhotoCardExpanded, isNavBarHiddenByScroll, isAnyPopupActive)
-    }
-
-    val navBarNestedScrollConnection = remember(hideNavigationBarOnScroll, navBarScrollThresholdPx) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                if (!hideNavigationBarOnScroll || isPhotoCardExpandedState) return Offset.Zero
-                val dy = consumed.y
-                if (dy == 0f) return Offset.Zero
-
-                if ((dy < 0f && accumulatedNavBarScrollPx > 0f) ||
-                    (dy > 0f && accumulatedNavBarScrollPx < 0f)
-                ) {
-                    accumulatedNavBarScrollPx = 0f
-                }
-                accumulatedNavBarScrollPx += dy
-
-                if (accumulatedNavBarScrollPx <= -navBarScrollThresholdPx) {
-                    isNavBarHiddenByScroll = true
-                    accumulatedNavBarScrollPx = 0f
-                } else if (accumulatedNavBarScrollPx >= navBarScrollThresholdPx) {
-                    isNavBarHiddenByScroll = false
-                    accumulatedNavBarScrollPx = 0f
-                }
-                return Offset.Zero
-            }
-        }
+    LaunchedEffect(isPhotoCardExpanded) {
+        onChromeStateChange(isPhotoCardExpanded)
     }
 
     Scaffold(
@@ -468,7 +400,6 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(navBarNestedScrollConnection)
                     .then(
                         if (uiState.isSelectionMode && selectionToolbarScrollBehavior != null) {
                             Modifier.nestedScroll(selectionToolbarScrollBehavior)

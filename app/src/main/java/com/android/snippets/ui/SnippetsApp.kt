@@ -97,8 +97,6 @@ fun SnippetsApp(
     var namingBox by remember { mutableStateOf<String?>(null) }
 
     var isPhotoCardExpanded by remember { mutableStateOf(false) }
-    var isNavBarHiddenByScroll by remember { mutableStateOf(false) }
-    var isHomePopupActive by remember { mutableStateOf(false) }
     var isSearchTabExpanded by remember { mutableStateOf(false) }
 
     val homeListStates = remember { mutableStateMapOf<String, LazyStaggeredGridState>() }
@@ -184,7 +182,6 @@ fun SnippetsApp(
         skipNextTabTransition = false
         if (currentAppTab != AppTab.HOME) {
             isSearchOpen = false
-            isNavBarHiddenByScroll = false
             focusManager.clearFocus()
         }
         if (currentAppTab != AppTab.SEARCH) {
@@ -241,23 +238,10 @@ fun SnippetsApp(
         64.dp + navBarBottomInset
     }
 
-    val isAnyRootModalActive = uiState.showBulkDeleteModal ||
-        uiState.showRequestTileDialog ||
-        deletingBox != null ||
-        namingBox != null
-    val isAnyPopupActive = isHomePopupActive || isAnyRootModalActive
-
     val useNavigationRail = windowSizeClass.shouldUseNavigationRail
     val showNavigationChrome = !uiState.isSelectionMode &&
-        !(currentAppTab == AppTab.SEARCH && isSearchTabExpanded) && (
-        currentAppTab != AppTab.HOME ||
-            (!isPhotoCardExpanded &&
-                (!settingsViewModel.hideNavigationBarOnScroll ||
-                    !isNavBarHiddenByScroll ||
-                    isSearchOpen ||
-                    uiState.searchQuery.isNotEmpty() ||
-                    isAnyPopupActive))
-        )
+        !(currentAppTab == AppTab.SEARCH && isSearchTabExpanded) &&
+        (currentAppTab != AppTab.HOME || !isPhotoCardExpanded)
     val showNavigationBar = !useNavigationRail && showNavigationChrome
     val showNavigationRail = useNavigationRail && !uiState.isSelectionMode &&
         !(currentAppTab == AppTab.SEARCH && isSearchTabExpanded)
@@ -378,10 +362,8 @@ fun SnippetsApp(
                                 onScrollToPhotoHandled = { pendingScrollToPhotoId = null },
                                 selectionToolbarScrollBehavior = selectionToolbarScrollBehavior,
                                 onAddPhotosClick = onAddPhotosForBox,
-                                onChromeStateChange = { photoExpanded, hiddenByScroll, popupActive ->
+                                onChromeStateChange = { photoExpanded ->
                                     isPhotoCardExpanded = photoExpanded
-                                    isNavBarHiddenByScroll = hiddenByScroll
-                                    isHomePopupActive = popupActive
                                 }
                             )
                         }
