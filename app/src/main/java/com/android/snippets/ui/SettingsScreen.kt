@@ -73,6 +73,16 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         }
     }
 
+    val fontPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importCustomFontFromUri(context, uri) { message ->
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     val scrollState = rememberScrollState()
     val overscrollEffect = rememberSpringVerticalOverscrollEffect(scrollState)
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -83,7 +93,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val onExpandLabelToggle = remember(viewModel) { viewModel::updateExpandLabelIcon }
     val onExpandCalendarToggle = remember(viewModel) { viewModel::updateExpandCalendarIcon }
     val onExpandLocationToggle = remember(viewModel) { viewModel::updateExpandLocationIcon }
-    val onHideNavigationBarOnScrollToggle = remember(viewModel) { viewModel::updateHideNavigationBarOnScroll }
     val onHapticFeedbackToggle = remember(viewModel) { viewModel::updateHapticFeedbackEnabled }
     val onShotScrollDirectionSelect = remember(viewModel) { viewModel::updateShotScrollDirection }
 
@@ -108,7 +117,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val expandLabelCheckedProvider = remember(viewModel) { { viewModel.expandLabelIcon } }
     val expandCalendarCheckedProvider = remember(viewModel) { { viewModel.expandCalendarIcon } }
     val expandLocationCheckedProvider = remember(viewModel) { { viewModel.expandLocationIcon } }
-    val hideNavigationBarOnScrollCheckedProvider = remember(viewModel) { { viewModel.hideNavigationBarOnScroll } }
     val dynamicColorsCheckedProvider = remember(viewModel) { { viewModel.useDynamicColors } }
     val hapticFeedbackCheckedProvider = remember(viewModel) { { viewModel.hapticFeedbackEnabled } }
     val autoBackupCheckedProvider = remember(viewModel) {
@@ -119,6 +127,22 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     }
     val onImportClick = remember(restoreLauncher) {
         { restoreLauncher.launch(arrayOf("application/json", "application/zip", "application/octet-stream", "*/*")) }
+    }
+    val onPickCustomFontClick = remember(fontPickerLauncher) {
+        {
+            fontPickerLauncher.launch(
+                arrayOf(
+                    "font/ttf",
+                    "font/otf",
+                    "font/collection",
+                    "application/x-font-ttf",
+                    "application/x-font-otf",
+                    "application/font-sfnt",
+                    "application/octet-stream",
+                    "*/*"
+                )
+            )
+        }
     }
 
     Scaffold(
@@ -184,7 +208,10 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             FontPreferenceRadioGroup(
                 selectedFont = viewModel.fontPreference,
-                onSelectFont = onFontSelect
+                customFontName = viewModel.customFontName,
+                hasCustomFont = viewModel.customFontPath.isNotBlank(),
+                onSelectFont = onFontSelect,
+                onPickCustomFont = onPickCustomFontClick
             )
 
             // --- PHOTO CARD SECTION ---
@@ -237,15 +264,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
             SettingsSwitchItem(
                 index = 0,
-                count = 2,
-                label = "Hide navigation bar on scroll",
-                checkedProvider = hideNavigationBarOnScrollCheckedProvider,
-                onCheckedChange = onHideNavigationBarOnScrollToggle,
-                labelMaxLines = 2
-            )
-            SettingsSwitchItem(
-                index = 1,
-                count = 2,
+                count = 1,
                 label = "Haptic feedback",
                 checkedProvider = hapticFeedbackCheckedProvider,
                 onCheckedChange = onHapticFeedbackToggle,
@@ -283,7 +302,10 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 @Composable
 private fun FontPreferenceRadioGroup(
     selectedFont: FontPreference,
-    onSelectFont: (FontPreference) -> Unit
+    customFontName: String,
+    hasCustomFont: Boolean,
+    onSelectFont: (FontPreference) -> Unit,
+    onPickCustomFont: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     val options = remember {
@@ -293,6 +315,7 @@ private fun FontPreferenceRadioGroup(
             FontPreference.SYSTEM to "System Font"
         )
     }
+    val totalCount = options.size + 1
 
     Column(
         modifier = Modifier
@@ -304,7 +327,7 @@ private fun FontPreferenceRadioGroup(
             val isSelected = selectedFont == font
             ExpressiveSegmentedListItem(
                 index = index,
-                count = options.size,
+                count = totalCount,
                 label = label,
                 selected = isSelected,
                 modifier = Modifier.semantics { role = Role.RadioButton },
@@ -323,6 +346,43 @@ private fun FontPreferenceRadioGroup(
                 }
             )
         }
+
+        val isCustomSelected = selectedFont == FontPreference.CUSTOM
+        ExpressiveSegmentedListItem(
+            index = options.size,
+            count = totalCount,
+            label = customFontName.ifBlank { "Pick a font .ttf" },
+            selected = isCustomSelected,
+            modifier = Modifier.semantics { role = Role.RadioButton },
+            leadingContent = {
+                RadioButton(
+                    selected = isCustomSelected,
+                    onClick = null,
+                    modifier = Modifier.padding(end = 10.dp)
+                )
+            },
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onPickCustomFont()
+                    }
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_file_open),
+                        contentDescription = "Choose font file"
+                    )
+                }
+            },
+            onClick = {
+                if (hasCustomFont && !isCustomSelected) {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onSelectFont(FontPreference.CUSTOM)
+                } else {
+                    onPickCustomFont()
+                }
+            }
+        )
     }
 }
 

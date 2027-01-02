@@ -6,7 +6,9 @@ import com.android.snippets.model.ThemePreference
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -27,6 +29,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.io.RandomAccessFile
+import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 
 @HiltViewModel
@@ -41,6 +48,10 @@ class SettingsViewModel @Inject constructor(
         private set
     var fontPreference by mutableStateOf(userPreferencesRepository.getCachedFontPreferenceSync())
         private set
+    var customFontName by mutableStateOf(userPreferencesRepository.getCachedCustomFontNameSync())
+        private set
+    var customFontPath by mutableStateOf(userPreferencesRepository.getCachedCustomFontPathSync())
+        private set
     var hapticFeedbackEnabled by mutableStateOf(true)
         private set
     var expandLabelIcon by mutableStateOf(false)
@@ -48,8 +59,6 @@ class SettingsViewModel @Inject constructor(
     var expandCalendarIcon by mutableStateOf(false)
         private set
     var expandLocationIcon by mutableStateOf(false)
-        private set
-    var hideNavigationBarOnScroll by mutableStateOf(false)
         private set
     var shotScrollDirection by mutableStateOf(ShotScrollDirection.VERTICAL)
         private set
@@ -78,10 +87,17 @@ class SettingsViewModel @Inject constructor(
                     val resolvedFont = when (prefs.fontPreference.uppercase()) {
                         "GOOGLE_SANS_FLEX" -> FontPreference.GOOGLE_SANS_FLEX
                         "ROBOTO_FLEX" -> FontPreference.ROBOTO_FLEX
+                        "CUSTOM" -> FontPreference.CUSTOM
                         else -> FontPreference.SYSTEM
                     }
                     if (fontPreference != resolvedFont) {
                         fontPreference = resolvedFont
+                    }
+                    if (customFontName != prefs.customFontName) {
+                        customFontName = prefs.customFontName
+                    }
+                    if (customFontPath != prefs.customFontPath) {
+                        customFontPath = prefs.customFontPath
                     }
                     if (hapticFeedbackEnabled != prefs.hapticFeedbackEnabled) {
                         hapticFeedbackEnabled = prefs.hapticFeedbackEnabled
@@ -94,9 +110,6 @@ class SettingsViewModel @Inject constructor(
                     }
                     if (expandLocationIcon != prefs.expandLocationIcon) {
                         expandLocationIcon = prefs.expandLocationIcon
-                    }
-                    if (hideNavigationBarOnScroll != prefs.hideNavigationBarOnScroll) {
-                        hideNavigationBarOnScroll = prefs.hideNavigationBarOnScroll
                     }
                     val resolvedScrollDirection = when (prefs.shotScrollDirection.uppercase()) {
                         "HORIZONTAL" -> ShotScrollDirection.HORIZONTAL
@@ -141,6 +154,170 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun importCustomFontFromUri(
+        context: Context,
+        uri: Uri,
+        onError: (String) -> Unit
+    ) {
+        val appContext = context.applicationContext
+        persistenceScope.launch(Dispatchers.IO) {
+            val resolver = appContext.contentResolver
+            val rawName = runCatching {
+                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) cursor.getString(idx) else null
+                    } else null
+                }
+            }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Custom Font"
+
+            val ext = rawName.substringAfterLast('.', "").lowercase()
+            if (ext !in setOf("ttf", "otf", "ttc")) {
+                withContext(Dispatchers.Main) {
+                    onError("Please select a .ttf, .otf, or .ttc font file")
+                }
+                return@launch
+            }
+
+            val fontsDir = File(appContext.filesDir, "fonts").apply {
+                if (!exists()) mkdirs()
+            }
+            val destFile = File(fontsDir, "custom_font_${System.currentTimeMillis()}.$ext")
+            val copied = runCatching {
+                resolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(destFile).use { output ->
+                        input.copyTo(output)
+                    }
+                } != null
+            }.getOrDefault(false)
+
+            if (!copied || !destFile.exists() || destFile.length() == 0L) {
+                destFile.delete()
+                withContext(Dispatchers.Main) {
+                    onError("Could not read font file")
+                }
+                return@launch
+            }
+
+            val isValidTypeface = runCatching {
+                Typeface.createFromFile(destFile)
+                true
+            }.getOrDefault(false)
+
+            if (!isValidTypeface) {
+                destFile.delete()
+                withContext(Dispatchers.Main) {
+                    onError("Invalid font file")
+                }
+                return@launch
+            }
+
+            val previousPath = customFontPath
+            if (previousPath.isNotBlank() && previousPath != destFile.absolutePath) {
+                runCatching {
+                    val prevFile = File(previousPath)
+                    if (prevFile.exists() && prevFile.parentFile == fontsDir) {
+                        prevFile.delete()
+                    }
+                }
+            }
+
+            val displayName = readFontDisplayName(destFile)
+                ?.takeIf { it.isNotBlank() }
+                ?: rawName.substringBeforeLast('.').ifBlank { "Custom Font" }
+            userPreferencesRepository.updateCustomFont(displayName, destFile.absolutePath)
+            withContext(Dispatchers.Main) {
+                customFontName = displayName
+                customFontPath = destFile.absolutePath
+                fontPreference = FontPreference.CUSTOM
+            }
+        }
+    }
+
+    private fun readFontDisplayName(file: File): String? = runCatching {
+        RandomAccessFile(file, "r").use { raf ->
+            val sfntVersion = raf.readInt()
+            val tableDirectoryOffset = if (sfntVersion == 0x74746366) { // "ttcf"
+                raf.readUnsignedShort() // majorVersion
+                raf.readUnsignedShort() // minorVersion
+                val numFonts = raf.readInt()
+                if (numFonts <= 0) return@use null
+                val firstFontOffset = raf.readInt().toLong() and 0xFFFFFFFFL
+                raf.seek(firstFontOffset + 4L)
+                firstFontOffset
+            } else {
+                0L
+            }
+
+            val numTables = raf.readUnsignedShort()
+            raf.seek(tableDirectoryOffset + 12L)
+
+            var nameTableOffset = -1L
+            repeat(numTables) {
+                val tag = raf.readInt()
+                raf.readInt() // checkSum
+                val offset = raf.readInt().toLong() and 0xFFFFFFFFL
+                raf.readInt() // length
+                if (tag == 0x6E616D65) { // "name"
+                    nameTableOffset = offset
+                }
+            }
+            if (nameTableOffset < 0L) return@use null
+
+            raf.seek(nameTableOffset + 2L) // skip format
+            val count = raf.readUnsignedShort()
+            val stringOffset = raf.readUnsignedShort().toLong()
+            val storageStart = nameTableOffset + stringOffset
+
+            var bestFullName: String? = null
+            var bestFullNameScore = -1
+            var bestFamilyName: String? = null
+            var bestFamilyNameScore = -1
+
+            repeat(count) {
+                val recordOffset = nameTableOffset + 6L + it * 12L
+                raf.seek(recordOffset)
+                val platformId = raf.readUnsignedShort()
+                val encodingId = raf.readUnsignedShort()
+                val languageId = raf.readUnsignedShort()
+                val nameId = raf.readUnsignedShort()
+                val length = raf.readUnsignedShort()
+                val strRelOffset = raf.readUnsignedShort().toLong()
+
+                if ((nameId == 1 || nameId == 4) && length > 0 && length <= 512) {
+                    val score = when {
+                        platformId == 3 && languageId == 0x0409 && (encodingId == 1 || encodingId == 10) -> 4
+                        platformId == 3 && (encodingId == 1 || encodingId == 10) -> 3
+                        platformId == 0 -> 2
+                        platformId == 1 && encodingId == 0 -> 1
+                        else -> 0
+                    }
+                    if (score > 0) {
+                        val bytes = ByteArray(length)
+                        raf.seek(storageStart + strRelOffset)
+                        raf.readFully(bytes)
+                        val decoded = if (platformId == 3 || platformId == 0) {
+                            String(bytes, StandardCharsets.UTF_16BE)
+                        } else {
+                            String(bytes, StandardCharsets.ISO_8859_1)
+                        }.trim()
+                        if (decoded.isNotBlank()) {
+                            if (nameId == 4 && score > bestFullNameScore) {
+                                bestFullName = decoded
+                                bestFullNameScore = score
+                            } else if (nameId == 1 && score > bestFamilyNameScore) {
+                                bestFamilyName = decoded
+                                bestFamilyNameScore = score
+                            }
+                        }
+                    }
+                }
+            }
+
+            bestFullName ?: bestFamilyName
+        }
+    }.getOrNull()
+
     fun updateHapticFeedbackEnabled(enabled: Boolean) {
         if (hapticFeedbackEnabled == enabled) return
         hapticFeedbackEnabled = enabled
@@ -170,14 +347,6 @@ class SettingsViewModel @Inject constructor(
         expandLocationIcon = expand
         persistenceScope.launch(Dispatchers.IO) {
             userPreferencesRepository.updateExpandLocationIcon(expand)
-        }
-    }
-
-    fun updateHideNavigationBarOnScroll(hide: Boolean) {
-        if (hideNavigationBarOnScroll == hide) return
-        hideNavigationBarOnScroll = hide
-        persistenceScope.launch(Dispatchers.IO) {
-            userPreferencesRepository.updateHideNavigationBarOnScroll(hide)
         }
     }
 

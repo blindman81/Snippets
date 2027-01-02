@@ -2,12 +2,14 @@
 
 package com.android.snippets.ui.theme
 
+import android.graphics.Typeface
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontVariation
 import com.ln.android.snippets.R
+import java.io.File
 
 /**
  * Creates a FontVariation setting for the Roundness (ROND) axis of Google Sans Flex.
@@ -48,3 +50,12 @@ val RobotoFlex = FontFamily(
 
 val RobotoFlexTypography = Typography(fontFamily = RobotoFlex)
 val SystemTypography = Typography(fontFamily = FontFamily.Default)
+
+fun loadCustomFontFamily(path: String): FontFamily? {
+    if (path.isBlank()) return null
+    val file = File(path)
+    if (!file.exists() || !file.isFile || file.length() == 0L) return null
+    return runCatching {
+        FontFamily(Typeface.createFromFile(file))
+    }.getOrNull()
+}

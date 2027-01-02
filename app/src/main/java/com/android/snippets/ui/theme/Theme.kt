@@ -135,6 +135,15 @@ fun SnippetsTheme(
         val repo = remember(context) { UserPreferencesRepository.getInstance(context) }
         repo.fontPreferenceFlow.collectAsState(initial = repo.getCachedFontPreferenceSync()).value
     }
+    val customFontPath = if (view.isInEditMode || resolvedFontPreference != FontPreference.CUSTOM) {
+        ""
+    } else {
+        val repo = remember(context) { UserPreferencesRepository.getInstance(context) }
+        repo.customFontPathFlow.collectAsState(initial = repo.getCachedCustomFontPathSync()).value
+    }
+    val customFontFamily = remember(customFontPath) {
+        loadCustomFontFamily(customFontPath)
+    }
     val resolvedHapticEnabled = if (view.isInEditMode) {
         true
     } else {
@@ -151,15 +160,20 @@ fun SnippetsTheme(
             }
         }
     }
+    val customTypography = remember(customFontFamily) {
+        if (customFontFamily != null) Typography(fontFamily = customFontFamily) else SystemTypography
+    }
     val appFontFamily = when (resolvedFontPreference) {
         FontPreference.GOOGLE_SANS_FLEX -> GoogleSans
         FontPreference.ROBOTO_FLEX -> RobotoFlex
         FontPreference.SYSTEM -> FontFamily.Default
+        FontPreference.CUSTOM -> customFontFamily ?: FontFamily.Default
     }
     val typography = when (resolvedFontPreference) {
         FontPreference.GOOGLE_SANS_FLEX -> Typography
         FontPreference.ROBOTO_FLEX -> RobotoFlexTypography
         FontPreference.SYSTEM -> SystemTypography
+        FontPreference.CUSTOM -> customTypography
     }
 
     val colorScheme = remember(context, darkTheme, resolvedDynamicColor) {

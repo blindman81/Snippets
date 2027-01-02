@@ -38,11 +38,12 @@ data class UserPreferences(
     val themePreference: String = "SYSTEM",
     val useDynamicColors: Boolean = true,
     val fontPreference: String = FontPreference.SYSTEM.name,
+    val customFontName: String = "",
+    val customFontPath: String = "",
     val hapticFeedbackEnabled: Boolean = true,
     val expandLabelIcon: Boolean = false,
     val expandCalendarIcon: Boolean = false,
     val expandLocationIcon: Boolean = false,
-    val hideNavigationBarOnScroll: Boolean = false,
     val shotScrollDirection: String = "VERTICAL",
     val autoBackupSchedule: String = "Disabled",
     val notificationReminderEnabled: Boolean = false,
@@ -76,6 +77,12 @@ class UserPreferencesRepository(private val context: Context) {
 
     @Volatile
     var cachedFontPreference: FontPreference? = null
+
+    @Volatile
+    var cachedCustomFontName: String? = null
+
+    @Volatile
+    var cachedCustomFontPath: String? = null
 
     @Volatile
     var cachedUseDynamicColors: Boolean? = null
@@ -138,6 +145,30 @@ class UserPreferencesRepository(private val context: Context) {
         themeSyncPrefs.edit().putString(KEY_FONT_CACHE, fontPreference.name).apply()
     }
 
+    fun getCachedCustomFontNameSync(): String {
+        cachedCustomFontName?.let { return it }
+        val stored = themeSyncPrefs.getString(KEY_CUSTOM_FONT_NAME_CACHE, null) ?: ""
+        cachedCustomFontName = stored
+        return stored
+    }
+
+    fun cacheCustomFontNameSync(name: String) {
+        cachedCustomFontName = name
+        themeSyncPrefs.edit().putString(KEY_CUSTOM_FONT_NAME_CACHE, name).apply()
+    }
+
+    fun getCachedCustomFontPathSync(): String {
+        cachedCustomFontPath?.let { return it }
+        val stored = themeSyncPrefs.getString(KEY_CUSTOM_FONT_PATH_CACHE, null) ?: ""
+        cachedCustomFontPath = stored
+        return stored
+    }
+
+    fun cacheCustomFontPathSync(path: String) {
+        cachedCustomFontPath = path
+        themeSyncPrefs.edit().putString(KEY_CUSTOM_FONT_PATH_CACHE, path).apply()
+    }
+
     fun getCachedUseDynamicColorsSync(): Boolean {
         cachedUseDynamicColors?.let { return it }
         val stored = if (themeSyncPrefs.contains(KEY_USE_DYNAMIC_COLORS_CACHE)) {
@@ -168,6 +199,7 @@ class UserPreferencesRepository(private val context: Context) {
         return when (raw?.uppercase()) {
             "GOOGLE_SANS_FLEX" -> FontPreference.GOOGLE_SANS_FLEX
             "ROBOTO_FLEX" -> FontPreference.ROBOTO_FLEX
+            "CUSTOM" -> FontPreference.CUSTOM
             else -> FontPreference.SYSTEM
         }
     }
@@ -178,6 +210,8 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_PREFERENCE = stringPreferencesKey("theme_preference")
         val USE_DYNAMIC_COLORS = booleanPreferencesKey("use_dynamic_colors")
         val FONT_PREFERENCE = stringPreferencesKey("font_preference")
+        val CUSTOM_FONT_NAME = stringPreferencesKey("custom_font_name")
+        val CUSTOM_FONT_PATH = stringPreferencesKey("custom_font_path")
         val USE_SYSTEM_FONT = booleanPreferencesKey("use_system_font")
         val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
         val EXPAND_LABEL_ICON = booleanPreferencesKey("expand_label_icon")
@@ -185,7 +219,6 @@ class UserPreferencesRepository(private val context: Context) {
         val EXPAND_CALENDAR_ICON = booleanPreferencesKey("expand_calendar_icon")
         val EXPAND_DAY_AND_DATE_ICON = booleanPreferencesKey("expand_day_and_date_icon")
         val EXPAND_LOCATION_ICON = booleanPreferencesKey("expand_location_icon")
-        val HIDE_NAVIGATION_BAR_ON_SCROLL = booleanPreferencesKey("hide_navigation_bar_on_scroll")
         val SHOT_SCROLL_DIRECTION = stringPreferencesKey("shot_scroll_direction")
         val AUTO_BACKUP_SCHEDULE = stringPreferencesKey("auto_backup_schedule")
         val NOTIFICATION_REMINDER_ENABLED = booleanPreferencesKey("notification_reminder_enabled")
@@ -242,6 +275,14 @@ class UserPreferencesRepository(private val context: Context) {
             value
         }
 
+    val customFontPathFlow: Flow<String> = dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { prefs ->
+            val path = prefs[PreferencesKeys.CUSTOM_FONT_PATH] ?: ""
+            cachedCustomFontPath = path
+            path
+        }
+
     val hapticFeedbackEnabledFlow: Flow<Boolean> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] ?: true }
@@ -271,11 +312,12 @@ class UserPreferencesRepository(private val context: Context) {
             themePreference = preferences[PreferencesKeys.THEME_PREFERENCE] ?: "SYSTEM",
             useDynamicColors = preferences[PreferencesKeys.USE_DYNAMIC_COLORS] ?: true,
             fontPreference = resolvedFont,
+            customFontName = preferences[PreferencesKeys.CUSTOM_FONT_NAME] ?: "",
+            customFontPath = preferences[PreferencesKeys.CUSTOM_FONT_PATH] ?: "",
             hapticFeedbackEnabled = preferences[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] ?: true,
             expandLabelIcon = expandLabel,
             expandCalendarIcon = expandCalendar,
             expandLocationIcon = preferences[PreferencesKeys.EXPAND_LOCATION_ICON] ?: false,
-            hideNavigationBarOnScroll = preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] ?: false,
             shotScrollDirection = preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] ?: "VERTICAL",
             autoBackupSchedule = preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] ?: "Disabled",
             notificationReminderEnabled = preferences[PreferencesKeys.NOTIFICATION_REMINDER_ENABLED] ?: false,
@@ -321,6 +363,18 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun updateCustomFont(name: String, path: String) {
+        cacheFontPreferenceSync(FontPreference.CUSTOM)
+        cacheCustomFontNameSync(name)
+        cacheCustomFontPathSync(path)
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.FONT_PREFERENCE] = FontPreference.CUSTOM.name
+            preferences[PreferencesKeys.USE_SYSTEM_FONT] = false
+            preferences[PreferencesKeys.CUSTOM_FONT_NAME] = name
+            preferences[PreferencesKeys.CUSTOM_FONT_PATH] = path
+        }
+    }
+
     suspend fun updateHapticFeedbackEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.HAPTIC_FEEDBACK_ENABLED] = enabled
@@ -344,12 +398,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateExpandLocationIcon(expand: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = expand
-        }
-    }
-
-    suspend fun updateHideNavigationBarOnScroll(hide: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = hide
         }
     }
 
@@ -419,7 +467,6 @@ class UserPreferencesRepository(private val context: Context) {
                 preferences[PreferencesKeys.EXPAND_DAY_AND_DATE_ICON] = it
             }
             (settings["expand_location_icon"] as? Boolean)?.let { preferences[PreferencesKeys.EXPAND_LOCATION_ICON] = it }
-            (settings["hide_navigation_bar_on_scroll"] as? Boolean)?.let { preferences[PreferencesKeys.HIDE_NAVIGATION_BAR_ON_SCROLL] = it }
             (settings["shot_scroll_direction"] as? String)?.let { preferences[PreferencesKeys.SHOT_SCROLL_DIRECTION] = it }
             (settings["auto_backup_schedule"] as? String)?.let { preferences[PreferencesKeys.AUTO_BACKUP_SCHEDULE] = it }
             (settings["profile_name"] as? String)?.let { preferences[PreferencesKeys.PROFILE_NAME] = it }
@@ -490,6 +537,8 @@ class UserPreferencesRepository(private val context: Context) {
         private const val THEME_CACHE_PREFS = "snippets_theme_cache"
         private const val KEY_THEME_CACHE = "cached_theme"
         private const val KEY_FONT_CACHE = "cached_font_preference"
+        private const val KEY_CUSTOM_FONT_NAME_CACHE = "cached_custom_font_name"
+        private const val KEY_CUSTOM_FONT_PATH_CACHE = "cached_custom_font_path"
         private const val KEY_USE_SYSTEM_FONT_CACHE = "cached_use_system_font"
         private const val KEY_USE_DYNAMIC_COLORS_CACHE = "cached_use_dynamic_colors"
 
